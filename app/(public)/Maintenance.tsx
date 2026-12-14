@@ -89,8 +89,18 @@ export default function Maintenance() {
           Website under <em>maintenance</em>
         </h1>
         <p>
-          We’re refreshing our website. You can still book a session by phone or
-          WhatsApp.
+          We’re refreshing our website. You can still book a session by{" "}
+          <a className="underline underline-offset-4" href="tel:+917415560066">
+            phone
+          </a>{" "}
+          or{" "}
+          <a
+            className="underline underline-offset-4"
+            href="https://wa.me/917415560066"
+          >
+            WhatsApp
+          </a>
+          .
         </p>
       </div>
     </main>

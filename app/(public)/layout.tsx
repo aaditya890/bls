@@ -38,15 +38,11 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         />
       )}
       <Navbar
-        links={
-          maintenance
-            ? [
-                ["/", "Home"],
-                ["tel:+917415560066", "Call Us"],
-                ["https://wa.me/917415560066", "WhatsApp"],
-              ]
-            : Object.entries(pages).map(([key, [label]]) => ["/" + key, label])
-        }
+        disabled={maintenance}
+        links={Object.entries(pages).map(([key, [label]]) => [
+          "/" + key,
+          label,
+        ])}
       />
       {children}
       {!maintenance && (

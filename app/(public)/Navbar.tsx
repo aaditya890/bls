@@ -8,14 +8,21 @@ import {
   X,
   Sun,
   Moon,
-  Phone,
-  MessageCircle,
+  Info,
+  Flower2,
+  Images,
+  Contact,
   House,
-  ArrowUpRight,
 } from "lucide-react";
 import styles from "./Navbar.module.css";
 const whatsapp = "https://wa.me/917415560066";
-export default function Navbar({ links }: { links: [string, string][] }) {
+export default function Navbar({
+  links,
+  disabled,
+}: {
+  disabled: boolean;
+  links: [string, string][];
+}) {
   const path = usePathname();
   const menu = useRef<HTMLDetailsElement>(null);
   const [dark, setDark] = useState(false);
@@ -52,24 +59,33 @@ export default function Navbar({ links }: { links: [string, string][] }) {
       document.removeEventListener("keydown", escape);
     };
   }, []);
+  const icons: Record<string, typeof House> = {
+    "/": House,
+    "/about": Info,
+    "/services": Flower2,
+    "/gallery": Images,
+    "/contact": Contact,
+  };
   const items = links.map(([href, label]) => {
-    const Icon = href.startsWith("tel:")
-      ? Phone
-      : href.startsWith("https:")
-        ? MessageCircle
-        : href === "/"
-          ? House
-          : null;
-    return (
+    const Icon = icons[href];
+    const content = (
+      <>
+        {Icon && <Icon size={17} />}
+        {label}
+      </>
+    );
+    return disabled ? (
+      <span role="link" aria-disabled="true" key={href}>
+        {content}
+      </span>
+    ) : (
       <Link
         key={href}
         href={href}
         onClick={close}
         aria-current={path === href ? "page" : undefined}
       >
-        {Icon && <Icon size={17} />}
-        {label}
-        {href.startsWith("https:") && <ArrowUpRight size={14} />}
+        {content}
       </Link>
     );
   });
