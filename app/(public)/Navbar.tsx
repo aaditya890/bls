@@ -1,33 +1,48 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Poppins } from "next/font/google";
-import { useRef, useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
+import {
+  CalendarDays,
+  Menu,
+  X,
+  Sun,
+  Moon,
+  Phone,
+  MessageCircle,
+  House,
+  ArrowUpRight,
+} from "lucide-react";
 import styles from "./Navbar.module.css";
-
-const poppins = Poppins({
-  weight: ["400", "500"],
-  subsets: ["latin"],
-  display: "swap",
-});
+const whatsapp = "https://wa.me/917415560066";
 export default function Navbar({ links }: { links: [string, string][] }) {
   const path = usePathname();
   const menu = useRef<HTMLDetailsElement>(null);
+  const [dark, setDark] = useState(false);
+  function theme(value: boolean) {
+    setDark(value);
+    document.getElementById("spa-site")?.toggleAttribute("data-night", value);
+  }
+  useEffect(() => {
+    try {
+      theme(localStorage.getItem("bliss-web-theme") === "night");
+    } catch {}
+  }, []);
   function close() {
     if (menu.current) menu.current.open = false;
   }
   useEffect(close, [path]);
   useEffect(() => {
-    const outside = (e: Event) => {
+    function outside(e: Event) {
       if (e.target instanceof Node && !menu.current?.contains(e.target))
         close();
-    };
-    const escape = (e: KeyboardEvent) => {
+    }
+    function escape(e: KeyboardEvent) {
       if (e.key === "Escape" && menu.current?.open) {
         close();
         menu.current.querySelector("summary")?.focus();
       }
-    };
+    }
     document.addEventListener("pointerdown", outside);
     document.addEventListener("focusin", outside);
     document.addEventListener("keydown", escape);
@@ -37,24 +52,29 @@ export default function Navbar({ links }: { links: [string, string][] }) {
       document.removeEventListener("keydown", escape);
     };
   }, []);
-  const items = links.map(([href, label]) => (
-    <Link
-      key={href}
-      href={href}
-      onClick={close}
-      aria-current={
-        path === href
-          ? "page"
-          : href === "/services" && path.startsWith("/services/")
-            ? "location"
-            : undefined
-      }
-    >
-      {label}
-    </Link>
-  ));
+  const items = links.map(([href, label]) => {
+    const Icon = href.startsWith("tel:")
+      ? Phone
+      : href.startsWith("https:")
+        ? MessageCircle
+        : href === "/"
+          ? House
+          : null;
+    return (
+      <Link
+        key={href}
+        href={href}
+        onClick={close}
+        aria-current={path === href ? "page" : undefined}
+      >
+        {Icon && <Icon size={17} />}
+        {label}
+        {href.startsWith("https:") && <ArrowUpRight size={14} />}
+      </Link>
+    );
+  });
   return (
-    <header className={styles.bar + " " + poppins.className}>
+    <header className={styles.bar}>
       <Link href="/" className={styles.logo} aria-label="Bliss Spa Raipur home">
         <svg viewBox="0 0 64 64" aria-hidden="true" fill="currentColor">
           <circle
@@ -78,33 +98,38 @@ export default function Navbar({ links }: { links: [string, string][] }) {
       <nav className={styles.desktop} aria-label="Main">
         {items}
       </nav>
-      <a
-        className={styles.book}
-        href="https://wa.me/917415560066"
-        aria-label="Book now on WhatsApp"
-      >
-        <svg
-          viewBox="0 0 24 24"
-          width="18"
-          height="18"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.6"
-          strokeLinecap="round"
-          aria-hidden="true"
+      <div className={styles.tools}>
+        <button
+          type="button"
+          className={styles.toggle}
+          aria-label="Dark theme"
+          aria-pressed={dark}
+          onClick={() => {
+            theme(!dark);
+            try {
+              localStorage.setItem("bliss-web-theme", dark ? "day" : "night");
+            } catch {}
+          }}
         >
-          <rect x="3" y="5" width="18" height="16" rx="3" />
-          <path d="M7 3v4m10-4v4M3 10h18m-12 5 2 2 4-4" />
-        </svg>
-        Book Now
-      </a>
-      <details className={styles.mobile} ref={menu}>
-        <summary aria-label="Navigation menu">
-          <i />
-          <i />
-        </summary>
-        <nav aria-label="Mobile">{items}</nav>
-      </details>
+          <Moon />
+          <Sun />
+        </button>
+        <a
+          className={styles.book}
+          href={whatsapp}
+          aria-label="Book now on WhatsApp"
+        >
+          <CalendarDays size={18} />
+          Book Now
+        </a>
+        <details ref={menu} className={styles.mobile}>
+          <summary aria-label="Navigation menu">
+            <Menu />
+            <X />
+          </summary>
+          <nav aria-label="Mobile">{items}</nav>
+        </details>
+      </div>
     </header>
   );
 }

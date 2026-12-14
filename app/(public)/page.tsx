@@ -1,8 +1,16 @@
+import Maintenance from "./Maintenance";
+import { maintenance } from "../../lib/site";
 import Link from "next/link";
 import { meta, pages } from "../../lib/site";
 import Menu from "./menu";
-export const metadata = meta("", "Spa in Raipur", pages[""][1]);
+export const metadata = maintenance
+  ? {
+      title: "Website under maintenance | Bliss Spa Raipur",
+      robots: { index: false, follow: false },
+    }
+  : meta("", "Spa in Raipur", pages[""][1]);
 export default function Home() {
+  if (maintenance) return <Maintenance />;
   return (
     <main>
       <div className="hero">

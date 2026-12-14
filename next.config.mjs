@@ -1,5 +1,12 @@
 export default {
   poweredByHeader: false,
+  async redirects() {
+    return process.env.MAINTENANCE_MODE === "false"
+      ? []
+      : ["/about", "/services/:path*", "/gallery", "/contact"].map(
+          (source) => ({ source, destination: "/", permanent: false }),
+        );
+  },
   async headers() {
     return [
       {

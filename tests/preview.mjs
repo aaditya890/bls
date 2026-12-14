@@ -14,11 +14,15 @@ try {
       "/services/aromatherapy": "Choose a scent",
       "/gallery": "Gallery",
       "/contact": "Contact",
-      "/admin": "Sign-in is disabled",
+      "/admin": "Private workspace",
     })) {
       const response = await page.goto("http://127.0.0.1:3478" + path);
       assert.equal(response.status(), 200);
-      assert((await page.locator("body").innerText()).includes(expected), path);
+      const text = (await page.locator("body").innerText()).toLowerCase();
+      if (path !== "/admin" && process.env.MAINTENANCE_MODE !== "false") {
+        assert.equal(new URL(page.url()).pathname, "/");
+        assert(text.includes("maintenance"), path);
+      } else assert(text.includes(expected.toLowerCase()), path);
       assert(
         await page.evaluate(
           () => document.documentElement.scrollWidth <= innerWidth,

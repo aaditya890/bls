@@ -5,7 +5,9 @@ export const phone = /^\+[1-9]\d{7,14}$/.test(process.env.PHONE_E164 || "")
   : "";
 export const address = process.env.STREET_ADDRESS;
 export const base = process.env.SITE_URL?.replace(/\/$/, "");
+export const maintenance = process.env.MAINTENANCE_MODE !== "false";
 export const live = Boolean(
+  !maintenance &&
   process.env.PUBLISH_SITE === "true" &&
   base?.startsWith("https://") &&
   phone &&
