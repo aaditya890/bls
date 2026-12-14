@@ -57,14 +57,22 @@
   width: 54px;
   color: var(--bronze);
 }
-.bar svg:not(.logo svg) {
-  stroke-width: 1.65;
+.bar nav svg {
+  color: var(--bronze);
+  flex-shrink: 0;
+  transition: transform 0.3s ease;
+}
+.bar nav :is(a, span):hover svg {
+  transform: translateY(-2px) scale(1.08);
+}
+.bar .toggle svg {
+  color: var(--bronze);
 }
 .desktop {
   gap: clamp(16px, 2.5vw, 45px);
 }
 .bar nav :is(a, span) {
-  gap: 7px;
+  gap: 9px;
   padding: 14px 0;
   text-decoration: none;
   position: relative;
@@ -125,7 +133,8 @@
 .toggle svg,
 .mobile summary svg {
   position: absolute;
-  width: 21px;
+  width: 23px;
+  height: 23px;
   transition:
     transform 0.4s,
     opacity 0.3s;

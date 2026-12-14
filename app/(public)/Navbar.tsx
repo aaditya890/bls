@@ -2,18 +2,16 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import {
-  CalendarDays,
-  Menu,
-  X,
-  Sun,
-  Moon,
-  Info,
-  Flower2,
-  Images,
-  Contact,
-  House,
-} from "lucide-react";
+import { HouseLineIcon } from "@phosphor-icons/react/dist/csr/HouseLine";
+import { LeafIcon } from "@phosphor-icons/react/dist/csr/Leaf";
+import { FlowerLotusIcon } from "@phosphor-icons/react/dist/csr/FlowerLotus";
+import { ImagesSquareIcon } from "@phosphor-icons/react/dist/csr/ImagesSquare";
+import { PhoneCallIcon } from "@phosphor-icons/react/dist/csr/PhoneCall";
+import { CalendarCheckIcon } from "@phosphor-icons/react/dist/csr/CalendarCheck";
+import { ListIcon } from "@phosphor-icons/react/dist/csr/List";
+import { XIcon } from "@phosphor-icons/react/dist/csr/X";
+import { SunIcon } from "@phosphor-icons/react/dist/csr/Sun";
+import { MoonStarsIcon } from "@phosphor-icons/react/dist/csr/MoonStars";
 import styles from "./Navbar.module.css";
 const whatsapp = "https://wa.me/917415560066";
 export default function Navbar({
@@ -59,18 +57,18 @@ export default function Navbar({
       document.removeEventListener("keydown", escape);
     };
   }, []);
-  const icons: Record<string, typeof House> = {
-    "/": House,
-    "/about": Info,
-    "/services": Flower2,
-    "/gallery": Images,
-    "/contact": Contact,
+  const icons: Record<string, typeof HouseLineIcon> = {
+    "/": HouseLineIcon,
+    "/about": LeafIcon,
+    "/services": FlowerLotusIcon,
+    "/gallery": ImagesSquareIcon,
+    "/contact": PhoneCallIcon,
   };
   const items = links.map(([href, label]) => {
     const Icon = icons[href];
     const content = (
       <>
-        {Icon && <Icon size={17} />}
+        {Icon && <Icon size={22} weight="duotone" aria-hidden="true" />}
         {label}
       </>
     );
@@ -127,21 +125,21 @@ export default function Navbar({
             } catch {}
           }}
         >
-          <Moon />
-          <Sun />
+          <MoonStarsIcon weight="duotone" />
+          <SunIcon weight="duotone" />
         </button>
         <a
           className={styles.book}
           href={whatsapp}
           aria-label="Book now on WhatsApp"
         >
-          <CalendarDays size={18} />
+          <CalendarCheckIcon size={20} weight="duotone" />
           Book Now
         </a>
         <details ref={menu} className={styles.mobile}>
           <summary aria-label="Navigation menu">
-            <Menu />
-            <X />
+            <ListIcon />
+            <XIcon />
           </summary>
           <nav aria-label="Mobile">{items}</nav>
         </details>
