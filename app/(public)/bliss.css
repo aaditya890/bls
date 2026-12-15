@@ -1,0 +1,1447 @@
+:where(.bliss) * {
+  box-sizing: border-box;
+}
+.bliss,
+:where(.bliss) button,
+:where(.bliss) a {
+  font:
+    400 15px var(--font-poppins),
+    sans-serif;
+  letter-spacing: -0.025em;
+  color: #fffcf0;
+}
+.bliss,
+:where(.bliss) .hero h1,
+:where(.bliss) h2,
+:where(.bliss) p {
+  margin: 0;
+}
+.bliss {
+  --edge: 4.5vw;
+}
+:where(.bliss) button,
+:where(.bliss) a {
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: none;
+  border: none;
+  padding: 0;
+  text-decoration: none;
+  gap: 12px;
+  transition:
+    transform 0.35s,
+    background 0.35s,
+    color 0.35s;
+}
+:where(.bliss) button:hover,
+:where(.bliss) a:hover {
+  transform: translateY(-2px);
+  color: var(--gold);
+}
+:where(.bliss) button:focus-visible,
+:where(.bliss) a:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 4px;
+}
+:where(.bliss) i,
+:where(.bliss) svg {
+  display: block;
+}
+:where(.bliss) svg {
+  width: 21px;
+}
+:where(.bliss) .hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  height: 100svh;
+  min-height: 590px;
+}
+:where(.bliss) header,
+:where(.bliss) footer,
+:where(.bliss) nav,
+:where(.bliss) .brand,
+:where(.bliss) .tools,
+:where(.bliss) .ctrl,
+:where(.bliss) .controls,
+:where(.bliss) .lines {
+  display: flex;
+  align-items: center;
+}
+:where(.bliss) header,
+:where(.bliss) footer {
+  justify-content: space-between;
+  position: absolute;
+  left: var(--edge);
+  right: var(--edge);
+  z-index: 4;
+}
+:where(.bliss) header {
+  top: 0;
+}
+:where(.bliss) .brand {
+  gap: 10px;
+}
+:where(.bliss) nav {
+  font-size: 14px;
+  position: absolute;
+  left: 50%;
+  translate: -50% 0;
+}
+:where(.bliss) nav :is(span, a) {
+  position: relative;
+  cursor: default;
+}
+:where(.bliss) .tools {
+  gap: 18px;
+}
+:where(.bliss) .book,
+:where(.bliss) #discover {
+  border-radius: 50px;
+  font-weight: 650;
+}
+:where(.bliss) .book {
+  padding: 14px 22px;
+  gap: 20px;
+  font-size: 14px;
+}
+:where(.bliss) .book svg {
+  width: 17px;
+}
+:where(.bliss) #light,
+:where(.bliss) #motion,
+:where(.bliss) #menu,
+:where(.bliss) .close,
+:where(.bliss) .controls button {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  border: 1px solid #ffffff65;
+  background: #27191033;
+  backdrop-filter: blur(12px);
+}
+:where(.bliss) #menu {
+  display: none;
+}
+:where(.bliss) .kicker,
+:where(.bliss) .caption small,
+:where(.bliss) #panel small {
+  font-size: 11px;
+  letter-spacing: 0.23em;
+  text-transform: uppercase;
+  font-weight: 650;
+}
+:where(.bliss) .kicker {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 13px;
+}
+:where(.bliss) .kicker:before,
+:where(.bliss) .kicker:after {
+  content: "";
+  width: 28px;
+  height: 1px;
+  background: #fff9;
+}
+:where(.bliss) #discover {
+  gap: 24px;
+  pointer-events: auto;
+}
+:where(.bliss) #discover i {
+  transition: transform 0.35s;
+}
+:where(.bliss) #discover:hover i {
+  transform: translateX(5px);
+}
+:where(.bliss) footer {
+  bottom: 5%;
+  pointer-events: none;
+}
+:where(.bliss) footer button {
+  pointer-events: auto;
+}
+:where(.bliss) #tour {
+  text-align: left;
+  font-weight: 650;
+}
+:where(.bliss) #tour small {
+  display: block;
+  font-weight: 500;
+  opacity: 0.8;
+  margin-top: 4px;
+}
+:where(.bliss) .teaser {
+  position: relative;
+  overflow: hidden;
+  outline: 1px solid #fff6;
+}
+:where(.bliss) .teaser video {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+:where(.bliss) .teaser i {
+  position: absolute;
+  inset: 0;
+  display: grid;
+}
+:where(.bliss) .ctrl {
+  gap: 25px;
+}
+:where(.bliss) #sound {
+  font-size: 13px;
+}
+:where(.bliss) #sound b {
+  display: flex;
+  gap: 3px;
+  align-items: center;
+}
+:where(.bliss) #sound i {
+  width: 2px;
+  background: var(--gold);
+  border-radius: 5px;
+  height: var(--h);
+}
+:where(.bliss) #sound[aria-pressed="true"] i {
+  animation: bars 0.6s ease-in-out var(--d) infinite alternate;
+}
+:where(.bliss) #motion svg {
+  width: 15px;
+}
+:where(.bliss) dialog {
+  border: none;
+  padding: 0;
+  max-width: 94vw;
+  max-height: 93svh;
+  border-radius: 26px;
+}
+:where(.bliss) dialog::backdrop {
+  background: #170f09b8;
+  backdrop-filter: blur(10px);
+}
+:where(.bliss) dialog[open] {
+  animation: arrive 0.5s ease;
+}
+:where(.bliss) .close {
+  position: absolute;
+  right: 16px;
+  top: 16px;
+  z-index: 5;
+}
+:where(.bliss) #panel {
+  width: 500px;
+  padding: 42px 32px 32px;
+}
+:where(.bliss) #panel .close {
+  color: var(--ink);
+  background: color-mix(in srgb, var(--ink) 8%, var(--paper));
+}
+:where(.bliss) #panel h2,
+:where(.bliss) .caption h2 {
+  font-weight: 550;
+  letter-spacing: -0.06em;
+  font-size: 40px;
+  line-height: 1.03;
+  margin: 14px 0 20px;
+}
+:where(.bliss) #panel p {
+  font-size: 14px;
+  line-height: 1.6;
+  margin-bottom: 20px;
+}
+:where(.bliss) #panel button.row,
+:where(.bliss) #panel a {
+  font-size: 15px;
+  color: var(--ink);
+  border-top: 1px solid #15332730;
+  width: 100%;
+  padding: 17px 0;
+  justify-content: space-between;
+  text-align: left;
+}
+:where(.bliss) .row span {
+  margin-left: auto;
+  white-space: nowrap;
+}
+:where(.bliss) .row svg {
+  width: 16px;
+}
+:where(.bliss) #panel #more {
+  border-radius: 32px;
+  padding: 15px 18px;
+  font-size: 14px;
+  margin-top: 15px;
+}
+@keyframes arrive {
+  from {
+    transform: translateY(19px);
+    opacity: 0;
+  }
+}
+@keyframes bars {
+  to {
+    transform: scaleY(0.24);
+  }
+}
+@media (max-width: 1020px) {
+  :where(.bliss) nav {
+    font-size: 13px;
+  }
+  :where(.bliss) .tools {
+    gap: 10px;
+  }
+  :where(.bliss) #sound span {
+    display: none;
+  }
+}
+@media (max-width: 900px) {
+  :where(.bliss) nav {
+    display: none;
+  }
+  :where(.bliss) #menu {
+    display: flex;
+  }
+  :where(.bliss) .book {
+    padding: 12px 16px;
+  }
+}
+@media (max-aspect-ratio: 6/5), (max-width: 720px) {
+  :where(.bliss) .hero {
+    min-height: 640px;
+  }
+  :where(.bliss) footer {
+    bottom: 3.2%;
+  }
+  :where(.bliss) .ctrl {
+    gap: 16px;
+  }
+}
+@media (max-width: 600px) {
+  :where(.bliss) .brand {
+    gap: 6px;
+  }
+  :where(.bliss) .tools {
+    gap: 6px;
+  }
+  :where(.bliss) .book {
+    font-size: 12px;
+    gap: 7px;
+    padding: 11px 14px;
+  }
+  :where(.bliss) #light,
+  :where(.bliss) #menu,
+  :where(.bliss) #motion {
+    width: 38px;
+    height: 38px;
+  }
+  :where(.bliss) #light {
+    border: none;
+    background: none;
+    backdrop-filter: none;
+  }
+  :where(.bliss) .book svg {
+    width: 14px;
+  }
+  :where(.bliss) #panel {
+    padding: 56px 22px 22px;
+  }
+  :where(.bliss) .row span {
+    font-size: 12px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :where(.bliss) * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+:where(.bliss) .brand,
+:where(.bliss) .book {
+  white-space: nowrap;
+}
+@media (max-width: 380px) {
+  :where(.bliss) .book {
+    padding: 10px 12px;
+  }
+  :where(.bliss) .book i {
+    display: none;
+  }
+  :where(.bliss) .tools {
+    gap: 2px;
+  }
+  :where(.bliss) #light {
+    width: 32px;
+  }
+}
+.bliss {
+  --hh: clamp(78px, 10svh, 104px);
+  background: var(--deep);
+  --paper: #fbf5eb;
+  --ink: #442d25;
+  --accent: #a3632d;
+  --deep: #382013;
+  --gold: #ffe5bd;
+  --title-tint: #f4d3a1;
+}
+.bliss[data-theme="espresso"] {
+  --paper: #1c1715;
+  --ink: #fff3df;
+  --accent: #e3ae76;
+  --deep: #170d09;
+  --gold: #ffda9c;
+  --title-tint: #e9ae69;
+}
+:where(.bliss) header {
+  background: var(--paper);
+  height: var(--hh);
+  left: 0;
+  right: 0;
+  padding: 0 var(--edge);
+  color: var(--ink);
+  transition:
+    background 0.5s,
+    color 0.5s;
+}
+.bliss .brand {
+  font:
+    35px/0.96 Georgia,
+    serif;
+  letter-spacing: -1.7px;
+}
+.bliss .brand small {
+  display: block;
+  font: 7px var(--font-poppins);
+  letter-spacing: 1.4px;
+  text-transform: uppercase;
+  margin-top: 6px;
+}
+.bliss .brand svg {
+  color: var(--accent);
+  width: 52px;
+}
+.bliss nav {
+  gap: 2.2vw;
+}
+.bliss nav :is(span, a) {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.bliss nav svg {
+  display: block;
+  width: 21px;
+  color: var(--accent);
+}
+:where(.bliss) #light,
+:where(.bliss) #menu {
+  background: none;
+  color: var(--accent);
+  border: 1px solid color-mix(in srgb, var(--accent) 27%, transparent);
+}
+:where(.bliss) .book,
+:where(.bliss) #discover {
+  background: var(--ink);
+  color: var(--paper);
+}
+:where(.bliss) #discover {
+  background: var(--paper);
+  color: var(--ink);
+}
+.bliss[data-theme="espresso"] #discover {
+  background: var(--gold);
+  color: var(--deep);
+}
+:where(.bliss) #discover:hover,
+:where(.bliss) .book:hover {
+  background: var(--accent);
+  color: var(--paper);
+}
+:where(.bliss) #panel {
+  background: var(--paper);
+  color: var(--ink);
+}
+:where(.bliss) #panel a,
+:where(.bliss) #panel button.row {
+  color: var(--ink);
+  border-color: color-mix(in srgb, var(--ink) 20%, transparent);
+}
+:where(.bliss) #panel #more {
+  color: var(--paper);
+  background: var(--ink);
+}
+@media (max-width: 1130px) {
+  .bliss nav {
+    gap: 14px;
+    font-size: 13px;
+  }
+  .bliss nav svg {
+    width: 17px;
+  }
+  .bliss .brand {
+    font-size: 27px;
+  }
+  .bliss .brand svg {
+    width: 40px;
+  }
+  .bliss .brand small {
+    font-size: 6px;
+    letter-spacing: 0.9px;
+  }
+}
+@media (max-width: 1000px) {
+  :where(.bliss) nav {
+    display: none;
+  }
+  :where(.bliss) #menu {
+    display: flex;
+  }
+}
+@media (max-aspect-ratio: 6/5), (max-width: 720px) {
+  .bliss {
+    --hh: 73px;
+  }
+  :where(.bliss) footer {
+    bottom: 3%;
+  }
+}
+@media (max-width: 700px) {
+  .bliss .brand {
+    font-size: 24px;
+    gap: 5px;
+  }
+  .bliss .brand svg {
+    width: 34px;
+  }
+  .bliss .brand small {
+    font-size: 5px;
+  }
+}
+@media (max-width: 370px) {
+  .bliss .brand small {
+    display: none;
+  }
+  .bliss .brand {
+    font-size: 21px;
+  }
+  .bliss .brand svg {
+    width: 30px;
+  }
+}
+:where(.bliss) #visual,
+:where(.bliss) .veil {
+  position: absolute;
+  inset: var(--hh) 0 0;
+}
+:where(.bliss) #visual {
+  z-index: -2;
+  background: var(--deep);
+  transition: filter 700ms;
+}
+:where(.bliss) #visual video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 1.1s ease;
+}
+:where(.bliss) #visual .current {
+  opacity: 1;
+}
+:where(.bliss) #visual video:first-child {
+  object-position: 56% 57%;
+}
+:where(.bliss) #visual video:last-child {
+  object-position: 34% 45%;
+}
+.bliss[data-theme="ivory"] #visual {
+  filter: sepia(0.12);
+}
+.bliss[data-theme="espresso"] #visual {
+  filter: brightness(0.83) sepia(0.24);
+}
+:where(.bliss) .veil {
+  z-index: -1;
+  background:
+    radial-gradient(ellipse 49% 43% at 50% 23%, #17110866, transparent),
+    linear-gradient(
+      180deg,
+      #28170d4a,
+      #170f091a 45%,
+      #1b0e0644 60%,
+      color-mix(in srgb, var(--deep) 83%, transparent) 100%
+    );
+}
+:where(.bliss) .lead,
+:where(.bliss) .action {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  pointer-events: none;
+  text-align: center;
+  text-shadow: 0 3px 22px #1d0f0844;
+}
+:where(.bliss) .lead {
+  top: calc(var(--hh) + (100% - var(--hh)) * 0.245);
+  translate: 0 -50%;
+  animation: reveal 1.4s cubic-bezier(0.2, 0.74, 0.1, 1) backwards;
+}
+:where(.bliss) .kicker {
+  font: 600 11px var(--font-manrope);
+  letter-spacing: 0.31em;
+}
+:where(.bliss) .kicker:before,
+:where(.bliss) .kicker:after {
+  width: 38px;
+}
+:where(.bliss) .hero h1 {
+  font:
+    500 min(10.5vw, 18.5svh)/0.94 var(--font-display),
+    Georgia,
+    serif;
+  white-space: nowrap;
+  letter-spacing: -0.052em;
+  word-spacing: 0.035em;
+  padding-right: 0.05em;
+  margin-top: 0.045em;
+  color: #fffdf5;
+}
+/* Leave space for the descender in Spa below the short line box. */
+@supports (background-clip: text) or (-webkit-background-clip: text) {
+  @media (forced-colors: none) {
+    :where(.bliss) .lead h1 {
+      padding-bottom: 0.24em;
+      margin-bottom: -0.24em;
+      color: var(--title-tint);
+      background-image: linear-gradient(
+        180deg,
+        white 0.43em,
+        currentColor 0.91em
+      );
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+      text-shadow: none;
+      filter: drop-shadow(0 3px 12px #29130350);
+      transition: color 0.5s;
+    }
+  }
+}
+:where(.bliss) .action {
+  bottom: 17.6%;
+  animation: arrive 1s 0.4s backwards;
+}
+:where(.bliss) .action p {
+  margin-bottom: 20px;
+  text-shadow: 0 1px 12px #1608008c;
+}
+.bliss .action p {
+  font:
+    500 clamp(26px, 2.65vw, 46px)/1 var(--font-display),
+    serif;
+  letter-spacing: -0.025em;
+}
+:where(.bliss) #discover {
+  font-size: 14px;
+  padding: 16px 24px;
+}
+:where(.bliss) .scenes {
+  position: absolute;
+  left: 50%;
+  translate: -50% 0;
+  display: flex;
+  gap: 7px;
+}
+:where(.bliss) .scenes button {
+  width: 52px;
+  height: 44px;
+  position: relative;
+}
+:where(.bliss) .scenes button:before,
+:where(.bliss) .scenes button:after {
+  content: "";
+  position: absolute;
+  width: 100%;
+  height: 2px;
+  border-radius: 4px;
+  background: #ffffff54;
+}
+:where(.bliss) .scenes button:after {
+  background: #fff;
+  transform-origin: left;
+  transform: scaleX(var(--played, 0));
+  transition: transform 0.25s linear;
+}
+:where(.bliss) .scenes button[aria-pressed="true"]:before {
+  background: #ffffff9c;
+}
+:where(.bliss) .scenes button:hover:before {
+  background: var(--gold);
+}
+:where(.bliss) .scenes button[aria-pressed="false"]:after {
+  transition: none;
+}
+:where(.bliss) .teaser svg {
+  transition: transform 0.5s;
+}
+:where(.bliss) #tour:hover svg {
+  transform: scale(1.3);
+}
+@keyframes reveal {
+  from {
+    opacity: 0;
+    filter: blur(8px);
+    transform: translateY(16px);
+  }
+}
+@media (max-aspect-ratio: 6/5), (max-width: 720px) {
+  :where(.bliss) .lead {
+    top: calc(var(--hh) + (100% - var(--hh)) * 0.22);
+  }
+  :where(.bliss) .hero h1 {
+    font-size: min(22.5vw, 14svh);
+  }
+  :where(.bliss) .action p {
+    margin-bottom: 16px;
+  }
+  :where(.bliss) .kicker {
+    font-size: 10px;
+  }
+  :where(.bliss) .veil {
+    background: linear-gradient(
+      #19140c7a,
+      #19100850 25%,
+      #18130718 50%,
+      #1c110a6b 68%,
+      var(--deep)
+    );
+  }
+  :where(.bliss) .action {
+    bottom: 20%;
+  }
+  :where(.bliss) .scenes {
+    bottom: calc(100% + 1.5svh);
+  }
+  :where(.bliss) #discover {
+    font-size: 13px;
+    padding: 14px 20px;
+  }
+  :where(.bliss) #sound {
+    width: 44px;
+    height: 44px;
+  }
+}
+@media (max-height: 710px) {
+  :where(.bliss) .action {
+    bottom: 21%;
+  }
+  :where(.bliss) .action p {
+    margin-bottom: 12px;
+  }
+  :where(.bliss) .scenes {
+    bottom: auto;
+  }
+}
+@media (max-height: 710px) and (max-width: 720px) {
+  :where(.bliss) .scenes {
+    bottom: 100%;
+  }
+}
+
+/* Protect the lettering from the daylight behind the first shot. */
+:where(.bliss) #visual:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    #24160730,
+    #21160944 25%,
+    transparent 49%,
+    #1a0b0238 69%,
+    transparent 90%
+  );
+  opacity: 0;
+  transition: opacity 1s;
+}
+:where(.bliss) #visual:has(video:first-child.current):after {
+  opacity: 1;
+}
+@media (max-aspect-ratio: 6/5) {
+  :where(.bliss) #visual:after {
+    background: linear-gradient(
+      #1c100729,
+      #1c10074a 28%,
+      transparent 52%,
+      #1c100738 66%,
+      transparent 85%
+    );
+  }
+}
+:where(.bliss) #light g {
+  transform-origin: center;
+  transition:
+    opacity 0.35s,
+    transform 0.55s cubic-bezier(0.25, 0.8, 0.32, 1);
+}
+.bliss[data-theme="ivory"] .sun,
+.bliss[data-theme="espresso"] .moon {
+  opacity: 0;
+  transform: rotate(-85deg) scale(0.4);
+}
+:where(.bliss) #light:hover {
+  background: color-mix(in srgb, var(--accent) 9%, transparent);
+}
+:where(.bliss) #tour {
+  gap: 16px;
+  font-size: 16px;
+}
+:where(.bliss) #tour small {
+  font-size: 11px;
+  letter-spacing: 0.04em;
+}
+:where(.bliss) .teaser {
+  width: 100px;
+  height: 74px;
+  border-radius: 13px;
+  box-shadow: 0 6px 26px #1c0c041f;
+}
+:where(.bliss) .teaser i {
+  background: linear-gradient(90deg, #190e0866, transparent 75%);
+  place-items: center start;
+  padding-left: 10px;
+}
+:where(.bliss) .teaser svg {
+  width: 34px;
+  padding: 9px;
+  border: 1px solid #fff9;
+  border-radius: 50%;
+  background: #38221366;
+  backdrop-filter: blur(5px);
+}
+@media (max-width: 700px), (max-height: 535px) {
+  :where(.bliss) #tour {
+    font-size: 13px;
+    gap: 10px;
+  }
+  :where(.bliss) #tour small {
+    font-size: 10px;
+    letter-spacing: 0;
+  }
+  :where(.bliss) .teaser {
+    width: 68px;
+    height: 50px;
+    border-radius: 10px;
+  }
+  :where(.bliss) .teaser i {
+    padding-left: 6px;
+  }
+  :where(.bliss) .teaser svg {
+    width: 26px;
+    padding: 6px;
+  }
+}
+@media (max-width: 365px) {
+  :where(.bliss) .teaser {
+    width: 58px;
+    height: 43px;
+  }
+  :where(.bliss) .ctrl {
+    gap: 9px;
+  }
+}
+/* Keep the falling oil beside the title at phone widths. */
+@media (max-aspect-ratio: 3/5) {
+  :where(.bliss) #visual video:last-child {
+    object-position: 37% center;
+  }
+}
+
+/* Gold reflected across the monogram, with a long quiet interval. */
+:where(.bliss) .shine {
+  animation: polish 6.8s ease-in-out infinite;
+  opacity: 0.82;
+}
+.bliss.freeze .shine {
+  animation-play-state: paused;
+}
+@keyframes polish {
+  0%,
+  8% {
+    transform: translateX(0);
+  }
+  32%,
+  100% {
+    transform: translateX(130px);
+  }
+}
+@media (max-width: 480px) {
+  :where(.bliss) .kicker {
+    font-size: clamp(9px, 2.6vw, 11px);
+    letter-spacing: 0.21em;
+    gap: 9px;
+  }
+  :where(.bliss) .kicker:before,
+  :where(.bliss) .kicker:after {
+    width: 7vw;
+  }
+}
+:where(.bliss) #menu svg {
+  width: 22px;
+}
+:where(.bliss) #menu svg path {
+  transition: transform 0.3s;
+}
+body:has(.bliss dialog[open]) {
+  overflow: hidden;
+}
+:where(.bliss) #drawer {
+  --rule: color-mix(in srgb, var(--accent) 23%, transparent);
+  color: var(--ink);
+  background: var(--paper);
+  position: fixed;
+  margin: 0 0 0 auto;
+  inset: 0 0 0 auto;
+  width: min(88vw, 414px);
+  height: 100dvh;
+  max-height: none;
+  border-radius: 26px 0 0 26px;
+  overscroll-behavior: contain;
+  animation: none;
+  transform: translateX(101%);
+  transition:
+    transform 0.38s cubic-bezier(0.24, 0.78, 0.2, 1),
+    overlay 0.38s allow-discrete,
+    display 0.38s allow-discrete;
+}
+:where(.bliss) #drawer[open] {
+  transform: translateX(0);
+}
+:where(.bliss) #drawer::backdrop {
+  background: #1b100869;
+  backdrop-filter: blur(5px);
+  opacity: 0;
+  transition:
+    opacity 0.34s,
+    display 0.38s allow-discrete,
+    overlay 0.38s allow-discrete;
+}
+:where(.bliss) #drawer[open]::backdrop {
+  opacity: 1;
+}
+@starting-style {
+  :where(.bliss) #drawer[open] {
+    transform: translateX(101%);
+  }
+  :where(.bliss) #drawer[open]::backdrop {
+    opacity: 0;
+  }
+}
+:where(.bliss) .drawer-body {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+  padding: max(env(safe-area-inset-top), 22px) clamp(20px, 6.3vw, 32px)
+    max(24px, env(safe-area-inset-bottom));
+  gap: clamp(18px, 3.5dvh, 42px);
+}
+:where(.bliss) .drawer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+:where(.bliss) .drawer-head .close {
+  position: static;
+  border-color: var(--rule);
+  background: none;
+  color: var(--accent);
+  width: 42px;
+  height: 42px;
+}
+:where(.bliss) .drawer-head .brand {
+  font-size: 27px;
+  gap: 7px;
+}
+:where(.bliss) .drawer-head .brand svg {
+  width: 40px;
+}
+:where(.bliss) .drawer-head .brand small {
+  display: block;
+  font-size: 5.7px;
+  letter-spacing: 0.85px;
+}
+:where(.bliss) #drawer nav {
+  display: flex;
+  align-items: stretch;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0;
+  position: static;
+  translate: none;
+  margin: auto 0;
+}
+:where(.bliss) #drawer nav :is(span, a) {
+  border-bottom: 1px solid var(--rule);
+  font:
+    500 clamp(26px, 4.1dvh, 37px)/1 var(--font-display),
+    Georgia,
+    serif;
+  letter-spacing: -0.035em;
+  min-height: clamp(49px, 8.1dvh, 82px);
+  gap: 18px;
+}
+:where(.bliss) #drawer[open] nav :is(span, a) {
+  animation: enter-link 0.5s 0.1s both;
+}
+:where(.bliss) #drawer[open] nav :is(span, a):nth-child(2) {
+  animation-delay: 0.14s;
+}
+:where(.bliss) #drawer[open] nav :is(span, a):nth-child(3) {
+  animation-delay: 0.18s;
+}
+:where(.bliss) #drawer[open] nav :is(span, a):nth-child(4) {
+  animation-delay: 0.22s;
+}
+:where(.bliss) #drawer[open] nav :is(span, a):nth-child(5) {
+  animation-delay: 0.26s;
+}
+@keyframes enter-link {
+  from {
+    opacity: 0;
+    transform: translateX(16px);
+  }
+}
+:where(.bliss) #drawer nav svg {
+  width: 22px;
+}
+:where(.bliss) #drawer nav :is(span:first-child, a[aria-current="page"]) {
+  color: var(--accent);
+}
+:where(.bliss) #drawer nav :is(span:first-child, a[aria-current="page"]):after {
+  content: "";
+  background: var(--accent);
+  display: block;
+  position: static;
+  margin-left: auto;
+  transform: rotate(45deg);
+  translate: none;
+  border-radius: 0;
+  width: 6px;
+  height: 6px;
+}
+:where(.bliss) .drawer-bottom {
+  display: grid;
+  gap: 15px;
+}
+:where(.bliss) #drawer-tour {
+  background:
+    linear-gradient(90deg, #281608 30%, #28160822 80%),
+    url(/bliss/rooms.jpg) right center / auto 100% no-repeat,
+    #281608;
+  width: 100%;
+  min-height: clamp(92px, 16dvh, 156px);
+  justify-content: space-between;
+  text-align: left;
+  border-radius: 18px;
+  color: #fffbf1;
+  padding: 18px;
+  font:
+    500 29px/1.1 var(--font-display),
+    serif;
+  letter-spacing: -0.035em;
+}
+:where(.bliss) #drawer-tour small {
+  display: block;
+  font:
+    500 9px var(--font-poppins),
+    sans-serif;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  margin-bottom: 6px;
+}
+:where(.bliss) #drawer-tour i {
+  border: 1px solid #fff9;
+  border-radius: 50%;
+  padding: 11px;
+  background: #2319093b;
+  backdrop-filter: blur(7px);
+}
+:where(.bliss) #drawer-tour svg {
+  width: 16px;
+}
+:where(.bliss) #drawer-book {
+  min-height: 51px;
+  font-size: 14px;
+  gap: 14px;
+}
+:where(.bliss) #drawer-book i {
+  display: block;
+}
+@media (prefers-reduced-motion: reduce) {
+  :where(.bliss) #drawer::backdrop {
+    transition: none;
+  }
+}
+
+/* The full room photo and its thumbnails share the same portrait frame. */
+:where(.bliss) #film {
+  --height: min(89svh, 780px, 94vw);
+  --details: clamp(310px, calc(var(--height) * 0.51), 370px);
+  height: var(--height);
+  width: min(92vw, calc(var(--height) * 0.45 + var(--details)));
+  overflow: hidden;
+  background: var(--paper);
+  color: var(--ink);
+}
+:where(.bliss) #film[open] {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  align-items: center;
+}
+:where(.bliss) .reel {
+  position: relative;
+  overflow: hidden;
+  height: 100%;
+  aspect-ratio: 9/20;
+  min-height: 0;
+}
+:where(.bliss) #film video,
+:where(.bliss) .reel canvas,
+:where(.bliss) #clips img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: contain;
+}
+:where(.bliss) .reel canvas {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+:where(.bliss) #film .caption {
+  padding: 7% 8%;
+}
+:where(.bliss) #film small {
+  color: var(--accent);
+}
+:where(.bliss) #film h2 {
+  font:
+    500 clamp(32px, calc(var(--height) * 0.062), 45px)/1.06 var(--font-display),
+    Georgia,
+    serif;
+  letter-spacing: -0.042em;
+  margin: 10px 0 min(3.6svh, 28px);
+}
+:where(.bliss) #clips {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+:where(.bliss) #clips button {
+  width: calc((100% - 36px) / 4);
+  aspect-ratio: 9/20;
+  min-width: 0;
+  border-radius: 8px;
+  overflow: hidden;
+  opacity: 0.65;
+  transition:
+    opacity 0.3s,
+    transform 0.3s;
+}
+:where(.bliss) #clips button:hover {
+  opacity: 0.9;
+}
+:where(.bliss) #clips [aria-pressed="true"] {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  opacity: 1;
+}
+:where(.bliss) #film .close,
+:where(.bliss) .controls button {
+  color: var(--ink);
+  background: none;
+  border-color: color-mix(in srgb, var(--ink) 24%, transparent);
+}
+:where(.bliss) .controls {
+  justify-content: space-between;
+}
+:where(.bliss) #hold {
+  color: var(--paper);
+  background: var(--ink);
+  width: 54px;
+  height: 54px;
+}
+:where(.bliss) .lines {
+  gap: 5px;
+  margin: min(3.8svh, 32px) 0 7px;
+}
+:where(.bliss) .lines i {
+  height: 3px;
+  flex: 1;
+  background: color-mix(in srgb, var(--ink) 15%, transparent);
+}
+:where(.bliss) .lines i:before {
+  content: "";
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  width: var(--progress, 0%);
+}
+:where(.bliss) .time {
+  display: flex;
+  justify-content: space-between;
+  font: 600 11px var(--font-manrope);
+  font-variant-numeric: tabular-nums;
+  opacity: 0.74;
+  margin-bottom: 12px;
+}
+@media (max-height: 665px) {
+  :where(.bliss) #film {
+    --height: min(90svh, 94vw);
+  }
+  :where(.bliss) #film .caption {
+    padding: 20px 8%;
+  }
+  :where(.bliss) #film .close {
+    width: 38px;
+    height: 38px;
+    top: 10px;
+    right: 12px;
+  }
+  :where(.bliss) #film h2 {
+    font-size: 32px;
+    margin: 4px 0 16px;
+  }
+  :where(.bliss) #clips button {
+    height: min(22svh, 19vw);
+    width: auto;
+  }
+  :where(.bliss) .lines {
+    margin: 20px 0 5px;
+  }
+  :where(.bliss) .time {
+    margin-bottom: 5px;
+  }
+  :where(.bliss) #film .controls button {
+    height: 44px;
+    width: 44px;
+  }
+}
+@media (max-height: 440px) {
+  :where(.bliss) #film {
+    width: min(94vw, calc(var(--height) * 0.45 + 310px));
+  }
+  :where(.bliss) #film h2 {
+    font-size: 26px;
+    margin: 3px 0 10px;
+  }
+  :where(.bliss) #film .caption {
+    padding: 10px 9%;
+  }
+  :where(.bliss) #clips button {
+    height: 21svh;
+  }
+  :where(.bliss) #clips {
+    justify-content: flex-start;
+    gap: 16px;
+  }
+  :where(.bliss) .lines {
+    margin-top: 14px;
+  }
+}
+@media (max-width: 700px) and (min-height: 481px),
+  (max-width: 480px) and (orientation: portrait) {
+  :where(.bliss) #film {
+    --photo-height: min(63svh, 131vw, 540px);
+    --pad: clamp(14px, 4.8vw, 22px);
+    width: min(94vw, calc(var(--photo-height) * 0.55 + 2 * var(--pad) + 18px));
+    height: fit-content;
+    max-height: 96svh;
+    padding: var(--pad);
+    border-radius: 21px;
+    overflow: auto;
+  }
+  :where(.bliss) #film[open] {
+    grid-template-columns: 1fr auto;
+    grid-template-rows: auto auto var(--photo-height) auto auto auto;
+    align-items: center;
+    column-gap: 12px;
+  }
+  :where(.bliss) #film .caption {
+    display: contents;
+  }
+  :where(.bliss) #film .close {
+    top: 14px;
+    right: 14px;
+    width: 39px;
+    height: 39px;
+  }
+  :where(.bliss) #film small,
+  :where(.bliss) #film h2,
+  :where(.bliss) .lines,
+  :where(.bliss) .time,
+  :where(.bliss) .controls {
+    grid-column: 1/-1;
+  }
+  :where(.bliss) #film small {
+    font-size: 9px;
+    letter-spacing: 0.16em;
+  }
+  :where(.bliss) #film h2 {
+    font-size: clamp(25px, 4svh, 34px);
+    margin: 5px 0 15px;
+  }
+  :where(.bliss) .reel {
+    grid-column: 1;
+    grid-row: 3;
+    justify-self: start;
+    border-radius: 12px;
+  }
+  :where(.bliss) #clips {
+    grid-column: 2;
+    grid-row: 3;
+    height: 100%;
+    flex-direction: column;
+    justify-content: space-between;
+    align-items: center;
+  }
+  :where(.bliss) #clips button {
+    height: 22%;
+    width: auto;
+    flex: none;
+    border-radius: 6px;
+  }
+  :where(.bliss) #film .lines {
+    margin: 17px 0 5px;
+  }
+  :where(.bliss) .time {
+    margin-bottom: 4px;
+  }
+  :where(.bliss) #film .controls button {
+    height: 42px;
+    width: 42px;
+  }
+  :where(.bliss) #film #hold {
+    height: 46px;
+    width: 46px;
+  }
+}
+@media (max-height: 630px) and (max-width: 700px) and (min-height: 481px),
+  (max-height: 630px) and (max-width: 480px) and (orientation: portrait) {
+  :where(.bliss) #film {
+    --photo-height: min(59svh, 110vw);
+    width: min(94vw, max(239px, calc(var(--photo-height) * 0.55 + 45px)));
+    --pad: 13px;
+  }
+  :where(.bliss) #film .close {
+    top: 10px;
+    right: 10px;
+    width: 34px;
+    height: 34px;
+  }
+  :where(.bliss) #film h2 {
+    margin-bottom: 10px;
+  }
+  :where(.bliss) #film .lines {
+    margin-top: 12px;
+  }
+}
+.bliss {
+  position: relative;
+  min-height: 100svh;
+  line-height: normal;
+}
+:where(.bliss) dialog {
+  margin: auto;
+}
+:where(.bliss) svg {
+  height: auto;
+  flex-shrink: 0;
+}
+.bliss nav a {
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  justify-content: flex-start;
+  cursor: pointer;
+}
+.bliss nav a:hover {
+  color: var(--accent);
+}
+.bliss #drawer nav a {
+  cursor: pointer;
+}
+.bliss .lines i::before {
+  transition: width 0.25s linear;
+}
+.bliss #panel h2:focus {
+  outline: none;
+}
+.bliss main:not(.hero) {
+  margin-top: 0;
+  border-top: var(--hh) solid transparent;
+  min-height: 100svh;
+  background-color: var(--paper);
+  color: var(--ink);
+}
+.bliss .content section {
+  padding: 5vw 8vw;
+}
+.bliss .content h1,
+.bliss .content h2 {
+  font:
+    500 clamp(48px, 8vw, 140px)/1 var(--font-display),
+    Georgia,
+    serif;
+  letter-spacing: -0.05em;
+  margin: 26px 0 36px;
+  overflow-wrap: anywhere;
+}
+.bliss .content h2 {
+  font-size: clamp(36px, 5vw, 82px);
+}
+.bliss .content p {
+  font: 24px/1.6 Georgia;
+  max-width: 640px;
+  margin-bottom: 32px;
+}
+.bliss .content small {
+  font: 600 11px var(--font-manrope);
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+}
+.bliss .content a {
+  color: inherit;
+  overflow-wrap: anywhere;
+}
+.bliss .content .pill {
+  padding: 15px 24px;
+  background: var(--ink);
+  color: var(--paper);
+  border-radius: 40px;
+}
+.bliss .content .row {
+  display: flex;
+  justify-content: space-between;
+  border-top: 1px solid #8664;
+  padding: 24px 0;
+}
+.bliss .content .row span {
+  margin: 0;
+  white-space: normal;
+  font: clamp(23px, 3vw, 52px) Georgia;
+}
+.bliss main:not(.hero) a[href^="tel:"],
+.bliss main:not(.hero) a[href^="https://wa.me"] {
+  color: inherit;
+}
+.bliss main.content a.pill[href] {
+  color: var(--paper);
+}

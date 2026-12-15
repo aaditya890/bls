@@ -1,5 +1,7 @@
 import { notFound } from "next/navigation";
-import { pages, phone, address, meta } from "../../../lib/site";
+import { site } from "../../../config/site";
+import { pages } from "../../../config/content";
+import { meta } from "../../../lib/site";
 import Menu from "../menu";
 type Props = { params: Promise<{ section: string }> };
 async function read(p: Props) {
@@ -9,14 +11,14 @@ async function read(p: Props) {
 }
 export async function generateMetadata(p: Props) {
   const k = await read(p);
-  return meta(k, pages[k][0] + " in Raipur", pages[k][1]);
+  return meta(k, pages[k][0] + " in " + site.city, pages[k][1]);
 }
 export default async function Page(p: Props) {
   const k = await read(p);
   return (
-    <main>
+    <main className="content">
       <section>
-        <small>Raipur · India</small>
+        <small>{site.location}</small>
         <h1>{pages[k][0]}</h1>
         {k === "about" && (
           <p>
@@ -28,10 +30,15 @@ export default async function Page(p: Props) {
         {k === "gallery" && <p>Studio photography coming soon.</p>}
         {k === "contact" && (
           <>
-            <p>{address} Raipur, Chhattisgarh</p>
-            {phone ? (
-              <a className="pill" href={"tel:" + phone}>
-                Call {phone}
+            <p>{site.address}</p>
+            {site.email && (
+              <p>
+                <a href={"mailto:" + site.email}>{site.email}</a>
+              </p>
+            )}
+            {site.phone ? (
+              <a className="pill" href={"tel:" + site.phone}>
+                Call {site.phoneLabel}
               </a>
             ) : (
               <p>Booking details coming soon.</p>

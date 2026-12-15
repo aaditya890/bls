@@ -1,4 +1,5 @@
-import s from "./Navbar.module.css";
+import { site } from "../../config/site";
+import s from "./Maintenance.module.css";
 export default function Maintenance() {
   return (
     <main className={s.stage}>
@@ -84,23 +85,30 @@ export default function Maintenance() {
         </svg>
       </div>
       <div className={s.copy}>
-        <div className={s.label}>Bliss Spa · Raipur</div>
+        <div className={s.label}>
+          {site.name} · {site.city}
+        </div>
         <h1>
           Website under <em>maintenance</em>
         </h1>
         <p>
-          We’re refreshing our website. You can still book a session by{" "}
-          <a className="underline underline-offset-4" href="tel:+917415560066">
-            phone
-          </a>{" "}
-          or{" "}
-          <a
-            className="underline underline-offset-4"
-            href="https://wa.me/917415560066"
-          >
-            WhatsApp
-          </a>
-          .
+          We’re refreshing our website.{" "}
+          {site.phone && (
+            <>
+              You can still book a session by{" "}
+              <a
+                className="underline underline-offset-4"
+                href={"tel:" + site.phone}
+              >
+                phone
+              </a>{" "}
+              or{" "}
+              <a className="underline underline-offset-4" href={site.whatsapp}>
+                WhatsApp
+              </a>
+              .
+            </>
+          )}
         </p>
       </div>
     </main>

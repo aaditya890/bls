@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" color="#b57942" fill="currentColor"><g id="bliss-mark">
+              <circle
+                cx="32"
+                cy="32"
+                r="30"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.4"
+              />
+              <path
+                fill-rule="evenodd"
+                d="M24 11h11C51 11 54 26 42 30C59 34 53 53 34 52H22C44 46 42 32 24 11ZM31 13Q39 23 39 29C48 26 46 12 31 13ZM40 32Q43 44 31 50C51 50 51 34 40 32Z"
+              />
+              <path
+                d="M31 45Q13 40 13 22Q30 26 31 45M30 48Q15 51 10 40Q21 38 30 48M32 39Q24 28 28 21Q36 30 32 39"
+              />
+            </g></svg>

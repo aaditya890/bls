@@ -1,4 +1,5 @@
-import { base, live } from "../lib/site";
+import { base, live } from "../config/site";
+export const dynamic = "force-dynamic";
 export default function robots() {
   return live
     ? {

@@ -1,55 +1,94 @@
-import { Poppins } from "next/font/google";
-import styles from "./Navbar.module.css";
-import { maintenance } from "../../lib/site";
-const poppins = Poppins({
-  weight: ["400", "500"],
-  subsets: ["latin"],
+import type { Viewport } from "next";
+import localFont from "next/font/local";
+import { base, live, maintenance, site } from "../../config/site";
+import { pages } from "../../config/content";
+import { catalogue } from "../../lib/site";
+import Navbar from "./Navbar";
+import "./bliss.css";
+
+const poppins = localFont({
+  src: "./fonts/poppins.woff2",
+  variable: "--font-poppins",
+  weight: "400",
   display: "swap",
 });
-import Navbar from "./Navbar";
-import { name, phone, address, base, live, pages } from "../../lib/site";
+const manrope = localFont({
+  src: "./fonts/modern.woff2",
+  variable: "--font-manrope",
+  weight: "200 800",
+  display: "swap",
+});
+const cormorant = localFont({
+  src: "./fonts/cormorant.woff2",
+  variable: "--font-display",
+  weight: "500",
+  display: "swap",
+});
+
 export const dynamic = "force-dynamic";
-export default function Layout({ children }: { children: React.ReactNode }) {
+export const viewport: Viewport = {
+  viewportFit: "cover",
+  themeColor: site.theme === "espresso" ? "#1c1715" : "#fbf5eb",
+};
+
+function StructuredData() {
+  const schema = {
+    "@context": "https://schema.org",
+    "@type": "DaySpa",
+    name: site.name,
+    url: base,
+    telephone: site.phone,
+    email: site.email || undefined,
+    address: {
+      "@type": "PostalAddress",
+      streetAddress: site.street,
+      addressLocality: site.city,
+      addressRegion: site.region,
+      addressCountry: "IN",
+    },
+  };
+  return (
+    <script
+      type="application/ld+json"
+      dangerouslySetInnerHTML={{
+        __html: JSON.stringify(schema).replace(/</g, "\\u003c"),
+      }}
+    />
+  );
+}
+
+export default async function Layout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  const links = Object.entries(pages).map(([key, [label]]) => ({
+    href: "/" + key,
+    label,
+  }));
+  const services = maintenance
+    ? []
+    : (await catalogue()).map(({ title, minutes, price }) => ({
+        title,
+        minutes,
+        price,
+      }));
   return (
     <div
-      className={"spa " + styles.site + " " + poppins.className}
-      id="spa-site"
-      data-theme={process.env.WEB_THEME === "jade" ? "jade" : "clay"}
+      className={[poppins.variable, manrope.variable, cormorant.variable].join(
+        " ",
+      )}
     >
-      {live && (
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{
-            __html: JSON.stringify({
-              "@context": "https://schema.org",
-              "@type": "DaySpa",
-              name,
-              url: base,
-              telephone: phone,
-              address: {
-                "@type": "PostalAddress",
-                streetAddress: address,
-                addressLocality: "Raipur",
-                addressRegion: "Chhattisgarh",
-                addressCountry: "IN",
-              },
-            }).replace(/</g, "\\u003c"),
-          }}
-        />
-      )}
+      {live && <StructuredData />}
       <Navbar
-        disabled={maintenance}
-        links={Object.entries(pages).map(([key, [label]]) => [
-          "/" + key,
-          label,
-        ])}
-      />
-      {children}
-      {!maintenance && (
-        <footer>
-          {name} · Raipur, Chhattisgarh {live ? "" : " · Design preview"}
-        </footer>
-      )}
+        site={site}
+        links={links}
+        live={live}
+        maintenance={maintenance}
+        services={services}
+      >
+        {children}
+      </Navbar>
     </div>
   );
 }

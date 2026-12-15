@@ -1,0 +1,151 @@
+.stage {
+  --bronze: var(--accent);
+  --petal: var(--gold);
+  color: var(--ink);
+  background-color: var(--paper);
+}
+.label {
+  display: flex;
+  align-items: center;
+}
+.stage {
+  min-height: calc(100svh - var(--hh));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 32px 18px 11vh;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  text-align: center;
+  background-image: radial-gradient(
+    ellipse 50% 48% at 50% 32%,
+    #dcac6426,
+    transparent
+  );
+}
+.waves {
+  position: absolute;
+  bottom: 0;
+  width: 112%;
+  height: 29%;
+  stroke: var(--bronze);
+  stroke-width: 0.8;
+  fill: none;
+  opacity: 0.19;
+  z-index: -1;
+  animation: drift 10s ease-in-out infinite alternate;
+}
+.art {
+  width: min(340px, 72vw, 46vh);
+  color: var(--bronze);
+}
+.flower,
+.star,
+.ripple {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.flower {
+  animation: floatLotus 5s ease-in-out infinite alternate;
+}
+.ripple {
+  animation: rippleOut 6s linear infinite;
+}
+.star {
+  animation: shine 3s ease-in-out infinite alternate;
+}
+.copy {
+  animation: appear 0.8s ease-out;
+}
+.label {
+  font-size: 11px;
+  letter-spacing: 0.26em;
+  text-transform: uppercase;
+  color: var(--bronze);
+  justify-content: center;
+  gap: 16px;
+  font-weight: 500;
+}
+.label:before,
+.label:after {
+  content: "";
+  width: 34px;
+  height: 1px;
+  background: currentColor;
+  opacity: 0.5;
+}
+.stage .copy h1 {
+  font:
+    400 clamp(48px, 6.1vw, 104px)/1.04 Georgia,
+    serif;
+  letter-spacing: -0.055em;
+  margin: 24px auto;
+  max-width: 15em;
+}
+.copy em {
+  color: var(--bronze);
+}
+.stage .copy p {
+  font: inherit;
+  font-size: clamp(14px, 1.15vw, 18px);
+  line-height: 1.8;
+  opacity: 0.77;
+  max-width: 49ch;
+  margin: 0 auto;
+  text-wrap: balance;
+}
+@keyframes floatLotus {
+  to {
+    transform: translateY(-8px) scale(1.04);
+  }
+}
+@keyframes rippleOut {
+  from {
+    transform: scale(0.25);
+    opacity: 0;
+  }
+  25% {
+    opacity: 0.7;
+  }
+  to {
+    transform: scale(1.4);
+    opacity: 0;
+  }
+}
+@keyframes shine {
+  from {
+    opacity: 0.42;
+    transform: scale(0.6);
+  }
+  to {
+    transform: scale(1.1);
+  }
+}
+@keyframes drift {
+  to {
+    transform: translateX(4%) scaleY(1.14);
+  }
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+@media (max-width: 1100px) {
+  .stage .copy h1 {
+    max-width: 8em;
+  }
+}
+@media (max-width: 540px) {
+  .stage .copy h1 {
+    font-size: 12vw;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ripple {
+    opacity: 0.4;
+  }
+}

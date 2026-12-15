@@ -1,4 +1,5 @@
-import { catalogue, live } from "../../lib/site";
+import { catalogue } from "../../lib/site";
+import { live } from "../../config/site";
 import Link from "next/link";
 export default async function Menu() {
   const items = await catalogue();

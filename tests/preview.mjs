@@ -8,7 +8,7 @@ try {
       javaScriptEnabled: false,
     });
     for (const [path, expected] of Object.entries({
-      "/": "Time to",
+      "/": "Bliss Spa",
       "/about": "About",
       "/services": "Aromatherapy",
       "/services/aromatherapy": "Choose a scent",
@@ -16,7 +16,9 @@ try {
       "/contact": "Contact",
       "/admin": "Private workspace",
     })) {
-      const response = await page.goto("http://127.0.0.1:3478" + path);
+      const response = await page.goto(
+        (process.env.TEST_ORIGIN || "http://127.0.0.1:3478") + path,
+      );
       assert.equal(response.status(), 200);
       const text = (await page.locator("body").innerText()).toLowerCase();
       if (path !== "/admin" && process.env.MAINTENANCE_MODE !== "false") {
