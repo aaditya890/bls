@@ -20,6 +20,27 @@ try {
         (process.env.TEST_ORIGIN || "http://127.0.0.1:3478") + path,
       );
       assert.equal(response.status(), 200);
+      if (new URL(page.url()).pathname === "/") {
+        assert.equal(await page.locator("main").count(), 1);
+        assert.equal(await page.locator("h1").count(), 1);
+        assert.equal(await page.locator("main > .hero:first-child").count(), 1);
+        const notice = page.locator(
+          'main > section:last-child[aria-labelledby="maintenance-title"]',
+        );
+        assert.match(
+          await notice.locator("h2").innerText(),
+          /Website under\s+maintenance/i,
+        );
+        const heroBox = await page.locator(".hero").boundingBox();
+        const noticeBox = await notice.boundingBox();
+        assert(noticeBox.y >= heroBox.y + heroBox.height - 1);
+        assert(
+          await notice
+            .locator("svg")
+            .last()
+            .evaluate((el) => el.getBoundingClientRect().width > 120),
+        );
+      }
       const text = (await page.locator("body").innerText()).toLowerCase();
       if (path !== "/admin" && process.env.MAINTENANCE_MODE !== "false") {
         assert.equal(new URL(page.url()).pathname, "/");

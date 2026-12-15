@@ -12,10 +12,17 @@ const scenes = [
   { file: "dhara", label: "Ayurvedic oil ritual" },
 ];
 
-export default function Hero({ children }: { children: ReactNode }) {
+export default function Hero({
+  children,
+  maintenance,
+}: {
+  children: ReactNode;
+  maintenance: boolean;
+}) {
   const { paused, pause, covered, open } = useContext(Playback);
   const [active, select] = useState(0);
   const [visible, setVisible] = useState(false);
+  const hero = useRef<HTMLElement>(null);
   const videos = useRef<HTMLVideoElement[]>([]);
   const teaser = useRef<HTMLVideoElement>(null);
   const bars = useRef<HTMLButtonElement[]>([]);
@@ -24,14 +31,20 @@ export default function Hero({ children }: { children: ReactNode }) {
     function motion() {
       pause(reduced.matches);
     }
+    let inView = false;
     function visibility() {
-      setVisible(!document.hidden);
+      setVisible(inView && !document.hidden);
     }
+    const observer = new IntersectionObserver(([entry]) => {
+      inView = entry.isIntersecting;
+      visibility();
+    });
+    observer.observe(hero.current!);
     motion();
-    visibility();
     reduced.addEventListener("change", motion);
     document.addEventListener("visibilitychange", visibility);
     return () => {
+      observer.disconnect();
       reduced.removeEventListener("change", motion);
       document.removeEventListener("visibilitychange", visibility);
     };
@@ -60,7 +73,7 @@ export default function Hero({ children }: { children: ReactNode }) {
     select(index);
   }
   return (
-    <main className="hero">
+    <section ref={hero} className="hero" aria-labelledby="hero-title">
       <div id="visual" aria-hidden="true">
         {scenes.map(({ file }, i) => (
           <video
@@ -91,8 +104,11 @@ export default function Hero({ children }: { children: ReactNode }) {
       {children}
       <div className="action">
         <p>Massage &amp; body therapies</p>
-        <button id="discover" onClick={() => open("treatments")}>
-          Explore treatments{" "}
+        <button
+          id="discover"
+          onClick={() => open(maintenance ? "booking" : "treatments")}
+        >
+          {maintenance ? "Plan your visit" : "Explore treatments"}{" "}
           <i>
             <ArrowRightIcon aria-hidden />
           </i>
@@ -147,6 +163,6 @@ export default function Hero({ children }: { children: ReactNode }) {
           </button>
         </div>
       </footer>
-    </main>
+    </section>
   );
 }

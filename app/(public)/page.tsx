@@ -1,4 +1,4 @@
-import { maintenance, site } from "../../config/site";
+import { live, maintenance, site } from "../../config/site";
 import { pages } from "../../config/content";
 import { meta } from "../../lib/site";
 import Hero from "../../components/site/Hero";
@@ -12,14 +12,22 @@ export const metadata = maintenance
     )
   : meta("", "Massage & body therapies in " + site.city, pages[""][1]);
 
-export default function Home() {
-  if (maintenance) return <Maintenance />;
+function HomeSections() {
   return (
-    <Hero>
+    <Hero maintenance={maintenance}>
       <div className="lead">
         <div className="kicker">{site.location}</div>
-        <h1>{site.name}</h1>
+        <h1 id="hero-title">{site.name}</h1>
       </div>
     </Hero>
+  );
+}
+
+export default function Home() {
+  return (
+    <main>
+      <HomeSections />
+      {!live && <Maintenance />}
+    </main>
   );
 }

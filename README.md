@@ -2,7 +2,7 @@
 
 ## Local development
 
-Use Node.js 22, run `npm ci`, copy `.env.example` to `.env.local` and start `npm run dev`. Set `MAINTENANCE_MODE=false` to preview the new homepage and keep `PUBLISH_SITE=false`. Restart after changing environment settings. The default is maintenance mode.
+Use Node.js 22, run `npm ci`, copy `.env.example` to `.env.local` and start `npm run dev`. Set `MAINTENANCE_MODE=false` to preview the new homepage and keep `PUBLISH_SITE=false`. Restart after changing environment settings. Maintenance mode shows the homepage with booking enquiries and redirects the other public pages home. Both preview and maintenance show the animated notice after the finished sections. Add new sections inside `HomeSections` in `app/(public)/page.tsx`. The notice disappears when the site goes live.
 
 The App Router renders the public pages on each request. The homepage is in `app/(public)/page.tsx`. Film, audio, booking and drawer controls live in `components/site` and `app/(public)/Navbar.tsx`. Static media goes in `public/bliss`. See [credits](CREDITS.md) for source details.
 

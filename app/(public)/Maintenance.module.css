@@ -3,18 +3,11 @@
   --petal: var(--gold);
   color: var(--ink);
   background-color: var(--paper);
-}
-.label {
-  display: flex;
-  align-items: center;
-}
-.stage {
-  min-height: calc(100svh - var(--hh));
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 32px 18px 11vh;
+  padding: clamp(48px, 8svh, 100px) 20px clamp(80px, 13svh, 156px);
   position: relative;
   isolation: isolate;
   overflow: hidden;
@@ -25,7 +18,7 @@
     transparent
   );
 }
-.waves {
+.stage .waves {
   position: absolute;
   bottom: 0;
   width: 112%;
@@ -38,7 +31,22 @@
   animation: drift 10s ease-in-out infinite alternate;
 }
 .art {
-  width: min(340px, 72vw, 46vh);
+  width: min(294px, 64vw, 38svh);
+  margin-bottom: 20px;
+  color: var(--bronze);
+}
+.art svg {
+  width: 100%;
+}
+.copy a {
+  display: inline;
+  font: inherit;
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-color: var(--bronze);
+}
+.copy a:hover {
   color: var(--bronze);
 }
 .flower,
@@ -60,6 +68,8 @@
   animation: appear 0.8s ease-out;
 }
 .label {
+  display: flex;
+  align-items: center;
   font-size: 11px;
   letter-spacing: 0.26em;
   text-transform: uppercase;
@@ -76,11 +86,13 @@
   background: currentColor;
   opacity: 0.5;
 }
-.stage .copy h1 {
+.stage .copy h2 {
   font:
-    400 clamp(48px, 6.1vw, 104px)/1.04 Georgia,
+    500 clamp(48px, 6vw, 94px)/1.04 var(--font-display),
+    Georgia,
     serif;
-  letter-spacing: -0.055em;
+  letter-spacing: -0.045em;
+  text-wrap: balance;
   margin: 24px auto;
   max-width: 15em;
 }
@@ -91,7 +103,7 @@
   font: inherit;
   font-size: clamp(14px, 1.15vw, 18px);
   line-height: 1.8;
-  opacity: 0.77;
+  opacity: 0.88;
   max-width: 49ch;
   margin: 0 auto;
   text-wrap: balance;
@@ -135,12 +147,12 @@
   }
 }
 @media (max-width: 1100px) {
-  .stage .copy h1 {
+  .stage .copy h2 {
     max-width: 8em;
   }
 }
 @media (max-width: 540px) {
-  .stage .copy h1 {
+  .stage .copy h2 {
     font-size: 12vw;
   }
 }

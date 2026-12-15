@@ -1384,7 +1384,7 @@ body:has(.bliss dialog[open]) {
 .bliss #panel h2:focus {
   outline: none;
 }
-.bliss main:not(.hero) {
+.bliss main.content {
   margin-top: 0;
   border-top: var(--hh) solid transparent;
   min-height: 100svh;
@@ -1437,11 +1437,4 @@ body:has(.bliss dialog[open]) {
   margin: 0;
   white-space: normal;
   font: clamp(23px, 3vw, 52px) Georgia;
-}
-.bliss main:not(.hero) a[href^="tel:"],
-.bliss main:not(.hero) a[href^="https://wa.me"] {
-  color: inherit;
-}
-.bliss main.content a.pill[href] {
-  color: var(--paper);
 }

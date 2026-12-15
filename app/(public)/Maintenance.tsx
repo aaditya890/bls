@@ -2,7 +2,7 @@ import { site } from "../../config/site";
 import s from "./Maintenance.module.css";
 export default function Maintenance() {
   return (
-    <main className={s.stage}>
+    <section className={s.stage} aria-labelledby="maintenance-title">
       <svg
         className={s.waves}
         viewBox="0 0 1440 300"
@@ -88,29 +88,20 @@ export default function Maintenance() {
         <div className={s.label}>
           {site.name} · {site.city}
         </div>
-        <h1>
+        <h2 id="maintenance-title">
           Website under <em>maintenance</em>
-        </h1>
+        </h2>
         <p>
-          We’re refreshing our website.{" "}
+          We’re updating the site one section at a time.{" "}
           {site.phone && (
             <>
               You can still book a session by{" "}
-              <a
-                className="underline underline-offset-4"
-                href={"tel:" + site.phone}
-              >
-                phone
-              </a>{" "}
-              or{" "}
-              <a className="underline underline-offset-4" href={site.whatsapp}>
-                WhatsApp
-              </a>
-              .
+              <a href={"tel:" + site.phone}>phone</a> or{" "}
+              <a href={site.whatsapp}>WhatsApp</a>.
             </>
           )}
         </p>
       </div>
-    </main>
+    </section>
   );
 }
