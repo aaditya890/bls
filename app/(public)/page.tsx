@@ -29,10 +29,7 @@ export default async function Home() {
           </div>
         </Hero>
         {treatments.length > 0 && (
-          <SignatureTherapies
-            treatments={treatments}
-            maintenance={maintenance}
-          />
+          <SignatureTherapies treatments={treatments} />
         )}
         {bundles.length > 0 && <Packages bundles={bundles} />}
         <Difference />

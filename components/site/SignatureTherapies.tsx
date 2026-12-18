@@ -35,10 +35,8 @@ function Seal() {
 
 export default function SignatureTherapies({
   treatments,
-  maintenance,
 }: {
   treatments: FeaturedTherapy[];
-  maintenance: boolean;
 }) {
   const section = useReveal();
   const { open } = useContext(Playback);
@@ -233,7 +231,7 @@ export default function SignatureTherapies({
                             )
                           }
                         >
-                          {maintenance ? "Plan your visit" : "Enquire now"}{" "}
+                          {booking ? "Enquire now" : "Plan your visit"}{" "}
                           <ArrowUpRightIcon aria-hidden />
                         </button>
                       </div>
