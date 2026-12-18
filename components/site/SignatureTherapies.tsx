@@ -243,7 +243,7 @@ export default function SignatureTherapies({
               );
             },
           )}
-          {!maintenance && treatments.length > initialCount && (
+          {treatments.length > initialCount && (
             <button
               className={s.all}
               onClick={(event) => toggleList(event.currentTarget)}

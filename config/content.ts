@@ -256,7 +256,7 @@ export function homeMenu(items: Treatment[], maintenance: boolean) {
   return {
     treatments: showcase(
       items,
-      maintenance ? portraits : [...portraits, ...morePortraits],
+      [...portraits, ...morePortraits],
       maintenance,
     ),
     bundles: showcase(items, packages, maintenance),
