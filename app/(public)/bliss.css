@@ -60,7 +60,7 @@
   min-height: 590px;
 }
 :where(.bliss) header,
-:where(.bliss) footer,
+:where(.bliss) :where(.hero) footer,
 :where(.bliss) nav,
 :where(.bliss) .brand,
 :where(.bliss) .tools,
@@ -71,7 +71,7 @@
   align-items: center;
 }
 :where(.bliss) header,
-:where(.bliss) footer {
+:where(.bliss) :where(.hero) footer {
   justify-content: space-between;
   position: absolute;
   left: var(--edge);
@@ -156,11 +156,11 @@
 :where(.bliss) #discover:hover i {
   transform: translateX(5px);
 }
-:where(.bliss) footer {
+:where(.bliss) :where(.hero) footer {
   bottom: 5%;
   pointer-events: none;
 }
-:where(.bliss) footer button {
+:where(.bliss) :where(.hero) footer button {
   pointer-events: auto;
 }
 :where(.bliss) #tour {
@@ -178,10 +178,36 @@
   overflow: hidden;
   outline: 1px solid #fff6;
 }
-:where(.bliss) .teaser video {
-  width: 100%;
+:where(.bliss) .teaser {
+  display: flex;
+  background: #160f0b;
+}
+:where(.bliss) .teaser img {
+  width: 33.3333%;
+  min-width: 0;
+  animation: previewLight 10.5s ease-in-out infinite;
   height: 100%;
   object-fit: contain;
+}
+:where(.bliss) .teaser img:nth-child(2) {
+  animation-delay: -7s;
+}
+:where(.bliss) .teaser img:nth-child(3) {
+  animation-delay: -3.5s;
+}
+.bliss.freeze .teaser img {
+  animation-play-state: paused;
+}
+@keyframes previewLight {
+  0%,
+  33%,
+  100% {
+    opacity: 0.72;
+  }
+  9%,
+  24% {
+    opacity: 1;
+  }
 }
 :where(.bliss) .teaser i {
   position: absolute;
@@ -312,7 +338,7 @@
   :where(.bliss) .hero {
     min-height: 640px;
   }
-  :where(.bliss) footer {
+  :where(.bliss) :where(.hero) footer {
     bottom: 3.2%;
   }
   :where(.bliss) .ctrl {
@@ -503,7 +529,7 @@
   .bliss {
     --hh: 73px;
   }
-  :where(.bliss) footer {
+  :where(.bliss) :where(.hero) footer {
     bottom: 3%;
   }
 }
@@ -1110,20 +1136,48 @@ body:has(.bliss dialog[open]) {
   height: 100%;
   aspect-ratio: 9/20;
   min-height: 0;
+  isolation: isolate;
+  background: linear-gradient(165deg, #503421, #170e09);
 }
-:where(.bliss) #film video,
-:where(.bliss) .reel canvas,
+:where(.bliss) .shot,
+:where(.bliss) .shot img,
+:where(.bliss) .shot video {
+  position: absolute;
+  inset: 0;
+}
+:where(.bliss) .shot {
+  opacity: 0;
+  transition: opacity 0.4s ease 0.62s;
+}
+/* The 9:16 reception clip sits inside the taller photo frame. */
+:where(.bliss) .shot:first-child::before {
+  content: "";
+  position: absolute;
+  inset: -16px;
+  background: url("/bliss/reception.jpg") center / cover;
+  filter: blur(16px) brightness(0.55);
+}
+:where(.bliss) .shot[data-current="true"] {
+  opacity: 1;
+  z-index: 1;
+  transition: opacity 1s cubic-bezier(0.35, 0, 0.2, 1);
+}
+:where(.bliss) .shot img,
+:where(.bliss) .shot video,
 :where(.bliss) #clips img {
   width: 100%;
   height: 100%;
-  display: block;
   object-fit: contain;
 }
-:where(.bliss) .reel canvas {
-  position: absolute;
-  inset: 0;
-  opacity: 0;
-  pointer-events: none;
+:where(.bliss) #film h2 span {
+  display: block;
+  animation: tourLabel 0.62s cubic-bezier(0.22, 0.68, 0.22, 1);
+}
+@keyframes tourLabel {
+  from {
+    opacity: 0.25;
+    transform: translateY(6px);
+  }
 }
 :where(.bliss) #film .caption {
   padding: 7% 8%;
@@ -1146,17 +1200,18 @@ body:has(.bliss dialog[open]) {
 }
 :where(.bliss) #clips button {
   width: calc((100% - 36px) / 4);
+  background: #23160f;
   aspect-ratio: 9/20;
   min-width: 0;
   border-radius: 8px;
   overflow: hidden;
-  opacity: 0.65;
+  opacity: 0.79;
   transition:
-    opacity 0.3s,
-    transform 0.3s;
+    opacity 0.48s ease,
+    transform 0.48s ease;
 }
 :where(.bliss) #clips button:hover {
-  opacity: 0.9;
+  opacity: 1;
 }
 :where(.bliss) #clips [aria-pressed="true"] {
   outline: 2px solid var(--accent);
@@ -1192,7 +1247,8 @@ body:has(.bliss dialog[open]) {
   display: block;
   height: 100%;
   background: var(--accent);
-  width: var(--progress, 0%);
+  transform-origin: left;
+  transform: scaleX(0);
 }
 :where(.bliss) .time {
   display: flex;
@@ -1259,7 +1315,7 @@ body:has(.bliss dialog[open]) {
 @media (max-width: 700px) and (min-height: 481px),
   (max-width: 480px) and (orientation: portrait) {
   :where(.bliss) #film {
-    --photo-height: min(63svh, 131vw, 540px);
+    --photo-height: min(65svh, 139vw, 548px, calc(96svh - 204px));
     --pad: clamp(14px, 4.8vw, 22px);
     width: min(94vw, calc(var(--photo-height) * 0.55 + 2 * var(--pad) + 18px));
     height: fit-content;
@@ -1336,7 +1392,7 @@ body:has(.bliss dialog[open]) {
 @media (max-height: 630px) and (max-width: 700px) and (min-height: 481px),
   (max-height: 630px) and (max-width: 480px) and (orientation: portrait) {
   :where(.bliss) #film {
-    --photo-height: min(59svh, 110vw);
+    --photo-height: min(60svh, 119vw, calc(96svh - 178px));
     width: min(94vw, max(239px, calc(var(--photo-height) * 0.55 + 45px)));
     --pad: 13px;
   }
@@ -1378,8 +1434,11 @@ body:has(.bliss dialog[open]) {
 .bliss #drawer nav a {
   cursor: pointer;
 }
-.bliss .lines i::before {
-  transition: width 0.25s linear;
+.bliss .lines i[data-status="done"]::before {
+  transform: scaleX(1);
+}
+.bliss .lines i[data-status="active"]::before {
+  transform: scaleX(var(--played, 0));
 }
 .bliss #panel h2:focus {
   outline: none;
@@ -1437,4 +1496,63 @@ body:has(.bliss dialog[open]) {
   margin: 0;
   white-space: normal;
   font: clamp(23px, 3vw, 52px) Georgia;
+}
+.bliss #panel .groupLabel {
+  font: 700 11px var(--font-manrope);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin: 26px 0 10px;
+}
+.bliss #panel .row span {
+  text-align: right;
+  font: 550 13px/1.65 var(--font-manrope);
+}
+.bliss #panel .row svg {
+  flex: none;
+}
+.bliss #panel #contents > div + p {
+  margin-top: 20px;
+}
+@media (max-width: 420px) {
+  .bliss #panel button.row {
+    font-size: 14px;
+    gap: 6px;
+  }
+  .bliss #panel .row span {
+    font-size: 12px;
+  }
+  .bliss #panel button.row svg {
+    display: none;
+  }
+}
+
+.bliss #panel .serviceList {
+  max-height: max(200px, calc(90svh - 264px));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--accent) transparent;
+  padding-right: 6px;
+}
+.bliss #panel .serviceList > :first-child h3 {
+  margin-top: 0;
+}
+.bliss #panel .serviceList button:focus-visible {
+  outline-offset: -3px;
+}
+.bliss #panel .serviceList button:hover {
+  transform: none;
+  color: var(--accent);
+}
+@media (max-width: 540px) {
+  .bliss #panel h2 {
+    font-size: clamp(28px, 8.3vw, 38px);
+  }
+}
+
+:where(.bliss) .shot img {
+  background-position: center;
+  background-size: contain;
+  background-repeat: no-repeat;
 }

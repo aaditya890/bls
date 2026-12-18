@@ -1,6 +1,7 @@
+import type { MetadataRoute } from "next";
 import { base, live } from "../config/site";
 export const dynamic = "force-dynamic";
-export default function robots() {
+export default function robots(): MetadataRoute.Robots {
   return live
     ? {
         rules: { userAgent: "*", allow: "/", disallow: "/admin" },

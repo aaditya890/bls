@@ -2,11 +2,11 @@ import "server-only";
 import { cache } from "react";
 import type { Metadata } from "next";
 import { base, live, site } from "../config/site";
-import { previewMenu, type Treatment } from "../config/content";
+import { printedMenu, type Treatment } from "../config/content";
 import { client } from "./supabase";
 
 export const catalogue = cache(async (): Promise<Treatment[]> => {
-  if (!live) return previewMenu;
+  if (!live || process.env.MENU_SOURCE === "printed") return printedMenu;
   const db = client();
   if (!db) return [];
   const { data, error } = await db
@@ -20,23 +20,30 @@ export const catalogue = cache(async (): Promise<Treatment[]> => {
 
 export function meta(
   path: string,
-  heading: string,
+  title: string,
   description: string,
 ): Metadata {
-  const title = heading + " | " + site.name;
   const url = live ? base + "/" + path : undefined;
   const images = live
     ? [
         {
           url: base + "/bliss/flow.jpg",
-          alt: "Massage and body therapies at " + site.name,
+          width: 1600,
+          height: 900,
+          alt: `Massage and body therapies at ${site.name}, ${site.city}`,
         },
       ]
     : undefined;
   return {
     title,
     description,
-    robots: { index: live, follow: live },
+    robots: live
+      ? { index: true, follow: true, "max-image-preview": "large" }
+      : { index: false, follow: false },
+    verification:
+      live && !path && process.env.GOOGLE_SITE_VERIFICATION?.trim()
+        ? { google: process.env.GOOGLE_SITE_VERIFICATION.trim() }
+        : undefined,
     alternates: url ? { canonical: url } : undefined,
     openGraph: {
       title,

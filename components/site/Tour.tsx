@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { XIcon } from "@phosphor-icons/react/dist/csr/X";
 import { ArrowLeftIcon } from "@phosphor-icons/react/dist/csr/ArrowLeft";
 import { ArrowRightIcon } from "@phosphor-icons/react/dist/csr/ArrowRight";
@@ -6,13 +6,14 @@ import { PlayIcon } from "@phosphor-icons/react/dist/csr/Play";
 import { PauseIcon } from "@phosphor-icons/react/dist/csr/Pause";
 import { Dialog } from "./Dialog";
 
-// Each marker is the midpoint of a dissolve in the 24-second film.
 const chapters = [
-  { start: 0, name: "The reception" },
-  { start: 4, name: "The corridor" },
-  { start: 10.4, name: "The wood suite" },
-  { start: 16.8, name: "The green room" },
+  { start: 0, name: "The reception", image: "reception.jpg" },
+  { start: 3, name: "The corridor", image: "hallway.webp" },
+  { start: 10, name: "The wood suite", image: "suite.webp" },
+  { start: 17, name: "The green room", image: "garden.webp" },
 ];
+const duration = 24;
+
 export default function Tour({
   city,
   close,
@@ -21,48 +22,81 @@ export default function Tour({
   close: () => void;
 }) {
   const player = useRef<HTMLVideoElement>(null);
-  const previous = useRef<HTMLCanvasElement>(null);
   const progress = useRef<HTMLElement[]>([]);
-  const [playing, setPlaying] = useState(false);
+  const elapsed = useRef(0);
+  const [playing, setPlaying] = useState(true);
   const [chapter, setChapter] = useState(0);
   const [seconds, setSeconds] = useState(0);
-  function update(video: HTMLVideoElement) {
-    const time = video.currentTime;
-    const index = chapters.findLastIndex((c) => c.start <= time);
-    setChapter(index);
-    setSeconds(Math.floor(time));
-    chapters.forEach(({ start }, i) => {
-      const end = chapters[i + 1]?.start ?? 24;
-      const ratio = Math.min(1, Math.max(0, (time - start) / (end - start)));
-      progress.current[i]?.style.setProperty("--progress", ratio * 100 + "%");
-    });
-  }
+  const [visible, setVisible] = useState(true);
+  const [videoFailed, setVideoFailed] = useState(false);
+
   function jump(index: number) {
-    const i = (index + chapters.length) % chapters.length;
+    const next = (index + chapters.length) % chapters.length;
+    if (next === chapter) return;
+    elapsed.current = 0;
+    if (next === 0 && player.current) player.current.currentTime = 0;
+    setChapter(next);
+    setSeconds(chapters[next].start);
+  }
+
+  useEffect(() => {
+    const sync = () => setVisible(!document.hidden);
+    sync();
+    document.addEventListener("visibilitychange", sync);
+    return () => document.removeEventListener("visibilitychange", sync);
+  }, []);
+
+  useEffect(() => {
     const video = player.current!;
-    const canvas = previous.current!;
-    if (
-      i !== chapter &&
-      video.readyState >= 2 &&
-      !matchMedia("(prefers-reduced-motion: reduce)").matches
-    ) {
-      canvas
-        .getContext("2d")
-        ?.drawImage(video, 0, 0, canvas.width, canvas.height);
-      canvas.getAnimations().forEach((a) => a.cancel());
-      canvas.animate([{ opacity: 1 }, { opacity: 0 }], {
-        duration: 520,
-        easing: "ease-in-out",
+    const { start } = chapters[chapter];
+    const length = (chapters[chapter + 1]?.start ?? duration) - start;
+    const bar = progress.current[chapter];
+    const isReception = chapter === 0 && !videoFailed;
+    bar.style.setProperty("--played", String(elapsed.current / length));
+    if (!playing || !visible) return;
+
+    let cancelled = false;
+    let frame: number;
+    let last = performance.now();
+    let shown = Math.floor(elapsed.current);
+    if (isReception) {
+      video.playbackRate = 2.2 / length; // 66 frames at 30 fps, played over 3 seconds
+      video.play().catch(() => {
+        if (!cancelled) setVideoFailed(true);
       });
     }
-    video.currentTime = chapters[i].start + (i ? 0.8 : 0);
-    update(video);
-  }
-  function toggle() {
-    const video = player.current!;
-    if (video.paused) video.play().catch(() => setPlaying(false));
-    else video.pause();
-  }
+
+    // Follow the actual clip while it buffers. Still photos need no video seeks.
+    function tick(now: number) {
+      if (isReception) {
+        elapsed.current = video.ended
+          ? length
+          : video.currentTime / video.playbackRate;
+      } else {
+        elapsed.current += Math.max(0, now - last) / 1000;
+      }
+      last = now;
+      if (elapsed.current >= length) {
+        if (chapter === chapters.length - 1) close();
+        else jump(chapter + 1);
+        return;
+      }
+      bar.style.setProperty("--played", String(elapsed.current / length));
+      const whole = Math.floor(elapsed.current);
+      if (whole !== shown) {
+        shown = whole;
+        setSeconds(start + whole);
+      }
+      frame = requestAnimationFrame(tick);
+    }
+    frame = requestAnimationFrame(tick);
+    return () => {
+      cancelled = true;
+      cancelAnimationFrame(frame);
+      video.pause();
+    };
+  }, [chapter, playing, visible, videoFailed, close]);
+
   return (
     <Dialog
       id="film"
@@ -74,42 +108,60 @@ export default function Tour({
         if (e.key === "ArrowRight") jump(chapter + 1);
       }}
     >
-      <div className="reel">
-        <video
-          ref={player}
-          autoPlay
-          playsInline
-          muted
-          poster="/bliss/thumb0.jpg"
-          src="/bliss/inside.mp4"
-          onTimeUpdate={(e) => update(e.currentTarget)}
-          onPlay={() => setPlaying(true)}
-          onPause={() => setPlaying(false)}
-          onEnded={close}
-        />
-        <canvas ref={previous} aria-hidden width={720} height={1600} />
+      <div className="reel" aria-hidden="true">
+        {chapters.map(({ image }, i) => (
+          <div key={image} className="shot" data-current={chapter === i}>
+            <img
+              alt=""
+              src={"/bliss/" + image}
+              decoding="async"
+              style={{
+                backgroundImage: i
+                  ? "url(/bliss/thumb" + i + ".jpg)"
+                  : undefined,
+              }}
+            />
+            {i === 0 && (
+              <video
+                ref={player}
+                playsInline
+                muted
+                preload="auto"
+                poster="/bliss/reception.jpg"
+                src="/bliss/reception.mp4"
+                onError={() => setVideoFailed(true)}
+                hidden={videoFailed}
+              />
+            )}
+          </div>
+        ))}
       </div>
       <button className="close" aria-label="Close film" onClick={close}>
         <XIcon aria-hidden />
       </button>
       <div className="caption">
         <small>Inside Bliss · {city}</small>
-        <h2>{chapters[chapter].name}</h2>
+        <h2 aria-live="polite">
+          <span key={chapter}>{chapters[chapter].name}</span>
+        </h2>
         <div id="clips">
-          {chapters.map(({ name }, i) => (
+          {chapters.map(({ name, image }, i) => (
             <button
               key={name}
               aria-label={name}
               aria-pressed={chapter === i}
               onClick={() => jump(i)}
             >
-              <img alt="" src={"/bliss/thumb" + i + ".jpg"} />
+              <img alt="" src={"/bliss/" + image} />
             </button>
           ))}
         </div>
         <div className="lines" aria-hidden>
           {chapters.map(({ name }, i) => (
             <i
+              data-status={
+                i < chapter ? "done" : i === chapter ? "active" : "pending"
+              }
               key={name}
               ref={(el) => {
                 if (el) progress.current[i] = el;
@@ -119,7 +171,7 @@ export default function Tour({
         </div>
         <div className="time">
           <span id="elapsed">0:{String(seconds).padStart(2, "0")}</span>
-          <span>0:24</span>
+          <span>0:{duration}</span>
         </div>
         <div className="controls">
           <button
@@ -132,7 +184,7 @@ export default function Tour({
           <button
             id="hold"
             aria-label={playing ? "Pause tour" : "Play tour"}
-            onClick={toggle}
+            onClick={() => setPlaying((value) => !value)}
           >
             {playing ? (
               <PauseIcon weight="fill" aria-hidden />

@@ -12,10 +12,13 @@ import { ArrowUpRightIcon } from "@phosphor-icons/react/dist/csr/ArrowUpRight";
 import { XIcon } from "@phosphor-icons/react/dist/csr/X";
 import { PlayIcon } from "@phosphor-icons/react/dist/csr/Play";
 import type { Business } from "../../config/site";
-import type { Treatment } from "../../config/content";
 import { Brand, ThemeIcon, MenuIcon } from "../../components/site/Brand";
 import { Dialog } from "../../components/site/Dialog";
-import { Playback, type Overlay } from "../../components/site/Playback";
+import {
+  Playback,
+  type Overlay,
+  type BookingOption,
+} from "../../components/site/Playback";
 const Booking = dynamic(() => import("../../components/site/Booking"));
 const Tour = dynamic(() => import("../../components/site/Tour"));
 const icons: Record<string, typeof HouseLineIcon> = {
@@ -31,7 +34,7 @@ type Props = {
   links: { href: string; label: string }[];
   live: boolean;
   maintenance: boolean;
-  services: Pick<Treatment, "title" | "minutes" | "price">[];
+  services: BookingOption[];
   children: ReactNode;
 };
 
@@ -50,6 +53,8 @@ export default function Navbar({
   const nextTheme = theme === "ivory" ? "espresso" : "ivory";
   const themeLabel =
     theme === "ivory" ? "Switch to Espresso theme" : "Switch to Ivory theme";
+  const treatment =
+    typeof overlay === "object" ? overlay?.treatment : undefined;
   const close = () => open(null);
   useEffect(() => {
     try {
@@ -123,12 +128,7 @@ export default function Navbar({
     <Playback.Provider value={{ covered: !!overlay, paused, pause, open }}>
       <div
         className={
-          paused ||
-          overlay === "tour" ||
-          overlay === "booking" ||
-          overlay === "treatments"
-            ? "bliss freeze"
-            : "bliss"
+          paused || (overlay && overlay !== "drawer") ? "bliss freeze" : "bliss"
         }
         data-theme={theme}
       >
@@ -191,11 +191,17 @@ export default function Navbar({
           </div>
         </Dialog>
         {overlay === "tour" && <Tour city={site.city} close={close} />}
-        {(overlay === "booking" || overlay === "treatments") && (
+        {(overlay === "booking" || overlay === "treatments" || treatment) && (
           <Booking
+            initialMinutes={
+              typeof overlay === "object" && overlay
+                ? overlay.minutes
+                : undefined
+            }
             site={site}
             services={services}
             showMenu={overlay === "treatments"}
+            initialTreatment={treatment}
             close={close}
           />
         )}

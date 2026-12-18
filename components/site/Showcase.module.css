@@ -1,0 +1,714 @@
+.therapies,
+.packages {
+  --rule: color-mix(in srgb, var(--accent) 31%, transparent);
+  --ease: cubic-bezier(0.22, 0.68, 0.22, 1);
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  padding: clamp(40px, 3.7vw, 78px) var(--edge);
+  transition:
+    background-color 0.5s,
+    color 0.5s;
+}
+.therapies {
+  background:
+    radial-gradient(
+      ellipse 43% 74% at 19% 64%,
+      color-mix(in srgb, var(--accent) 13%, transparent),
+      transparent
+    ),
+    var(--paper);
+  color: var(--ink);
+}
+.therapies .sprig {
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  color: var(--accent);
+  opacity: 0.43;
+  top: 0;
+  right: 0;
+  width: min(12.4vw, 260px);
+}
+.therapyGrid {
+  margin-inline: auto;
+  max-width: 1860px;
+  display: grid;
+  grid-template-columns: 46% 47%;
+  justify-content: space-between;
+  align-items: center;
+}
+.therapyGrid {
+  --thumb: clamp(44px, 3.1vw, 62px);
+  --gap: clamp(16px, 1.5vw, 26px);
+}
+.heading,
+.intro {
+  align-self: end;
+  min-width: 0;
+}
+.heading,
+.menu {
+  grid-column: 2;
+}
+.eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  font: 650 clamp(10px, 0.77vw, 13px) var(--font-manrope);
+  color: var(--accent);
+  text-transform: uppercase;
+  letter-spacing: 0.26em;
+}
+.eyebrow:before {
+  content: "";
+  width: clamp(38px, 4.1vw, 75px);
+  height: 8px;
+  background:
+    linear-gradient(currentColor, currentColor) left center/calc(100% - 7px) 1px
+      no-repeat,
+    linear-gradient(currentColor, currentColor) right center/8px 8px no-repeat;
+  clip-path: polygon(
+    0 0,
+    calc(100% - 8px) 0,
+    calc(100% - 8px) 50%,
+    calc(100% - 4px) 0,
+    100% 50%,
+    calc(100% - 4px) 100%,
+    calc(100% - 8px) 50%,
+    calc(100% - 8px) 100%,
+    0 100%
+  );
+}
+.heading .title,
+.intro .title {
+  font:
+    500 clamp(44px, 5.35vw, 106px)/1.06 var(--font-display),
+    Georgia,
+    serif;
+  letter-spacing: -0.053em;
+  margin: 10px 0 clamp(20px, 1.6vw, 32px);
+}
+.title em {
+  color: var(--accent);
+  font-style: italic;
+}
+.portrait {
+  grid-area: 1/1/3/2;
+  width: 100%;
+  position: relative;
+  margin-inline: auto;
+  aspect-ratio: 1.08;
+  --arch: 16px 42% 16px 16px / 16px 45% 16px 16px;
+}
+.mask,
+.portrait:before {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--arch);
+}
+.portrait:before {
+  content: "";
+  inset: -9px;
+  border: 1px solid color-mix(in srgb, var(--accent) 52%, transparent);
+}
+.mask {
+  overflow: hidden;
+  background: var(--deep);
+  isolation: isolate;
+}
+.mask img {
+  object-fit: cover;
+  opacity: 0;
+  transition:
+    opacity 0.82s ease,
+    transform 1.25s var(--ease);
+  transform: scale(1.035);
+}
+.mask .shown {
+  opacity: 1;
+  transform: scale(1);
+}
+.seal {
+  position: absolute;
+  bottom: 12%;
+  right: -8%;
+  width: clamp(90px, 9.4vw, 146px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: var(--accent);
+  background: var(--paper);
+  box-shadow: 0 8px 30px #170c041c;
+}
+.seal:after {
+  content: "";
+  position: absolute;
+  inset: 5%;
+  border: 1px solid var(--rule);
+  border-radius: 50%;
+}
+.seal svg {
+  width: 48%;
+}
+.seal .ring {
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  font: 600 8.7px var(--font-manrope);
+  letter-spacing: 0.13em;
+  animation: turn 48s linear infinite;
+}
+:global(.freeze) .ring {
+  animation-play-state: paused;
+}
+@keyframes turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.menu {
+  align-self: start;
+  overflow-anchor: none;
+}
+@media (min-width: 761px) {
+  .therapyGrid[data-extended="true"] {
+    grid-template-rows: auto 1fr;
+  }
+  .therapyGrid[data-extended="true"] .portrait {
+    position: sticky;
+    align-self: start;
+    top: 5svh;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .item:nth-child(n + 5) {
+    animation: showTherapy 0.45s var(--ease);
+  }
+  @keyframes showTherapy {
+    from {
+      opacity: 0;
+      translate: 0 10px;
+    }
+    to {
+      opacity: 1;
+      translate: 0 0;
+    }
+  }
+}
+.item {
+  border-top: 1px solid var(--rule);
+}
+.item:last-of-type {
+  border-bottom: 1px solid var(--rule);
+}
+.item .choice {
+  display: flex;
+  width: 100%;
+  text-align: left;
+  justify-content: start;
+  gap: var(--gap);
+  font:
+    500 clamp(26px, 2.45vw, 50px)/1.1 var(--font-display),
+    Georgia,
+    serif;
+  letter-spacing: -0.035em;
+  color: var(--ink);
+  padding: clamp(13px, 1.05vw, 21px) 0;
+}
+.item .choice:hover,
+.item .choice[aria-expanded="true"] {
+  color: var(--accent);
+  transform: none;
+}
+
+.thumb {
+  position: relative;
+  width: var(--thumb);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  flex: none;
+}
+.thumb img {
+  object-fit: cover;
+  border-radius: inherit;
+}
+.thumb:after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border-radius: inherit;
+  border: 1px solid var(--accent);
+  opacity: 0;
+  transform: scale(0.88);
+  transition:
+    opacity 0.4s,
+    transform 0.55s var(--ease);
+}
+.choice:is(:hover, [aria-expanded="true"]) .thumb:after {
+  opacity: 1;
+  transform: scale(1);
+}
+.toggle {
+  margin-left: auto;
+  position: relative;
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+.toggle:before,
+.toggle:after {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 100%;
+  height: 1.5px;
+  background: currentColor;
+  transition: transform 0.45s var(--ease);
+}
+.toggle:after {
+  transform: rotate(90deg);
+}
+.choice[aria-expanded="true"] .toggle:after {
+  transform: rotate(180deg);
+}
+.details {
+  display: grid;
+  grid-template-rows: 1fr;
+  opacity: 1;
+  transition:
+    grid-template-rows 0.58s var(--ease),
+    opacity 0.45s ease 0.12s;
+}
+.details[inert] {
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition-delay: 0s;
+}
+.details > div {
+  min-height: 0;
+  overflow: hidden;
+  padding-left: calc(var(--thumb) + var(--gap));
+}
+.details p {
+  font:
+    450 clamp(14px, 1.06vw, 19px)/1.7 var(--font-manrope),
+    sans-serif;
+  letter-spacing: -0.012em;
+  max-width: 56ch;
+  color: color-mix(in srgb, currentColor 82%, transparent);
+}
+.facts {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex-wrap: wrap;
+  margin: 10px 0 14px;
+  font: 600 clamp(14px, 0.91vw, 18px) var(--font-manrope);
+  font-variant-numeric: tabular-nums;
+}
+.facts svg {
+  width: 18px;
+  color: var(--accent);
+}
+
+.facts .enquire {
+  color: var(--accent);
+  margin-left: auto;
+  gap: 7px;
+  min-height: 40px;
+  font: 650 1em var(--font-manrope);
+  letter-spacing: -0.015em;
+}
+.facts .enquire:focus-visible {
+  outline-offset: -3px;
+}
+.facts .enquire:hover {
+  color: var(--ink);
+}
+.enquire svg,
+.all svg {
+  transition: transform 0.4s var(--ease);
+}
+.enquire:hover svg {
+  transform: translate(2px, -2px);
+}
+.menu .all {
+  padding: 15px 24px;
+  border-radius: 50px;
+  gap: 25px;
+  background: var(--ink);
+  color: var(--paper);
+  font-size: clamp(14px, 0.9vw, 17px);
+  margin-top: clamp(22px, 1.75vw, 34px);
+}
+.menu .all:hover {
+  transform: none;
+  background: var(--accent);
+  color: var(--paper);
+}
+.all[data-collapse="true"] svg {
+  rotate: 180deg;
+}
+.all:hover svg {
+  transform: translateY(3px);
+}
+
+.duration,
+.duration div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font: 600 clamp(14px, 0.92vw, 18px) var(--font-manrope);
+  font-variant-numeric: tabular-nums;
+}
+.duration span {
+  border-left: 1px solid color-mix(in srgb, currentColor 25%, transparent);
+  padding-left: 14px;
+  margin-left: 6px;
+}
+.duration div {
+  gap: 2px;
+  border-radius: 32px;
+  background: color-mix(in srgb, var(--accent) 11%, transparent);
+  padding: 3px;
+}
+.duration button {
+  color: var(--ink);
+  border-radius: 32px;
+  padding: 10px 14px;
+  font: inherit;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+.duration button:hover {
+  color: var(--accent);
+  transform: none;
+}
+.duration button[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--paper);
+}
+.duration svg {
+  width: 18px;
+  color: var(--accent);
+}
+
+.packages {
+  --accent: var(--gold);
+  color: #fff5e5;
+  background:
+    radial-gradient(ellipse at 50% 20%, #53301b77, transparent 70%), #211410;
+}
+:global([data-theme="espresso"]) .packages {
+  background:
+    radial-gradient(ellipse at 50% 20%, #3c261c88, transparent 74%), #0f0b09;
+}
+.collection {
+  max-width: 1860px;
+  margin: auto;
+}
+.intro {
+  text-align: center;
+}
+.intro .eyebrow {
+  justify-content: center;
+}
+.intro .eyebrow:after {
+  content: "";
+  height: 1px;
+  width: clamp(38px, 4.1vw, 75px);
+  background: currentColor;
+}
+.intro .title {
+  margin: 8px 0 clamp(24px, 2vw, 38px);
+}
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(30%, 1fr));
+  gap: clamp(14px, 1.5vw, 30px);
+}
+.bundle {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 18px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-height: clamp(390px, 34vw, 670px);
+  padding: clamp(18px, 2.1vw, 42px);
+  background: #221610;
+}
+.bundle img {
+  z-index: -2;
+  object-fit: cover;
+  object-position: 50% 34%;
+  transition: transform 1.35s var(--ease);
+}
+.bundle:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(0deg, #100805fa, #140b06bf 28%, transparent 64%);
+  box-shadow: inset 0 0 0 1px #ffebca3b;
+  border-radius: inherit;
+}
+.bundle:is(:hover, :focus-within) img {
+  transform: scale(1.035);
+}
+.time {
+  position: absolute;
+  top: 5%;
+  left: 6%;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 14px;
+  background: #160b06a6;
+  backdrop-filter: blur(12px);
+  border-radius: 32px;
+  border: 1px solid #ffebca5c;
+  font: 600 clamp(12px, 0.85vw, 16px) var(--font-manrope);
+}
+.time svg {
+  width: 17px;
+}
+.bundle h3 {
+  font:
+    500 clamp(32px, 3.55vw, 72px)/1.06 var(--font-display),
+    Georgia,
+    serif;
+  letter-spacing: -0.048em;
+}
+.bundle p {
+  font: 500 clamp(13px, 1vw, 19px)/1.5 var(--font-manrope);
+  color: #fff1dd;
+  margin-top: 9px;
+}
+.action {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-top: 1px solid #fff5e54a;
+  padding-top: clamp(12px, 1.3vw, 24px);
+  margin-top: clamp(16px, 1.6vw, 28px);
+  font: 550 clamp(21px, 1.68vw, 32px) var(--font-manrope);
+  color: var(--gold);
+  letter-spacing: -0.035em;
+}
+.action button {
+  color: #fff5e5;
+  gap: 10px;
+  font: 600 clamp(13px, 1vw, 19px) var(--font-manrope);
+}
+.action button:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+.action button:hover {
+  transform: none;
+}
+.action button svg {
+  width: clamp(35px, 2.8vw, 56px);
+  height: auto;
+  padding: 9px;
+  border: 1px solid #fff5e57d;
+  border-radius: 50%;
+  transition:
+    background 0.45s,
+    color 0.45s,
+    transform 0.45s;
+}
+.bundle:is(:hover, :focus-within) .action button svg {
+  background: var(--gold);
+  color: #251a12;
+  transform: rotate(12deg);
+}
+@media (min-width: 1051px) and (max-width: 1300px) {
+  .portrait {
+    aspect-ratio: 0.9;
+  }
+}
+@media (max-width: 1050px) {
+  .therapyGrid {
+    grid-template-columns: 42% 51%;
+    --thumb: 36px;
+    --gap: 12px;
+  }
+  .portrait {
+    aspect-ratio: 0.69;
+  }
+  .duration button {
+    padding: 9px 10px;
+  }
+  .details > div {
+    padding-left: 0;
+  }
+  .therapies .sprig {
+    width: 9vw;
+  }
+  .bundle p {
+    min-height: 3em;
+  }
+  .action button {
+    gap: 5px;
+  }
+}
+@media (max-width: 760px) {
+  .therapies .sprig {
+    width: 18vw;
+    opacity: 0.3;
+  }
+  .therapies,
+  .packages {
+    padding: 32px max(5.8vw, 20px);
+  }
+  .therapyGrid {
+    display: flex;
+    flex-direction: column;
+    margin: auto;
+    max-width: 560px;
+  }
+  .heading,
+  .menu {
+    width: 100%;
+  }
+  .heading {
+    text-align: center;
+  }
+  .eyebrow {
+    justify-content: center;
+    gap: 12px;
+  }
+  .eyebrow:before {
+    width: 32px;
+  }
+  .eyebrow:after,
+  .intro .eyebrow:after {
+    content: "";
+    height: 1px;
+    width: 32px;
+    background: currentColor;
+  }
+  .heading .title,
+  .intro .title {
+    font-size: clamp(36px, 11.6vw, 65px);
+    margin: 9px 0 22px;
+  }
+  .intro .title {
+    font-size: clamp(42px, 13vw, 70px);
+  }
+  .portrait {
+    width: 97%;
+    aspect-ratio: 1.53;
+    --arch: 10px 32% 10px 10px / 10px 49% 10px 10px;
+    margin-bottom: 23px;
+  }
+  .portrait:before {
+    inset: -7px;
+  }
+  .seal {
+    width: clamp(74px, 21vw, 105px);
+    bottom: 4%;
+    right: -5%;
+  }
+  .item .choice {
+    font-size: clamp(25px, 6.6vw, 32px);
+    gap: 10px;
+    padding: 11px 0;
+  }
+  .facts,
+  .facts .enquire,
+  .duration {
+    font-size: 13px;
+    gap: 5px;
+  }
+  .duration div {
+    font-size: 12px;
+  }
+  .duration span {
+    margin-left: 2px;
+    padding-left: 8px;
+  }
+  .facts {
+    margin: 7px 0 9px;
+  }
+  .menu .all {
+    display: flex;
+    margin: 21px auto 0;
+    font-size: 13px;
+  }
+  .cards {
+    grid-template-columns: 1fr;
+    max-width: 560px;
+    margin: auto;
+  }
+  .bundle {
+    min-height: clamp(310px, 84vw, 400px);
+    padding: clamp(18px, 5.5vw, 32px);
+  }
+  .bundle h3 {
+    font-size: clamp(36px, 10.5vw, 52px);
+  }
+  .bundle p {
+    min-height: 0;
+    margin-top: 5px;
+  }
+  .bundle img {
+    object-position: 50% 26%;
+  }
+  .bundle:after {
+    background: linear-gradient(
+      0deg,
+      #100805fa,
+      #140b06ba 35%,
+      transparent 74%
+    );
+  }
+}
+@media (max-width: 380px) {
+  .therapyGrid {
+    --thumb: 30px;
+  }
+  .facts .enquire {
+    font-size: 12px;
+  }
+  .duration button {
+    padding: 10px 7px;
+  }
+  .facts .duration span {
+    padding-left: 6px;
+    margin-left: 0;
+  }
+}
+
+.bundle:before {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px var(--gold);
+  opacity: 0;
+  transition: opacity 0.6s ease;
+}
+.bundle:is(:hover, :focus-within):before {
+  opacity: 0.65;
+}
+.bundle .action button:focus-visible {
+  outline-offset: 3px;
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .item .choice .thumb {
+    transition: transform 0.55s var(--ease);
+  }
+  .item .choice:hover .thumb {
+    transform: scale(1.06);
+  }
+}

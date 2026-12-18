@@ -3,31 +3,44 @@ import { ArrowUpRightIcon } from "@phosphor-icons/react/dist/csr/ArrowUpRight";
 import { PhoneIcon } from "@phosphor-icons/react/dist/csr/Phone";
 import { WhatsappLogoIcon } from "@phosphor-icons/react/dist/csr/WhatsappLogo";
 import { XIcon } from "@phosphor-icons/react/dist/csr/X";
+import type { Session } from "../../config/content";
 import type { Business } from "../../config/site";
-import type { Treatment } from "../../config/content";
+import type { BookingOption } from "./Playback";
+import { Duration } from "./Duration";
 import { Dialog } from "./Dialog";
 
-type Option = Pick<Treatment, "title" | "price" | "minutes">;
-function details(item: Option) {
+function details(item: Session) {
   return (
     item.minutes +
     " min" +
     (item.price == null ? "" : " · ₹" + item.price.toLocaleString("en-IN"))
   );
 }
+function focusTitle(el: HTMLHeadingElement | null) {
+  if (!el) return;
+  el.closest("dialog")!.scrollTop = 0;
+  el.focus({ preventScroll: true });
+}
 export default function Booking({
   site,
   services,
   showMenu,
+  initialTreatment,
+  initialMinutes,
   close,
 }: {
   site: Business;
-  services: Option[];
+  services: BookingOption[];
+  initialTreatment?: BookingOption;
+  initialMinutes?: number;
   showMenu: boolean;
   close: () => void;
 }) {
-  const [selection, select] = useState<Option | "menu" | null>(
-    showMenu && services.length ? "menu" : null,
+  const [selection, select] = useState<BookingOption | "menu" | null>(
+    showMenu && services.length ? "menu" : (initialTreatment ?? null),
+  );
+  const [minutes, setMinutes] = useState(
+    initialMinutes ?? initialTreatment?.minutes ?? 0,
   );
   const menu = selection === "menu";
   const item = selection && !menu ? selection : null;
@@ -36,7 +49,7 @@ export default function Booking({
     "Hello " +
     site.name +
     ", could you share available times for " +
-    (item ? item.title + " (" + item.minutes + " minutes)" : "a spa session") +
+    (item ? item.title + " (" + minutes + " minutes)" : "a spa session") +
     "?";
   return (
     <Dialog id="panel" label={title} close={close}>
@@ -47,42 +60,47 @@ export default function Booking({
         <small>
           {site.name} • {site.city}
         </small>
-        <h2
-          key={title}
-          tabIndex={-1}
-          ref={(el) => {
-            if (el) {
-              el.closest("dialog")!.scrollTop = 0;
-              el.focus({ preventScroll: true });
-            }
-          }}
-        >
+        <h2 key={title} tabIndex={-1} ref={focusTitle}>
           {title}
         </h2>
         {menu ? (
           <>
-            <p>
-              A selection from our spa menu. Choose a treatment to enquire about
-              availability.
-            </p>
-            {services.map((s) => (
-              <button className="row" key={s.title} onClick={() => select(s)}>
-                {s.title}
-                <span>{details(s)}</span>
-                <ArrowUpRightIcon aria-hidden />
-              </button>
-            ))}
+            <p>Choose a treatment to check availability.</p>
+            <div className="serviceList">
+              {services.map((s, i) => (
+                <div key={s.title}>
+                  {s.category && services[i - 1]?.category !== s.category && (
+                    <h3 className="groupLabel">{s.category}</h3>
+                  )}
+                  <button
+                    className="row"
+                    onClick={() => {
+                      select(s);
+                      setMinutes(s.minutes);
+                    }}
+                  >
+                    {s.title}
+                    <span>
+                      {details(s)}
+                      {s.extended && (
+                        <>
+                          <br />
+                          {details(s.extended)}
+                        </>
+                      )}
+                    </span>
+                    <ArrowUpRightIcon aria-hidden />
+                  </button>
+                </div>
+              ))}
+            </div>
           </>
         ) : (
           <>
+            {item && (
+              <Duration item={item} minutes={minutes} onChange={setMinutes} />
+            )}
             <p>
-              {item && (
-                <>
-                  {details(item)}
-                  <br />
-                  <br />
-                </>
-              )}
               {site.phone || site.email
                 ? "Call or message the team to confirm your time."
                 : "Booking details coming soon."}

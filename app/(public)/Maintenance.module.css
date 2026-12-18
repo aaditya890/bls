@@ -161,3 +161,43 @@
     opacity: 0.4;
   }
 }
+
+/* The homepage preview already includes bookings just above this notice. */
+.notice {
+  composes: stage;
+  flex-direction: row;
+  gap: clamp(12px, 2vw, 32px);
+  padding: 24px var(--edge);
+  text-align: left;
+  border-bottom: 1px solid color-mix(in srgb, var(--bronze) 26%, transparent);
+}
+.notice .label {
+  display: none;
+}
+.notice .art {
+  width: clamp(126px, 11vw, 178px);
+  margin: 0;
+  flex: none;
+}
+.notice .copy h2 {
+  margin: 0 0 8px;
+  max-width: none;
+  font-size: clamp(28px, 3vw, 48px);
+}
+.notice .copy p {
+  margin: 0;
+  font: 550 14px/1.5 var(--font-manrope);
+}
+@media (max-width: 600px) {
+  .notice {
+    flex-direction: column;
+    text-align: center;
+    gap: 8px;
+  }
+  .notice .copy h2 {
+    font-size: clamp(25px, 7.3vw, 36px);
+  }
+  .notice .copy p {
+    font-size: 13px;
+  }
+}

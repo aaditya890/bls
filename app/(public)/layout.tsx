@@ -1,6 +1,7 @@
 import type { Viewport } from "next";
+import Script from "next/script";
 import localFont from "next/font/local";
-import { base, live, maintenance, site } from "../../config/site";
+import { live, maintenance, site } from "../../config/site";
 import { pages } from "../../config/content";
 import { catalogue } from "../../lib/site";
 import Navbar from "./Navbar";
@@ -19,9 +20,11 @@ const manrope = localFont({
   display: "swap",
 });
 const cormorant = localFont({
-  src: "./fonts/cormorant.woff2",
+  src: [
+    { path: "./fonts/cormorant.woff2", weight: "500", style: "normal" },
+    { path: "./fonts/cormorant-italic.woff2", weight: "500", style: "italic" },
+  ],
   variable: "--font-display",
-  weight: "500",
   display: "swap",
 });
 
@@ -31,55 +34,33 @@ export const viewport: Viewport = {
   themeColor: site.theme === "espresso" ? "#1c1715" : "#fbf5eb",
 };
 
-function StructuredData() {
-  const schema = {
-    "@context": "https://schema.org",
-    "@type": "DaySpa",
-    name: site.name,
-    url: base,
-    telephone: site.phone,
-    email: site.email || undefined,
-    address: {
-      "@type": "PostalAddress",
-      streetAddress: site.street,
-      addressLocality: site.city,
-      addressRegion: site.region,
-      addressCountry: "IN",
-    },
-  };
-  return (
-    <script
-      type="application/ld+json"
-      dangerouslySetInnerHTML={{
-        __html: JSON.stringify(schema).replace(/</g, "\\u003c"),
-      }}
-    />
-  );
-}
-
 export default async function Layout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const links = Object.entries(pages).map(([key, [label]]) => ({
+  const gaId = live ? process.env.GA4_MEASUREMENT_ID?.trim() : undefined;
+  const links = Object.entries(pages).map(([key, { label }]) => ({
     href: "/" + key,
     label,
   }));
   const services = maintenance
     ? []
-    : (await catalogue()).map(({ title, minutes, price }) => ({
-        title,
-        minutes,
-        price,
-      }));
+    : (await catalogue()).map(
+        ({ title, minutes, price, category, extended }) => ({
+          title,
+          minutes,
+          price,
+          category,
+          extended,
+        }),
+      );
   return (
     <div
       className={[poppins.variable, manrope.variable, cormorant.variable].join(
         " ",
       )}
     >
-      {live && <StructuredData />}
       <Navbar
         site={site}
         links={links}
@@ -89,6 +70,20 @@ export default async function Layout({
       >
         {children}
       </Navbar>
+      {gaId && /^G-[A-Z0-9]+$/.test(gaId) && (
+        <>
+          <Script id="bliss-analytics" strategy="afterInteractive">
+            {`window.dataLayer = window.dataLayer || [];
+              function gtag(){dataLayer.push(arguments);}
+              gtag('js', new Date());
+              gtag('config', '${gaId}');`}
+          </Script>
+          <Script
+            src={`https://www.googletagmanager.com/gtag/js?id=${gaId}`}
+            strategy="lazyOnload"
+          />
+        </>
+      )}
     </div>
   );
 }

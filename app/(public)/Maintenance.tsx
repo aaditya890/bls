@@ -1,8 +1,11 @@
-import { site } from "../../config/site";
+import { maintenance, site } from "../../config/site";
 import s from "./Maintenance.module.css";
 export default function Maintenance() {
   return (
-    <section className={s.stage} aria-labelledby="maintenance-title">
+    <section
+      className={maintenance ? s.stage : s.notice}
+      aria-labelledby="maintenance-title"
+    >
       <svg
         className={s.waves}
         viewBox="0 0 1440 300"
@@ -93,7 +96,7 @@ export default function Maintenance() {
         </h2>
         <p>
           We’re updating the site one section at a time.{" "}
-          {site.phone && (
+          {maintenance && site.phone && (
             <>
               You can still book a session by{" "}
               <a href={"tel:" + site.phone}>phone</a> or{" "}

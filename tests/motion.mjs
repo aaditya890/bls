@@ -22,7 +22,11 @@ try {
   );
   assert.equal(await page.locator("header [aria-disabled=true]").count(), 5);
   assert.equal(
-    requests.some((url) => url.endsWith("inside.mp4")),
+    requests.some((url) =>
+      /\/(inside\.mp4|reception\.mp4|suite\.webp|garden\.webp|hallway\.webp)$/.test(
+        url,
+      ),
+    ),
     false,
   );
   assert.equal(await page.locator("h1").count(), 1);
@@ -60,8 +64,21 @@ try {
   await page.waitForFunction(() =>
     [...document.querySelectorAll("video")].every((v) => v.paused),
   );
+  const track = page.locator(".hero audio");
+  assert.equal(await track.getAttribute("preload"), "none");
+  assert(!requests.some((url) => url.endsWith("/bliss/welcome.m4a")));
   for (const state of ["true", "false"]) {
     await page.click("#sound");
+    if (state === "true") {
+      await page.waitForFunction(
+        () => document.querySelector(".hero audio").currentTime > 0.1,
+      );
+      assert(
+        await track.evaluate(
+          (el) => el.loop && el.duration > 39 && el.duration < 40,
+        ),
+      );
+    } else assert(await track.evaluate((el) => el.paused));
     assert.equal(
       await page.locator("#sound").getAttribute("aria-pressed"),
       state,
@@ -69,7 +86,7 @@ try {
   }
   await page.click("#discover");
   await page.waitForSelector("#panel[open] .row");
-  assert.equal(await page.locator("#panel .row").count(), 8);
+  assert.equal(await page.locator("#panel .row").count(), 17);
   await page.locator("#panel .row").first().click();
   const tel = await page.locator('#panel a[href^="tel:"]').getAttribute("href");
   const message = new URL(
@@ -91,8 +108,25 @@ try {
   );
   await page.click("#hold");
   assert.equal(
-    await page.locator("#film video").evaluate((v) => Math.round(v.duration)),
-    24,
+    await page.locator("#film .time span").last().textContent(),
+    "0:24",
+  );
+  assert.equal(await page.locator("#film .shot").count(), 4);
+  await page
+    .locator("#film")
+    .evaluate((el) =>
+      Promise.all([...el.querySelectorAll("img")].map((i) => i.decode())),
+    );
+  assert.deepEqual(
+    await page
+      .locator("#film .shot img")
+      .evaluateAll((images) => images.map((i) => new URL(i.src).pathname)),
+    [
+      "/bliss/reception.jpg",
+      "/bliss/hallway.webp",
+      "/bliss/suite.webp",
+      "/bliss/garden.webp",
+    ],
   );
   await page.keyboard.press("ArrowRight");
   assert.equal(await page.locator("#film h2").innerText(), "The corridor");
@@ -103,6 +137,10 @@ try {
   assert(await page.locator("#film video").evaluate((v) => v.paused));
   for (const [width, height] of [
     [320, 568],
+    [375, 631],
+    [375, 667],
+    [430, 932],
+    [701, 780],
     [390, 844],
     [768, 1024],
     [1440, 850],
@@ -118,6 +156,18 @@ try {
         getComputedStyle(video).objectFit === "contain" &&
         Math.abs(box.width / box.height - 0.45) < 0.01 &&
         film.scrollWidth <= film.clientWidth + 1 &&
+        film.scrollHeight <= film.clientHeight + 1 &&
+        [...film.querySelectorAll(".shot img,#clips img")].every((img) => {
+          const r = img.getBoundingClientRect(),
+            parent = img.parentElement.getBoundingClientRect();
+          return (
+            getComputedStyle(img).objectFit === "contain" &&
+            r.left >= parent.left - 1 &&
+            r.right <= parent.right + 1 &&
+            r.bottom <= parent.bottom + 1 &&
+            r.top >= parent.top - 1
+          );
+        }) &&
         document.documentElement.scrollWidth <= innerWidth
       );
     });
@@ -125,7 +175,16 @@ try {
   }
   await page.click("#hold");
   await page.waitForFunction(
-    () => !document.querySelector("#film video").paused,
+    () => document.querySelector("#elapsed").textContent === "0:18",
+  );
+  await page.click("#next");
+  await page.waitForFunction(
+    () =>
+      document.querySelector("#film video").currentTime > 0.05 &&
+      !document.querySelector("#film video").paused,
+  );
+  await page.waitForFunction(
+    () => document.querySelector("#film h2").textContent === "The corridor",
   );
   await page.keyboard.press("Escape");
   await page.waitForSelector("#film", { state: "detached" });

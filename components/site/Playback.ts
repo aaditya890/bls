@@ -1,5 +1,16 @@
 import { createContext } from "react";
-export type Overlay = "drawer" | "tour" | "treatments" | "booking" | null;
+import type { Treatment } from "../../config/content";
+export type BookingOption = Pick<
+  Treatment,
+  "title" | "minutes" | "price" | "extended" | "category"
+>;
+export type Overlay =
+  | { treatment: BookingOption; minutes?: number }
+  | "drawer"
+  | "tour"
+  | "treatments"
+  | "booking"
+  | null;
 export const Playback = createContext<{
   covered: boolean;
   paused: boolean;

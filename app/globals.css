@@ -5,3 +5,9 @@ body {
     16px Arial,
     sans-serif;
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  html:has(.bliss:not(.freeze)) {
+    scroll-behavior: smooth;
+  }
+}

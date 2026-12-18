@@ -9,3 +9,7 @@ The homepage uses two edited stock clips and an animated scene for the design pr
 - [Cormorant Garamond](https://fonts.google.com/specimen/Cormorant+Garamond) with [font license](app/(public)/fonts/cormorant-license.txt)
 
 [ESPA Life at Corinthia by KIJO](https://kijo.london/web-design/corinthia-hotel/) informed the use of full-width, slow-moving spa footage.
+
+The Swedish massage and hot stone illustrations come from earlier Bliss design drafts. The other treatment and package visuals are original [AI illustrations](menu-assets.md).
+
+The opt-in music control plays the first chorus of the supplied “Welcome to Bliss Spa” recording (00:46.28–01:25.78), trimmed and faded for a short loop.

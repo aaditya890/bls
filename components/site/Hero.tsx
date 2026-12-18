@@ -24,7 +24,6 @@ export default function Hero({
   const [visible, setVisible] = useState(false);
   const hero = useRef<HTMLElement>(null);
   const videos = useRef<HTMLVideoElement[]>([]);
-  const teaser = useRef<HTMLVideoElement>(null);
   const bars = useRef<HTMLButtonElement[]>([]);
   useEffect(() => {
     const reduced = matchMedia("(prefers-reduced-motion: reduce)");
@@ -51,19 +50,16 @@ export default function Hero({
   }, [pause]);
   useEffect(() => {
     const video = videos.current[active];
-    const preview = teaser.current!;
     if (paused || covered || !visible) return;
     let current = true;
-    video.muted = preview.muted = true;
+    video.muted = true;
     video.playbackRate = 0.9;
     video.play().catch(() => {
       if (current) pause(true);
     });
-    preview.play().catch(() => {});
     return () => {
       current = false;
       video.pause();
-      preview.pause();
     };
   }, [active, paused, covered, visible, pause]);
 
@@ -117,16 +113,9 @@ export default function Hero({
       <footer>
         <button id="tour" onClick={() => open("tour")}>
           <span className="teaser">
-            <video
-              ref={teaser}
-              aria-hidden
-              muted
-              playsInline
-              loop
-              preload="none"
-              poster="/bliss/rooms.jpg"
-              src="/bliss/rooms.mp4"
-            />
+            {[1, 2, 3].map((i) => (
+              <img key={i} alt="" src={"/bliss/thumb" + i + ".jpg"} />
+            ))}
             <i>
               <PlayIcon weight="fill" aria-hidden />
             </i>
