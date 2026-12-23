@@ -1,4 +1,5 @@
 "use client";
+import Image from "next/image";
 import { useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { ArrowRightIcon } from "@phosphor-icons/react/dist/csr/ArrowRight";
 import { PlayIcon } from "@phosphor-icons/react/dist/csr/Play";
@@ -80,7 +81,7 @@ export default function Hero({
             muted
             playsInline
             className={i === active ? "current" : ""}
-            poster={"/bliss/" + file + ".jpg"}
+            poster={i === active ? "/bliss/" + file + ".jpg" : undefined}
             src={"/bliss/" + file + ".mp4"}
             preload="none"
             onEnded={() => {
@@ -114,7 +115,14 @@ export default function Hero({
         <button id="tour" onClick={() => open("tour")}>
           <span className="teaser">
             {[1, 2, 3].map((i) => (
-              <img key={i} alt="" src={"/bliss/thumb" + i + ".jpg"} />
+              <Image
+                key={i}
+                alt=""
+                src={"/bliss/thumb" + i + ".jpg"}
+                width={34}
+                height={75}
+                sizes="(max-width:700px) 23px, 34px"
+              />
             ))}
             <i>
               <PlayIcon weight="fill" aria-hidden />

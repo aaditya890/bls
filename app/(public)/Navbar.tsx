@@ -19,6 +19,10 @@ import {
   type Overlay,
   type BookingOption,
 } from "../../components/site/Playback";
+import {
+  AppointmentButton,
+  AppointmentDialog,
+} from "../../components/site/Appointment";
 const Booking = dynamic(() => import("../../components/site/Booking"));
 const Tour = dynamic(() => import("../../components/site/Tour"));
 const icons: Record<string, typeof HouseLineIcon> = {
@@ -32,7 +36,6 @@ const icons: Record<string, typeof HouseLineIcon> = {
 type Props = {
   site: Business;
   links: { href: string; label: string }[];
-  live: boolean;
   maintenance: boolean;
   services: BookingOption[];
   children: ReactNode;
@@ -41,7 +44,6 @@ type Props = {
 export default function Navbar({
   site,
   links,
-  live,
   maintenance,
   services,
   children,
@@ -53,8 +55,17 @@ export default function Navbar({
   const nextTheme = theme === "ivory" ? "espresso" : "ivory";
   const themeLabel =
     theme === "ivory" ? "Switch to Espresso theme" : "Switch to Ivory theme";
-  const treatment =
-    typeof overlay === "object" ? overlay?.treatment : undefined;
+  const detail =
+    overlay && typeof overlay === "object" && "treatment" in overlay
+      ? overlay
+      : null;
+  const treatment = detail?.treatment;
+  const appointment =
+    overlay === "appointment"
+      ? (path.match(/^\/services\/([^/]+)$/)?.[1] ?? "")
+      : overlay && typeof overlay === "object" && "appointment" in overlay
+        ? overlay.appointment
+        : null;
   const close = () => open(null);
   useEffect(() => {
     try {
@@ -69,6 +80,9 @@ export default function Navbar({
     desktop.addEventListener("change", resize);
     return () => desktop.removeEventListener("change", resize);
   }, []);
+  useEffect(() => {
+    open(null);
+  }, [path]);
   function toggle() {
     setTheme(nextTheme);
     try {
@@ -76,7 +90,7 @@ export default function Navbar({
     } catch {}
   }
   const nav = (
-    <nav aria-label={live ? "Main navigation" : "Preview navigation"}>
+    <nav aria-label="Main navigation">
       {links.map(({ href, label }) => {
         const Icon = icons[href];
         const item = (
@@ -85,12 +99,19 @@ export default function Navbar({
             {label}
           </>
         );
-        return live ? (
+        return !maintenance ? (
           <Link
             key={href}
             href={href}
+            prefetch={href === "/gallery" ? false : undefined}
             onClick={close}
-            aria-current={path === href ? "page" : undefined}
+            aria-current={
+              path === href
+                ? "page"
+                : path.startsWith(href + "/")
+                  ? "location"
+                  : undefined
+            }
           >
             {item}
           </Link>
@@ -112,20 +133,16 @@ export default function Navbar({
       </>
     );
     const id = drawer ? "drawer-book" : undefined;
-    if (maintenance)
-      return site.whatsapp ? (
-        <a className="book" id={id} href={site.whatsapp}>
-          {content}
-        </a>
-      ) : null;
     return (
-      <button id={id} className="book" onClick={() => open("booking")}>
+      <AppointmentButton id={id} className="book">
         {content}
-      </button>
+      </AppointmentButton>
     );
   };
   return (
-    <Playback.Provider value={{ covered: !!overlay, paused, pause, open }}>
+    <Playback.Provider
+      value={{ covered: !!overlay, paused, pause, open, services }}
+    >
       <div
         className={
           paused || (overlay && overlay !== "drawer") ? "bliss freeze" : "bliss"
@@ -133,7 +150,14 @@ export default function Navbar({
         data-theme={theme}
       >
         <header>
-          <Brand site={site} />
+          <Link
+            href="/"
+            className="home-link"
+            aria-label={site.name + " home"}
+            onClick={close}
+          >
+            <Brand site={site} />
+          </Link>
           {nav}
           <div className="tools">
             <button
@@ -169,7 +193,14 @@ export default function Navbar({
         >
           <div className="drawer-body">
             <div className="drawer-head">
-              <Brand site={site} compact />
+              <Link
+                href="/"
+                className="home-link"
+                aria-label={site.name + " home"}
+                onClick={close}
+              >
+                <Brand site={site} compact />
+              </Link>
               <button className="close" aria-label="Close menu" onClick={close}>
                 <XIcon aria-hidden />
               </button>
@@ -190,14 +221,17 @@ export default function Navbar({
             </div>
           </div>
         </Dialog>
+        {appointment !== null && (
+          <AppointmentDialog
+            site={site}
+            close={close}
+            initialService={appointment}
+          />
+        )}
         {overlay === "tour" && <Tour city={site.city} close={close} />}
         {(overlay === "booking" || overlay === "treatments" || treatment) && (
           <Booking
-            initialMinutes={
-              typeof overlay === "object" && overlay
-                ? overlay.minutes
-                : undefined
-            }
+            initialMinutes={detail?.minutes}
             site={site}
             services={services}
             showMenu={overlay === "treatments"}

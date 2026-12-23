@@ -5,6 +5,7 @@ import { useContext } from "react";
 import { ArrowUpRightIcon } from "@phosphor-icons/react/dist/csr/ArrowUpRight";
 import { ClockIcon } from "@phosphor-icons/react/dist/csr/Clock";
 import type { SpaPackage } from "../../config/content";
+import { NearbyPhoto } from "./NearbyPhoto";
 import { Playback } from "./Playback";
 import { useReveal } from "./useReveal";
 import s from "./Showcase.module.css";
@@ -29,12 +30,14 @@ export default function Packages({ bundles }: { bundles: SpaPackage[] }) {
         <div className={s.cards}>
           {bundles.map(({ slug, src, title, description, booking }) => (
             <article key={slug} className={s.bundle} data-reveal="card">
-              <Image
-                fill
-                alt=""
-                src={"/bliss/" + src}
-                sizes="(max-width:760px) 90vw, (max-width:2000px) 30vw, 610px"
-              />
+              <NearbyPhoto>
+                <Image
+                  fill
+                  alt=""
+                  src={"/bliss/" + src}
+                  sizes="(max-width:760px) 90vw, (max-width:2000px) 30vw, 610px"
+                />
+              </NearbyPhoto>
               {booking && (
                 <span className={s.time}>
                   <ClockIcon aria-hidden />

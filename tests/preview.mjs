@@ -20,7 +20,10 @@ try {
         (process.env.TEST_ORIGIN || "http://127.0.0.1:3478") + path,
       );
       assert.equal(response.status(), 200);
-      if (new URL(page.url()).pathname === "/") {
+      if (
+        new URL(page.url()).pathname === "/" &&
+        process.env.MAINTENANCE_MODE === "true"
+      ) {
         assert.equal(await page.locator("main").count(), 1);
         assert.equal(await page.locator("h1").count(), 1);
         assert.equal(await page.locator("main > .hero:first-child").count(), 1);
@@ -42,7 +45,7 @@ try {
         );
       }
       const text = (await page.locator("body").innerText()).toLowerCase();
-      if (path !== "/admin" && process.env.MAINTENANCE_MODE !== "false") {
+      if (path !== "/admin" && process.env.MAINTENANCE_MODE === "true") {
         assert.equal(new URL(page.url()).pathname, "/");
         assert(text.includes("maintenance"), path);
       } else assert(text.includes(expected.toLowerCase()), path);

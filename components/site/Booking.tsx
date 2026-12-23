@@ -1,11 +1,11 @@
-import { useState } from "react";
+import { useContext, useState } from "react";
 import { ArrowUpRightIcon } from "@phosphor-icons/react/dist/csr/ArrowUpRight";
 import { PhoneIcon } from "@phosphor-icons/react/dist/csr/Phone";
 import { WhatsappLogoIcon } from "@phosphor-icons/react/dist/csr/WhatsappLogo";
 import { XIcon } from "@phosphor-icons/react/dist/csr/X";
 import type { Session } from "../../config/content";
 import type { Business } from "../../config/site";
-import type { BookingOption } from "./Playback";
+import { Playback, type BookingOption } from "./Playback";
 import { Duration } from "./Duration";
 import { Dialog } from "./Dialog";
 
@@ -36,6 +36,7 @@ export default function Booking({
   showMenu: boolean;
   close: () => void;
 }) {
+  const { open } = useContext(Playback);
   const [selection, select] = useState<BookingOption | "menu" | null>(
     showMenu && services.length ? "menu" : (initialTreatment ?? null),
   );
@@ -68,7 +69,7 @@ export default function Booking({
             <p>Choose a treatment to check availability.</p>
             <div className="serviceList">
               {services.map((s, i) => (
-                <div key={s.title}>
+                <div key={s.slug}>
                   {s.category && services[i - 1]?.category !== s.category && (
                     <h3 className="groupLabel">{s.category}</h3>
                   )}
@@ -105,6 +106,13 @@ export default function Booking({
                 ? "Call or message the team to confirm your time."
                 : "Booking details coming soon."}
             </p>
+            <button
+              type="button"
+              className="row"
+              onClick={() => open({ appointment: item?.slug ?? "" })}
+            >
+              Request an appointment <ArrowUpRightIcon aria-hidden />
+            </button>
             {site.phone && (
               <>
                 <a href={"tel:" + site.phone}>

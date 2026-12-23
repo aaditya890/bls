@@ -1,0 +1,39 @@
+a.chat {
+  position: fixed;
+  z-index: 10;
+  display: grid;
+  place-items: center;
+  right: max(clamp(14px, 1.65vw, 32px), env(safe-area-inset-right));
+  bottom: calc(clamp(16px, 2vw, 32px) + env(safe-area-inset-bottom));
+  width: clamp(48px, 3.65vw, 58px);
+  aspect-ratio: 1;
+  border: 1px solid #ffffff88;
+  border-radius: 50%;
+  color: white;
+  background: #087456;
+  box-shadow:
+    0 4px 20px #101c1230,
+    0 0 0 3px #fff9eeaa;
+  opacity: 0;
+  visibility: hidden;
+  translate: 0 10px;
+  transition:
+    opacity 0.3s,
+    visibility 0.3s,
+    translate 0.4s,
+    background-color 0.3s,
+    transform 0.3s;
+}
+.chat[data-visible="true"] {
+  opacity: 1;
+  visibility: visible;
+  translate: none;
+}
+.chat svg {
+  width: clamp(28px, 2.2vw, 34px);
+  height: auto;
+}
+a.chat:hover {
+  background: #06573d;
+  color: white;
+}

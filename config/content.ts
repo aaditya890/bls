@@ -5,7 +5,7 @@ export const pages: Record<string, PageInfo> = {
   "": {
     label: "Home",
     title: `${site.name} in ${site.city} | Body Massage & Spa Packages`,
-    description: `Visit ${site.name} ${site.city} in ${site.neighbourhood} for Swedish, deep tissue or couple massage. Compare prices and book your spa session on WhatsApp.`,
+    description: `Compare massage prices and spa packages at ${site.name} in ${site.neighbourhood}, ${site.city}. Request a time for Swedish, deep tissue or couple massage.`,
   },
   about: {
     label: "About",
@@ -20,7 +20,7 @@ export const pages: Record<string, PageInfo> = {
   gallery: {
     label: "Gallery",
     title: `Spa Rooms in ${site.city} | ${site.name} Gallery`,
-    description: `Take a look inside ${site.name} in ${site.neighbourhood}, ${site.city}. See the reception, the wood suite and the green massage room before your visit.`,
+    description: `Take a look inside ${site.name} in ${site.neighbourhood}, ${site.city}. See our reception, Buddha corner, wood-panelled treatment room and shower area before your visit.`,
   },
   contact: {
     label: "Contact",
@@ -29,11 +29,103 @@ export const pages: Record<string, PageInfo> = {
   },
 };
 
+export const policies: Record<string, PageInfo> = {
+  privacy: {
+    label: "Privacy policy",
+    title: "Privacy policy | " + site.name + " " + site.city,
+    description:
+      "How " +
+      site.name +
+      " handles your contact details, appointment requests and website preferences, and how to contact the team about your data.",
+  },
+  terms: {
+    label: "Terms & conditions",
+    title: "Booking terms & conditions | " + site.name + " " + site.city,
+    description:
+      "Read the booking terms for " +
+      site.name +
+      " in " +
+      site.city +
+      ", including appointment confirmation, arrival times, pricing and unused sessions.",
+  },
+};
+
 export const spaces = [
-  { image: "reception.jpg", name: "Reception", width: 720, height: 1280 },
-  { image: "hallway.webp", name: "The corridor", width: 841, height: 1871 },
-  { image: "suite.webp", name: "The wood suite", width: 841, height: 1870 },
-  { image: "garden.webp", name: "The green room", width: 841, height: 1870 },
+  {
+    image: "gallery/reception.webp",
+    alt: "The marble reception desk under a brass pendant light at Bliss Spa",
+    wide: true,
+  },
+  {
+    image: "gallery/hallway.webp",
+    alt: "Plants and a tree mural along the passage to the treatment rooms",
+    wide: false,
+  },
+  {
+    image: "gallery/wood-suite.webp",
+    alt: "A towel-covered massage bed beside an illuminated oval mirror",
+    wide: false,
+  },
+  {
+    image: "gallery/treatment-room.webp",
+    alt: "A private treatment room with wood panelling and a blue cushion",
+    wide: false,
+  },
+  {
+    image: "gallery/brass-lights.webp",
+    alt: "Five golden pendant lights above the reception desk",
+    wide: true,
+  },
+  {
+    image: "gallery/shower.webp",
+    alt: "Chrome showerhead beside cream and wood-grain tiles",
+    wide: false,
+  },
+  {
+    image: "gallery/wall-art.webp",
+    alt: "Gold wall sculpture with a blue mountain motif in reception",
+    wide: false,
+  },
+  {
+    image: "gallery/green-room.webp",
+    alt: "The green treatment room with a recessed shelf and backlit mirror",
+    wide: true,
+  },
+  {
+    image: "gallery/mirror.webp",
+    alt: "An oval mirror and a shelf of spa products beside the massage bed",
+    wide: false,
+  },
+  {
+    image: "gallery/flowers.webp",
+    alt: "White, pink and red flowers on the marble counter",
+    wide: true,
+  },
+  {
+    image: "gallery/bamboo.webp",
+    alt: "Bamboo stems in a glass bowl on the marble counter",
+    wide: false,
+  },
+  {
+    image: "gallery/buddha-corner.webp",
+    alt: "Seated Buddha between two flowering plants",
+    wide: false,
+  },
+  {
+    image: "gallery/massage-table.webp",
+    alt: "A massage table and its reflection in a round mirror",
+    wide: true,
+  },
+  {
+    image: "gallery/shower-tiles.webp",
+    alt: "Brass-toned swirls in the tiled shower wall",
+    wide: false,
+  },
+  {
+    image: "gallery/bliss-sign.webp",
+    alt: "The backlit Bliss Spa sign on the timber wall",
+    wide: false,
+  },
 ] as const;
 
 export type Session = { minutes: number; price: number | null };
@@ -232,6 +324,16 @@ const packages = [
   { slug: "bliss-ultimate-package", src: "ultimate-facial.webp" },
 ];
 
+const menuImages = [...portraits, ...morePortraits, ...packages];
+
+export function treatmentImage(slug: string) {
+  const photo = menuImages.find((item) => item.slug === slug);
+  return {
+    src: "/bliss/" + (photo?.src ?? "difference-linen.webp"),
+    position: photo && "position" in photo ? String(photo.position) : "50%",
+  };
+}
+
 function showcase<T extends { slug: string }>(
   items: Treatment[],
   photos: T[],
@@ -246,7 +348,9 @@ function showcase<T extends { slug: string }>(
         ...photo,
         title,
         description,
-        booking: maintenance ? null : { title, minutes, price, extended },
+        booking: maintenance
+          ? null
+          : { slug: item.slug, title, minutes, price, extended },
       },
     ];
   });
@@ -254,13 +358,76 @@ function showcase<T extends { slug: string }>(
 
 export function homeMenu(items: Treatment[], maintenance: boolean) {
   return {
-    treatments: showcase(
-      items,
-      [...portraits, ...morePortraits],
-      false,
-    ),
+    treatments: showcase(items, [...portraits, ...morePortraits], false),
     bundles: showcase(items, packages, maintenance),
   };
 }
 export type FeaturedTherapy = ReturnType<typeof homeMenu>["treatments"][number];
 export type SpaPackage = ReturnType<typeof homeMenu>["bundles"][number];
+
+// Booking notes from the printed Bliss Spa charge list.
+export const visitQuestions = [
+  [
+    "Do I need an appointment?",
+    "We recommend booking ahead. Call or WhatsApp us with your preferred massage, date and time so we can confirm your slot.",
+  ],
+  [
+    "How early should I arrive?",
+    "Please arrive 10 minutes before your appointment so you have time to settle in.",
+  ],
+  [
+    "How long is a session?",
+    "Allow 60 or 90 minutes for a massage. Spa packages take 90 to 150 minutes, depending on the treatments you choose.",
+  ],
+  [
+    "Are taxes included in the price?",
+    "Yes. All prices on our spa menu include taxes.",
+  ],
+  [
+    "Can I get a refund for an unused session?",
+    "We don’t offer refunds for unused sessions.",
+  ],
+] as const;
+
+// Selected excerpts from the supplied Google Business Profile and screenshots.
+// Preserve the guests' original language and spelling.
+export const guestReviews = [
+  {
+    name: "Kumar Nk",
+    stars: 5,
+    text: "The therapist was very skilled, and I felt refreshed and stress-free after the session.",
+  },
+  {
+    name: "Altaf Raza",
+    stars: 5,
+    text: "Staff ka behaviour bahut friendly tha aur room bhi excellent thi.",
+  },
+  { name: "Rahul Yadav", stars: 5, text: "Very good therapy" },
+  {
+    name: "Shabnam Nisha",
+    stars: 5,
+    text: "Visiting kijiye perfect bliss spa h body relaxation ke liye",
+  },
+  { name: "Jay Sahu", stars: 5, text: "Hygienic room" },
+  {
+    name: "dk yadav",
+    stars: 5,
+    text: "The Bliss service was excellent, very relaxing and refreshing.",
+  },
+  { name: "Anil Bisla", stars: 5, text: "Bahot acchi therepy h tnk uh" },
+  { name: "Basirul Khan", stars: 5, text: "Very good massage" },
+  {
+    name: "Sunny Agrwala",
+    stars: 5,
+    text: "Go to bliss spa and apni body ko aaram dijiye!",
+  },
+  { name: "Ram Prakash", stars: 5, text: "Best spa" },
+  {
+    name: "Daitya Og",
+    stars: 4,
+    text: "Great experience and i found one of the most excellent in there work to do",
+  },
+  { name: "rizwan khan", stars: 5, text: "Best spa in body relaxation😍😍" },
+  { name: "Pranay Sahu", stars: 5, text: "स्पेशल रूम फुल फैसिलिटी" },
+] as const;
+export type GuestQuote = { name: string; stars: number; text: string };

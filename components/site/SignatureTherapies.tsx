@@ -181,7 +181,7 @@ export default function SignatureTherapies({
                           src={"/bliss/" + src}
                           alt=""
                           fill
-                          sizes="64px"
+                          sizes="(max-width:760px) 38px, 52px"
                           style={{ objectPosition: position }}
                         />
                       </span>

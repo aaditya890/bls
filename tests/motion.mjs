@@ -20,7 +20,12 @@ try {
   await page.waitForFunction(
     () => document.querySelector("#visual video").currentTime > 0.1,
   );
-  assert.equal(await page.locator("header [aria-disabled=true]").count(), 5);
+  assert.deepEqual(
+    await page
+      .locator("header nav a")
+      .evaluateAll((links) => links.map((a) => a.getAttribute("href"))),
+    ["/", "/about", "/services", "/gallery", "/contact"],
+  );
   assert.equal(
     requests.some((url) =>
       /\/(inside\.mp4|reception\.mp4|suite\.webp|garden\.webp|hallway\.webp)$/.test(
@@ -99,8 +104,21 @@ try {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.click("#menu");
   await page.click("#drawer-book");
-  await page.waitForSelector("#panel[open]");
-  await page.click("#panel .close");
+  await page.waitForSelector("#reservation[open]");
+  assert.equal(await page.locator("#reservation input").count(), 4);
+  const quickDates = page.locator(
+    '#reservation [aria-label="Quick date selection"] button',
+  );
+  assert.equal(await quickDates.count(), 7);
+  await quickDates.nth(2).click();
+  const date = page.locator('#reservation input[name="date"]');
+  const today = await date.getAttribute("min");
+  const expected = new Date(today);
+  expected.setUTCDate(expected.getUTCDate() + 2);
+  assert.equal(await date.inputValue(), expected.toISOString().slice(0, 10));
+  await date.fill(today);
+  assert.equal(await quickDates.first().getAttribute("aria-pressed"), "true");
+  await page.click("#reservation .close");
   await page.click("#menu");
   await page.click("#drawer-tour");
   await page.waitForFunction(

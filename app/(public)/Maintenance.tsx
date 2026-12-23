@@ -1,6 +1,8 @@
-import { maintenance, site } from "../../config/site";
+import { website } from "../../lib/site";
+import { maintenance } from "../../config/site";
 import s from "./Maintenance.module.css";
-export default function Maintenance() {
+export default async function Maintenance() {
+  const { site } = await website();
   return (
     <section
       className={maintenance ? s.stage : s.notice}

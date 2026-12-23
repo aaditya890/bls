@@ -3,7 +3,7 @@ import Script from "next/script";
 import localFont from "next/font/local";
 import { live, maintenance, site } from "../../config/site";
 import { pages } from "../../config/content";
-import { catalogue } from "../../lib/site";
+import { catalogue, website } from "../../lib/site";
 import Navbar from "./Navbar";
 import "./bliss.css";
 
@@ -28,7 +28,8 @@ const cormorant = localFont({
   display: "swap",
 });
 
-export const dynamic = "force-dynamic";
+// Serve the last rendered public HTML while the menu refreshes in the background.
+export const revalidate = 60;
 export const viewport: Viewport = {
   viewportFit: "cover",
   themeColor: site.theme === "espresso" ? "#1c1715" : "#fbf5eb",
@@ -44,10 +45,12 @@ export default async function Layout({
     href: "/" + key,
     label,
   }));
+  const content = website();
   const services = maintenance
     ? []
     : (await catalogue()).map(
-        ({ title, minutes, price, category, extended }) => ({
+        ({ slug, title, minutes, price, category, extended }) => ({
+          slug,
           title,
           minutes,
           price,
@@ -55,16 +58,17 @@ export default async function Layout({
           extended,
         }),
       );
+  const { site, announcement } = await content;
   return (
     <div
       className={[poppins.variable, manrope.variable, cormorant.variable].join(
         " ",
       )}
     >
+      {announcement && <div className="spa-announcement">{announcement}</div>}
       <Navbar
         site={site}
         links={links}
-        live={live}
         maintenance={maintenance}
         services={services}
       >

@@ -160,6 +160,10 @@
   bottom: 5%;
   pointer-events: none;
 }
+/* Leave the sound and pause controls clear of the fixed WhatsApp link. */
+#top:has(> a[data-visible]) .hero footer {
+  right: max(var(--edge), calc(clamp(76px, 5.3vw + 14px, 104px) + env(safe-area-inset-right)));
+}
 :where(.bliss) :where(.hero) footer button {
   pointer-events: auto;
 }
@@ -1045,10 +1049,10 @@ body:has(.bliss dialog[open]) {
 :where(.bliss) #drawer nav svg {
   width: 22px;
 }
-:where(.bliss) #drawer nav :is(span:first-child, a[aria-current="page"]) {
+:where(.bliss) #drawer nav :is(span:first-child, a[aria-current]) {
   color: var(--accent);
 }
-:where(.bliss) #drawer nav :is(span:first-child, a[aria-current="page"]):after {
+:where(.bliss) #drawer nav :is(span:first-child, a[aria-current]):after {
   content: "";
   background: var(--accent);
   display: block;
@@ -1443,60 +1447,24 @@ body:has(.bliss dialog[open]) {
 .bliss #panel h2:focus {
   outline: none;
 }
-.bliss main.content {
-  margin-top: 0;
-  border-top: var(--hh) solid transparent;
-  min-height: 100svh;
-  background-color: var(--paper);
-  color: var(--ink);
-}
-.bliss .content section {
-  padding: 5vw 8vw;
-}
-.bliss .content h1,
-.bliss .content h2 {
-  font:
-    500 clamp(48px, 8vw, 140px)/1 var(--font-display),
-    Georgia,
-    serif;
-  letter-spacing: -0.05em;
-  margin: 26px 0 36px;
-  overflow-wrap: anywhere;
-}
-.bliss .content h2 {
-  font-size: clamp(36px, 5vw, 82px);
-}
-.bliss .content p {
-  font: 24px/1.6 Georgia;
-  max-width: 640px;
-  margin-bottom: 32px;
-}
-.bliss .content small {
-  font: 600 11px var(--font-manrope);
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
-}
-.bliss .content a {
+.bliss a.home-link,
+.bliss a.home-link:hover {
   color: inherit;
-  overflow-wrap: anywhere;
+  transform: none;
 }
-.bliss .content .pill {
-  padding: 15px 24px;
-  background: var(--ink);
-  color: var(--paper);
-  border-radius: 40px;
+.bliss header nav a[aria-current] {
+  color: var(--accent);
 }
-.bliss .content .row {
-  display: flex;
-  justify-content: space-between;
-  border-top: 1px solid #8664;
-  padding: 24px 0;
+.bliss header nav a::after {
+  content: "";
+  position: absolute;
+  background: var(--accent);
+  inset: auto 0 -8px;
+  height: 1px;
+  transform: scaleX(0);
+  transition: transform 350ms ease;
 }
-.bliss .content .row span {
-  margin: 0;
-  white-space: normal;
-  font: clamp(23px, 3vw, 52px) Georgia;
-}
+.bliss header nav a:is([aria-current],:hover)::after { transform: scaleX(1); }
 .bliss #panel .groupLabel {
   font: 700 11px var(--font-manrope);
   letter-spacing: 0.16em;
@@ -1555,4 +1523,19 @@ body:has(.bliss dialog[open]) {
   background-position: center;
   background-size: contain;
   background-repeat: no-repeat;
+}
+
+#reservation {
+  width: 540px;
+  overscroll-behavior: contain;
+  background: var(--paper);
+}
+
+.spa-announcement {
+  padding: 9px 5vw;
+  background: #362318;
+  color: #ffe3bb;
+  font: 650 13px/1.45 var(--font-manrope), sans-serif;
+  text-align: center;
+  overflow-wrap: anywhere;
 }

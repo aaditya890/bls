@@ -1,5 +1,9 @@
 export default {
   poweredByHeader: false,
+  images: {
+    deviceSizes: [480, 640, 750, 828, 960, 1080, 1200, 1440, 1920, 2048, 3840],
+    imageSizes: [32, 48, 64, 96, 128, 160, 256, 384],
+  },
   devIndicators: false,
   async redirects() {
     const aliases = [
@@ -14,7 +18,7 @@ export default {
       permanent: true,
     }));
     const maintenance =
-      process.env.MAINTENANCE_MODE === "false"
+      process.env.MAINTENANCE_MODE !== "true"
         ? []
         : ["/about", "/services/:path*", "/gallery", "/contact"].map(
             (source) => ({ source, destination: "/", permanent: false }),

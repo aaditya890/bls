@@ -44,31 +44,42 @@ export const googleProfile = {
   latitude: 21.2624901,
   longitude: 81.5881979,
   postalCode: "492099",
-  // Snapshot of Google Business Profile on 17 December 2026.
-  score: 4.6,
-  reviewCount: 23,
+  // Snapshot from the supplied Google Maps listing, 19 December 2026.
+  score: 4.7,
+  reviewCount: 26,
 } as const;
 const location = [city, region].join(", ");
 const name = env.BUSINESS_NAME?.trim() || "Bliss Spa";
 
-export const site = {
-  name,
-  city,
-  region,
-  location,
-  street,
-  neighbourhood,
-  email,
-  address: [street, location].filter(Boolean).join(", "),
-  phone,
-  phoneLabel: phone.replace(/^(\+91)(\d{5})(\d{5})$/, "$1 $2 $3"),
-  whatsapp: phone ? "https://wa.me/" + phone.slice(1) : "",
-  tagline: "Relax · Rejuvenate · Revive",
-  theme: env.WEB_THEME === "espresso" ? "espresso" : "ivory",
-} as const;
+export function businessDetails(phone: string, email: string, street: string) {
+  const whatsapp = phone ? "https://wa.me/" + phone.slice(1) : "";
+  return {
+    name,
+    city,
+    region,
+    location,
+    street,
+    neighbourhood,
+    email,
+    address: [street, location].filter(Boolean).join(", "),
+    phone,
+    phoneLabel: phone.replace(/^(\+91)(\d{5})(\d{5})$/, "$1 $2 $3"),
+    whatsapp,
+    bookingHref:
+      (whatsapp ? whatsapp + "?text=" : "mailto:" + email + "?body=") +
+      encodeURIComponent(
+        "Hello " +
+          name +
+          ", I’d like to book a spa session. What times are available?",
+      ),
+    tagline: "Relax · Rejuvenate · Revive",
+    theme: env.WEB_THEME === "espresso" ? "espresso" : "ivory",
+  } as const;
+}
+export const site = businessDetails(phone, email, street);
 export type Business = typeof site;
 export const base = httpsOrigin(env.SITE_URL);
-export const maintenance = env.MAINTENANCE_MODE !== "false";
+export const maintenance = env.MAINTENANCE_MODE === "true";
 export const live = Boolean(
   !maintenance &&
   env.PUBLISH_SITE === "true" &&

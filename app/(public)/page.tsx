@@ -1,11 +1,15 @@
+import { spaDate } from "../../lib/spaDate";
+import { Appointment } from "../../components/site/Appointment";
+import { FloatingChat } from "../../components/site/FloatingChat";
 import { live, maintenance, site } from "../../config/site";
 import { pages, homeMenu } from "../../config/content";
-import { catalogue, meta } from "../../lib/site";
+import { catalogue, meta, website } from "../../lib/site";
 import { SpaSchema } from "./StructuredData";
 import Hero from "../../components/site/Hero";
 import SignatureTherapies from "../../components/site/SignatureTherapies";
 import Packages from "../../components/site/Packages";
 import Difference from "../../components/site/Difference";
+import { GuestGuide, Visit, SiteFooter } from "../../components/site/Visit";
 import Maintenance from "./Maintenance";
 
 export const metadata = maintenance
@@ -17,7 +21,8 @@ export const metadata = maintenance
   : meta("", pages[""].title, pages[""].description);
 
 export default async function Home() {
-  const { treatments, bundles } = homeMenu(await catalogue(), maintenance);
+  const [menu, { site }] = await Promise.all([catalogue(), website()]);
+  const { treatments, bundles } = homeMenu(menu, maintenance);
   return (
     <>
       {live && <SpaSchema />}
@@ -33,8 +38,21 @@ export default async function Home() {
         )}
         {bundles.length > 0 && <Packages bundles={bundles} />}
         <Difference />
-        <Maintenance />
+        {site.whatsapp && <FloatingChat href={site.bookingHref} />}
+        <GuestGuide />
+        <Appointment
+          whatsapp={site.whatsapp}
+          phone={site.phone}
+          location={site.neighbourhood + " · " + site.city}
+          today={spaDate()}
+        />
+        <Visit />
+        {maintenance && <Maintenance />}
       </main>
+      <SiteFooter
+        treatments={treatments.length > 0}
+        packages={bundles.length > 0}
+      />
     </>
   );
 }
