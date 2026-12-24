@@ -1416,7 +1416,7 @@ body:has(.spaAdmin dialog[open]) {
   }
   & .visit .rowPrice strong {
     font-weight: 700;
-    font-size: 13.5px;
+    font-size: 14px;
   }
   /* Tier 2: the facts of the visit itself. */
   & .visit :is(.visitIn, .visitOut, .payType, .visitRoom) {
@@ -1460,6 +1460,30 @@ body:has(.spaAdmin dialog[open]) {
   }
   & .visitTable :is(th, td):is(.visitRoom, .visitStatus, .visitView) {
     text-align: center;
+  }
+  /* The room and the method sat as bare text between two marked groups.
+     Each gets a quiet shape of its own: the room a solid token, the
+     method an outline, so neither competes with the clock or the money. */
+  & .visit .roomTag {
+    display: inline-block;
+    min-width: 30px;
+    padding: 2px 7px;
+    border-radius: var(--r-xs);
+    background: var(--fill);
+    font-weight: 650;
+  }
+  & .visit .payTag {
+    display: inline-block;
+    padding: 2px 10px;
+    border: 1px solid var(--line);
+    border-radius: var(--r-pill);
+    font-size: 12.5px;
+    white-space: nowrap;
+  }
+  /* Nothing collected yet is a gap, not a method. */
+  & .visit .payTag.idle {
+    color: var(--sub);
+    border-style: dashed;
   }
   & .visitTable .moneyCell {
     text-align: right;

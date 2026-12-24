@@ -334,10 +334,14 @@ function Visit({
         {timeOut}
       </td>
       <td className="visitRoom" data-label="Room">
-        {r.room_no || "—"}
+        {r.room_no ? (
+          <span className="roomTag">{r.room_no}</span>
+        ) : (
+          <span className="noValue">—</span>
+        )}
       </td>
       <td className="payType" data-label="Pay type">
-        {payType}
+        <span className={"payTag" + (paid > 0 ? "" : " idle")}>{payType}</span>
         {paid > 0 && r.amount_paise != null && paid < r.amount_paise && (
           <small className="balanceDue">
             {rupees(r.amount_paise - paid)} due
