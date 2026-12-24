@@ -445,6 +445,9 @@
     font-weight: 650;
     font-size: 13.5px;
   }
+  & .entry .guest small {
+    white-space: pre-wrap;
+  }
   & .name {
     font-weight: 700;
     letter-spacing: -0.015em;
@@ -726,6 +729,22 @@
     border-color: var(--accent);
     box-shadow: 0 0 0 3px var(--ring);
   }
+  & select:not([multiple]) {
+    appearance: none;
+    cursor: pointer;
+    padding-right: 32px;
+    background-image:
+      linear-gradient(45deg, transparent 50%, var(--sub) 50%),
+      linear-gradient(135deg, var(--sub) 50%, transparent 50%);
+    background-position:
+      right 16px center,
+      right 11px center;
+    background-size: 5px 5px;
+    background-repeat: no-repeat;
+  }
+  & select:not([multiple]):disabled {
+    cursor: default;
+  }
   & :is(input, textarea)::placeholder {
     color: color-mix(in srgb, var(--sub) 78%, transparent);
   }
@@ -741,7 +760,7 @@
     flex: none;
   }
   & .fields {
-    gap: 13px;
+    gap: 16px;
   }
   & label {
     display: grid;
@@ -787,6 +806,9 @@
   }
   & .inlineActions [role="status"] {
     flex-basis: 100%;
+  }
+  & .fields:has(input[name="password"]) > .inlineActions {
+    margin-top: -5px;
   }
   & .phoneField {
     border-radius: var(--r-md);
@@ -1942,6 +1964,14 @@ body:has(.spaAdmin dialog[open]) {
     font-size: 12px;
     padding: 10px var(--row-inset);
     background: color-mix(in srgb, var(--fill) 22%, transparent);
+  }
+  /* A pager that closes a panel is its footer; one that stands on its own,
+     as on the service catalogue, needs the panel's own frame. */
+  & .pager:not(.panel > *, .inset > *) {
+    border: 1px solid var(--line);
+    border-radius: var(--r-lg);
+    background: var(--panel);
+    box-shadow: var(--shadow-1);
   }
   & .pager small {
     font-size: 12px;
