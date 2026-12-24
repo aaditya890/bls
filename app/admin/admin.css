@@ -223,11 +223,14 @@
     font-size: 13px;
   }
   & .recordCode {
-    color: var(--accent);
+    color: var(--sub);
     font-weight: 600;
     font-size: 11.5px;
-    letter-spacing: 0.03em;
+    letter-spacing: 0.04em;
     font-variant-numeric: tabular-nums;
+  }
+  & :is(h1, h2, .chosenGuest, .selection) .recordCode {
+    color: var(--accent);
   }
 }
 
@@ -1100,7 +1103,8 @@ body:has(.spaAdmin dialog[open]) {
 
 /* 9. Appointments table -------------------------------------------------- */
 .spaAdmin {
-  /* Header and body share one fixed column layout. */
+  /* Header and body share one fixed column layout. Widths sit close to the
+     content so short values do not float in half-empty cells. */
   & .visitTable {
     width: 100%;
     border-collapse: separate;
@@ -1110,7 +1114,7 @@ body:has(.spaAdmin dialog[open]) {
     font-size: 13px;
   }
   & .visitTable :is(th, td) {
-    padding: 11px 8px;
+    padding: 10px 8px;
     text-align: left;
     vertical-align: middle;
   }
@@ -1122,7 +1126,7 @@ body:has(.spaAdmin dialog[open]) {
     font-weight: 650;
     letter-spacing: 0.07em;
     text-transform: uppercase;
-    padding-block: 10px;
+    padding-block: 9px;
     white-space: nowrap;
   }
   & .visitTable :is(th, td):first-child {
@@ -1132,56 +1136,79 @@ body:has(.spaAdmin dialog[open]) {
     padding-right: 12px;
   }
   & .visitHead .visitPhone {
-    width: 10%;
+    width: 8.2%;
   }
   & .visitHead .visitDate {
-    width: 9.4%;
+    width: 8%;
   }
   & .visitHead .visitIn {
-    width: 7.4%;
+    width: 7%;
   }
   & .visitHead .visitOut {
     width: 8.2%;
   }
   & .visitHead .visitRoom {
-    width: 5.4%;
+    width: 4.8%;
   }
   & .visitHead .payType {
-    width: 9.2%;
+    width: 8.4%;
   }
   & .visitHead .moneyCell {
-    width: 7.4%;
+    width: 6.8%;
   }
   & .visitHead .rowPrice {
-    width: 8.6%;
+    width: 7.8%;
   }
   & .visitHead .visitStatus {
-    width: 9.8%;
+    width: 9.6%;
   }
   & .visitHead .visitView {
-    width: 5%;
+    width: 4.4%;
   }
   & .visit + .visit > * {
     border-top: 1px solid var(--line-soft);
   }
-  & .visit:is(:hover, :focus-within) > :is(th, td) {
-    background: var(--hover);
+
+  /* Two hairlines mark where the money and the status group begin, instead
+     of a border around every cell. */
+  & .visitTable :is(th, td):is(.cash, .visitStatus) {
+    border-left: 1px solid var(--line-soft);
   }
+
+  /* Tier 1: who the row is about, and what it came to. */
   & .visit .visitName {
     font-weight: 500;
+    line-height: 1.25;
   }
   & .visitName strong {
     display: block;
     font-size: 13.5px;
     font-weight: 650;
-    line-height: 1.3;
+  }
+  & .visit .rowPrice strong {
+    font-weight: 700;
+    font-size: 13.5px;
+  }
+  /* Tier 2: the facts of the visit itself. */
+  & .visit :is(.visitIn, .visitOut, .payType, .visitRoom) {
+    color: var(--ink);
+  }
+  & .visit .visitRoom {
+    font-weight: 650;
+  }
+  /* Tier 3: supporting detail that repeats down the column. */
+  & .visitName .recordCode,
+  .visit :is(.visitPhone, .visitDate),
+  .visit .moneyCell:not(.rowPrice) {
+    color: var(--sub);
+    font-size: 12px;
+    font-weight: 500;
   }
   & .visitName .recordCode {
-    font-weight: 600;
     font-size: 11px;
   }
-  & .visit .visitPhone {
-    color: var(--sub);
+  & .visit :is(.visitIn, .visitOut) {
+    white-space: nowrap;
   }
   & .visit :is(.visitIn, .visitOut) time,
   .visitFacts time {
@@ -1194,33 +1221,30 @@ body:has(.spaAdmin dialog[open]) {
     color: var(--accent);
     line-height: 0;
   }
-  & .visit :is(.visitRoom, .visitStatus, .visitView) {
+  & .visitTable :is(th, td):is(.visitRoom, .visitStatus, .visitView) {
     text-align: center;
-  }
-  & .visitHead :is(.visitRoom, .visitStatus, .visitView) {
-    text-align: center;
-  }
-  & .visit .visitRoom {
-    font-weight: 650;
   }
   & .visitTable .moneyCell {
     text-align: right;
-    background: color-mix(in srgb, var(--fill) 30%, transparent);
+    background: color-mix(in srgb, var(--fill) 26%, transparent);
     padding-inline: 6px clamp(8px, 1cqi, 14px);
   }
-  & .visitHead .moneyCell {
-    text-align: right;
+  & .visit .rowPrice {
+    background: color-mix(in srgb, var(--fill) 58%, transparent);
   }
   & .visit .noValue {
     color: var(--sub);
-    opacity: 0.6;
+    opacity: 0.5;
   }
-  & .visit .rowPrice {
-    background: color-mix(in srgb, var(--fill) 68%, transparent);
+  /* The row highlight must not wash the money band away. */
+  & .visit:is(:hover, :focus-within) > :is(th, td) {
+    background: var(--hover);
   }
-  & .visit .rowPrice strong {
-    font-weight: 700;
-    font-size: 13.5px;
+  & .visit:is(:hover, :focus-within) > .moneyCell {
+    background: color-mix(in srgb, var(--fill) 76%, transparent);
+  }
+  & .visit:is(:hover, :focus-within) > .rowPrice {
+    background: color-mix(in srgb, var(--fill) 100%, transparent);
   }
   & .payType .balanceDue {
     display: block;
@@ -1420,7 +1444,7 @@ body:has(.spaAdmin dialog[open]) {
     font-variant-numeric: normal;
   }
   & .visit dialog.visitDialog {
-    width: min(588px, calc(100vw - 24px));
+    width: min(624px, calc(100vw - 24px));
   }
   & .visit .visitDetails {
     padding: 0;
@@ -1446,12 +1470,21 @@ body:has(.spaAdmin dialog[open]) {
   }
   & .visitFacts {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 14px 12px;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: 15px 12px;
     font-size: 13px;
   }
-  & .visitFacts > :is(.treatmentFact, .therapistFact, .sourceFact) {
-    grid-column: span 2;
+  & .visitFacts > div {
+    grid-column: span 3;
+  }
+  & .visitFacts > .treatmentFact {
+    grid-column: span 5;
+  }
+  & .visitFacts > .therapistFact {
+    grid-column: span 4;
+  }
+  & .visitFacts > .sourceFact {
+    grid-column: span 3;
   }
   & .factLabel {
     display: block;
@@ -1503,6 +1536,12 @@ body:has(.spaAdmin dialog[open]) {
   }
   & .visit .paymentFact .paymentLine {
     margin: 0;
+    justify-content: flex-start;
+    gap: 6px;
+  }
+  & .visit .paymentFact .pay > small,
+  .visit .paymentFact .paymentLine {
+    flex: 0 0 100%;
   }
   & .visit .paymentFact .paymentLine small {
     color: var(--ink);
@@ -1511,7 +1550,8 @@ body:has(.spaAdmin dialog[open]) {
     background: var(--panel);
   }
   & .paymentFact .pay {
-    gap: 5px 9px;
+    gap: 7px 10px;
+    align-items: center;
     justify-content: flex-start;
     text-align: left;
   }
@@ -1558,8 +1598,15 @@ body:has(.spaAdmin dialog[open]) {
   & .customerFold > summary,
   .guestHead {
     grid-template-columns:
-      minmax(0, 1.45fr) minmax(94px, 0.9fr) minmax(70px, 0.55fr)
-      repeat(2, minmax(104px, 0.88fr)) 15px;
+      minmax(0, 1.3fr) minmax(96px, 0.82fr) minmax(82px, 0.5fr)
+      repeat(2, minmax(100px, 0.78fr)) 14px;
+  }
+  & .customerFold > summary {
+    padding-block: 11px;
+  }
+  & .customerFold .guest strong {
+    font-size: 13.5px;
+    font-weight: 650;
   }
   & .customerFold .guest {
     display: flex;
@@ -1568,7 +1615,7 @@ body:has(.spaAdmin dialog[open]) {
     gap: 1px 8px;
   }
   & .customerFold :is(.guestPhone, .since, .latest) {
-    font-size: 12.5px;
+    font-size: 12px;
     color: var(--sub);
   }
   & .latest > span,
@@ -1578,10 +1625,18 @@ body:has(.spaAdmin dialog[open]) {
   & .customerFold .visitCount {
     font-variant-numeric: tabular-nums;
   }
+  & .customerFold .visitCount {
+    justify-self: start;
+    background: var(--panel-2);
+    border: 1px solid var(--line-soft);
+    border-radius: var(--r-pill);
+    padding: 2px 10px;
+    white-space: nowrap;
+  }
   & .visitCount {
-    font-size: 12.5px;
-    font-weight: 650;
-    color: var(--accent);
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--ink);
   }
   & .recordFold > summary::-webkit-details-marker {
     display: none;
@@ -2300,8 +2355,11 @@ body:has(.spaAdmin dialog[open]) {
       font-size: 12px;
     }
     & .visitFacts {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 12px;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 13px 12px;
+    }
+    & .visitFacts > :is(.treatmentFact, .therapistFact, .sourceFact) {
+      grid-column: span 6;
     }
     & .visit .visitDetails .actions {
       gap: 6px;
