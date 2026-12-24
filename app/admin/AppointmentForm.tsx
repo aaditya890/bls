@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState, type ComponentProps } from "react";
+import { useEffect, useRef, useState, type ComponentProps } from "react";
 import { useRouter } from "next/navigation";
 import { bookAppointment, lookupGuests, loadTherapists } from "./actions";
 import { done, Edit, Modal, useSave } from "./Controls";
@@ -464,16 +464,26 @@ export function SplitFields({
   });
   const cash = toPaise(amounts.cash);
   const upi = toPaise(amounts.upi);
-  // Neither entry is a remainder. Only an explicit click can change the visit price.
+  // Neither entry is a remainder: both are typed in full.
   const sum = cash && upi ? cash + upi : 0;
   const mismatch = sum > 0 && sum !== total;
-  const canApply = onUseAmount && sum <= 99_999_999_999;
   const message =
     sum > 99_999_999_999
       ? "The combined payment exceeds the maximum visit amount."
-      : canApply
-        ? "Use the payment total as the visit amount or adjust the entries."
-        : "Cash and UPI must add up to " + rupees(total) + ".";
+      : "Cash and UPI must add up to " + rupees(total) + ".";
+  // The counter bargains, so what the guest hands over is the price; the menu
+  // rate only starts the field off. Where the visit amount is still being
+  // decided it follows the split, and the two can never disagree. On a visit
+  // that is already saved there is no amount to move, so the sum has to match.
+  // Write each sum once, so a value the amount field cannot hold leaves the
+  // two disagreeing and the entries flagged, rather than looping.
+  const carried = useRef(0);
+  useEffect(() => {
+    if (!onUseAmount || sum <= 0 || sum > 99_999_999_999) return;
+    if (sum === total || carried.current === sum) return;
+    carried.current = sum;
+    onUseAmount(String(sum / 100));
+  }, [onUseAmount, sum, total]);
   return (
     <div className="pair splitFields">
       {(["cash", "upi"] as const).map((side) => (
@@ -499,21 +509,7 @@ export function SplitFields({
           />
         </label>
       ))}
-      {mismatch && (
-        <small>
-          {canApply ? (
-            <button
-              type="button"
-              className="textLink"
-              onClick={() => onUseAmount(String(sum / 100))}
-            >
-              Use {rupees(sum)} as visit amount
-            </button>
-          ) : (
-            message
-          )}
-        </small>
-      )}
+      {mismatch && <small>{message}</small>}
     </div>
   );
 }

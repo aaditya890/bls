@@ -958,7 +958,8 @@ try {
   assert.equal(await page.locator("tr.visit").count(), 2);
   await manual.getByText("Paid · UPI").waitFor();
   await manual.locator(".visitRoom").filter({ hasText: "02" }).waitFor();
-  await manual.locator(".visitOut sup").filter({ hasText: "+1" }).waitFor();
+  // An out time past midnight carries no marker: the date is in the row.
+  assert.equal(await manual.locator(".visitOut sup").count(), 0);
   if (process.env.ADMIN_QA)
     await page.screenshot({ path: ".next/qa-visit-facts.png" });
   assert.equal(appointments[0].out_clock, "01:05");
@@ -966,10 +967,7 @@ try {
   assert.equal(appointments[0].payments[0].amount_paise, 140050);
   await manual.locator(".visitName").getByText("APT-002").waitFor();
   assert.equal(await manual.locator(".visitIn time").textContent(), "11:59 PM");
-  assert.equal(
-    await manual.locator(".visitOut time").textContent(),
-    "1:05 AM+1",
-  );
+  assert.equal(await manual.locator(".visitOut time").textContent(), "1:05 AM");
   await closeView(manual);
   await view(online);
   await online.getByText("User created", { exact: true }).waitFor();
@@ -1351,7 +1349,7 @@ try {
     .getByText(/Potli massage · 60 min/)
     .first()
     .waitFor();
-  await inside(splitVisit, "Edit split").click();
+  await inside(splitVisit, "Edit Cash + UPI").click();
   assert.equal(await form.locator("[name=cash]").inputValue(), "200");
   assert.equal(await form.locator("[name=upi]").inputValue(), "800");
   await form.locator("[name=cash]").fill("250");
@@ -1410,15 +1408,17 @@ try {
   assert.equal(await cashField.inputValue(), "950");
   await upiField.fill("800");
   await cashField.fill("1000");
-  assert.equal(await visitAmount.inputValue(), "1999");
-  assert.equal(await form.evaluate((el) => el.checkValidity()), false);
-  const useTotal = button("Use ₹1,800 as visit amount");
-  await useTotal.scrollIntoViewIfNeeded();
+  // The counter bargains, so the visit amount follows what was handed over.
+  // Nothing to click and nothing to fix before saving.
+  await page.waitForFunction(
+    () =>
+      document.querySelector("dialog[open] [name=amount]")?.value === "1800",
+  );
+  assert.equal(await form.getByRole("button", { name: /^Use ₹/ }).count(), 0);
+  assert(await form.evaluate((el) => el.checkValidity()));
   assert(await form.evaluate((el) => el.scrollWidth <= el.clientWidth));
   if (process.env.ADMIN_QA)
     await page.screenshot({ path: ".next/qa-manual-split.png" });
-  await useTotal.click();
-  assert.equal(await visitAmount.inputValue(), "1800");
   assert.equal(await cashField.inputValue(), "1000");
   assert.equal(await upiField.inputValue(), "800");
   assert.equal(await form.locator("[name=price]").inputValue(), "1999");
