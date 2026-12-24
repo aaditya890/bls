@@ -1400,7 +1400,7 @@ body:has(.spaAdmin dialog[open]) {
 
   /* Two hairlines mark where the money and the status group begin, instead
      of a border around every cell. */
-  & .visitTable :is(th, td):is(.cash, .visitStatus) {
+  & .visitTable :is(th, td):is(.visitIn, .cash, .visitStatus) {
     border-left: 1px solid var(--line-soft);
   }
 
@@ -1438,6 +1438,14 @@ body:has(.spaAdmin dialog[open]) {
   }
   & .visit :is(.visitIn, .visitOut) {
     white-space: nowrap;
+  }
+  & .visit :is(.visitIn, .visitOut) time {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: var(--r-xs);
+    background: var(--accent-soft);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
   }
   & .visit :is(.visitIn, .visitOut) time,
   .visitFacts time {
@@ -1707,21 +1715,12 @@ body:has(.spaAdmin dialog[open]) {
   }
   & .visitFacts {
     display: grid;
-    grid-template-columns: repeat(12, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 15px 12px;
     font-size: 13px;
   }
-  & .visitFacts > div {
-    grid-column: span 3;
-  }
   & .visitFacts > .treatmentFact {
-    grid-column: span 5;
-  }
-  & .visitFacts > .therapistFact {
-    grid-column: span 4;
-  }
-  & .visitFacts > .sourceFact {
-    grid-column: span 3;
+    grid-column: span 2;
   }
   & .factLabel {
     display: block;
@@ -2612,11 +2611,8 @@ body:has(.spaAdmin dialog[open]) {
       font-size: 12px;
     }
     & .visitFacts {
-      grid-template-columns: repeat(6, minmax(0, 1fr));
+      grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 13px 12px;
-    }
-    & .visitFacts > :is(.treatmentFact, .therapistFact, .sourceFact) {
-      grid-column: span 6;
     }
     & .visit .visitDetails .actions {
       gap: 6px;
