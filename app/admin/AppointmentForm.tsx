@@ -107,14 +107,19 @@ export function VisitFields({
   );
 }
 
-function AmountField(
-  props: Pick<ComponentProps<"input">, "value" | "defaultValue" | "onChange">,
-) {
+function AmountField({
+  label = "Visit amount (₹)",
+  name = "amount",
+  ...props
+}: Pick<
+  ComponentProps<"input">,
+  "value" | "defaultValue" | "onChange" | "min"
+> & { label?: string; name?: string }) {
   return (
     <label>
-      Visit amount (₹)
+      {label}
       <input
-        name="amount"
+        name={name}
         type="number"
         inputMode="decimal"
         required
@@ -590,6 +595,25 @@ function BookingPayment({
         allowSplit={details}
         onUseAmount={details ? setAmount : undefined}
       />
+    </div>
+  );
+}
+
+// Collecting on a saved visit: the guest may hand over more or less than the
+// visit was written at, and what they hand over is what it settles at.
+export function CollectPayment({ due }: { due: number }) {
+  const [amount, setAmount] = useState(String(due / 100));
+  const total = toPaise(amount) ?? 0;
+  return (
+    <div className="pair">
+      <AmountField
+        label="Amount taken (₹)"
+        name="taken"
+        min="0.01"
+        value={amount}
+        onChange={(e) => setAmount(e.currentTarget.value)}
+      />
+      <PaymentFields total={total} required onUseAmount={setAmount} />
     </div>
   );
 }

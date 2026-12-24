@@ -3,7 +3,7 @@ import { access, workspace } from "./owner";
 import { sessionOptions } from "./options";
 import {
   AppointmentForm,
-  PaymentFields,
+  CollectPayment,
   SplitFields,
   ContactFields,
   VisitEditor,
@@ -221,7 +221,7 @@ function Price({
           <Edit
             kind="visit"
             id={row.id}
-            submit={"Record " + rupees(due)}
+            submit="Record payment"
             notice="Payment recorded"
           >
             <input type="hidden" name="operation" value="pay" />
@@ -234,7 +234,7 @@ function Price({
               <span>Amount due</span>
               <strong>{rupees(due)}</strong>
             </div>
-            <PaymentFields total={due} required />
+            <CollectPayment due={due} />
           </Edit>
         </Modal>
       )}

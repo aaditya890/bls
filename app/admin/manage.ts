@@ -9,7 +9,7 @@ import {
 } from "./visitDetails";
 import { workspace, access } from "./owner";
 import { guestContact, visitTime } from "../../lib/appointments";
-import { categories, grants, methods, uuid, jobTitles } from "./model";
+import { categories, grants, methods, toPaise, uuid, jobTitles } from "./model";
 
 class InputError extends Error {}
 function check(
@@ -96,6 +96,7 @@ export async function manage(form: FormData) {
         "Visit changed": "Appointment changed. Refresh and try again.",
         "Invalid split": splitError,
         "Already paid": "Payment already recorded. Refresh to see it.",
+        "Invalid amount": "Enter the amount taken, above zero.",
         "Verified account required":
           "Use the email of a confirmed Supabase Auth account.",
         "Already linked":
@@ -225,6 +226,20 @@ export async function manage(form: FormData) {
                 expected_status: str("status"),
                 ...amounts,
                 previous,
+              }),
+            );
+            break;
+          }
+          if (op === "pay" && paid && paid !== "split" && form.has("taken")) {
+            check(uuid.test(id) && methods.includes(paid));
+            const taken = toPaise(str("taken"));
+            check(taken !== null && taken > 0, "Enter the amount taken.");
+            saved(
+              await db.rpc("collect_visit_payment", {
+                visit: id,
+                expected_status: str("status"),
+                method: paid,
+                taken_paise: taken,
               }),
             );
             break;

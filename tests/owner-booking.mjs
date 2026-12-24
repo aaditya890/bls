@@ -269,6 +269,7 @@ const api = createServer(async (req, res) => {
       "save_customer_visit",
       "save_split_visit",
       "split_visit_payment",
+      "collect_visit_payment",
       "edit_panel_visit_details",
       "expense_names",
       "edit_panel_visit",
@@ -401,7 +402,9 @@ const api = createServer(async (req, res) => {
   }
   const splitReceipts = (amount, old = []) => {
     assert(data.cash_paise > 0 && data.upi_paise > 0);
-    assert.equal(data.cash_paise + data.upi_paise, amount);
+    // Money already in the till only moves between labels, so a re-split has
+    // to keep its total. A fresh collection carries the visit amount with it.
+    if (amount !== null) assert.equal(data.cash_paise + data.upi_paise, amount);
     return ["cash", "upi"].map((method, index) => ({
       id: old[index]?.id ?? crypto.randomUUID(),
       method,
@@ -417,8 +420,25 @@ const api = createServer(async (req, res) => {
       assert.deepEqual(data.previous, row.payments);
       row.payments = splitReceipts(paid, row.payments);
     } else {
-      row.payments.push(...splitReceipts(row.amount_paise - paid));
+      row.payments.push(...splitReceipts(null));
+      row.amount_paise = paid + data.cash_paise + data.upi_paise;
     }
+    return json(true);
+  }
+  if (path === "/rest/v1/rpc/collect_visit_payment") {
+    const row = appointments.find((a) => a.id === data.visit);
+    assert.equal(row.status, data.expected_status);
+    assert(
+      data.taken_paise > 0 && ["cash", "upi", "card"].includes(data.method),
+    );
+    const paid = row.payments.reduce((sum, p) => sum + p.amount_paise, 0);
+    assert(paid < row.amount_paise);
+    row.payments.push({
+      id: crypto.randomUUID(),
+      method: data.method,
+      amount_paise: data.taken_paise,
+    });
+    row.amount_paise = paid + data.taken_paise;
     return json(true);
   }
   if (path === "/rest/v1/rpc/correct_panel_payment") {
@@ -973,10 +993,14 @@ try {
   await online.getByText("User created", { exact: true }).waitFor();
   assert.equal(appointments[0].starts_at, "2099-03-22T23:59:00+05:30");
   await online.getByRole("button", { name: "Record payment" }).click();
+  // The guest bargained at the counter, so the visit settles at what was taken.
+  await form.locator("[name=taken]").fill("900");
   await form.locator("[name=paid_by]").selectOption("cash");
-  await burst("change_visit");
+  await burst("collect_visit_payment");
   await online.getByText("Paid · Cash").waitFor();
   assert.equal(appointment.payments.length, 1);
+  assert.equal(appointment.payments[0].amount_paise, 90000);
+  assert.equal(appointment.amount_paise, 90000);
   await online.getByRole("button", { name: "Mark completed" }).click();
   await form.getByRole("button", { name: "Mark completed" }).click();
   await online
@@ -1090,7 +1114,11 @@ try {
   await form.locator("[name=cash]").fill("500.25");
   assert.equal(await form.locator("[name=upi]").inputValue(), "");
   await form.locator("[name=upi]").fill("1999.70");
-  assert.equal(await form.evaluate((el) => el.checkValidity()), false);
+  await page.waitForFunction(
+    () =>
+      document.querySelector("dialog[open] [name=taken]")?.value === "2499.95",
+  );
+  assert(await form.evaluate((el) => el.checkValidity()));
   await form.locator("[name=upi]").fill("1999.75");
   assert.equal(await form.locator("[name=cash]").inputValue(), "500.25");
   await burst("split_visit_payment");
@@ -1099,6 +1127,7 @@ try {
     appointments[0].payments.map((p) => p.amount_paise),
     [50025, 199975],
   );
+  assert.equal(appointments[0].amount_paise, 250000);
   largeTeam = true;
   await open("appointments");
   await button("Add appointment").click();
