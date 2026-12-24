@@ -38,6 +38,7 @@ import { UsersIcon } from "@phosphor-icons/react/dist/ssr/Users";
 import { CalendarCheckIcon } from "@phosphor-icons/react/dist/ssr/CalendarCheck";
 import { CalendarDotsIcon } from "@phosphor-icons/react/dist/ssr/CalendarDots";
 import { WalletIcon } from "@phosphor-icons/react/dist/ssr/Wallet";
+import { CoinsIcon } from "@phosphor-icons/react/dist/ssr/Coins";
 
 import { windowFor, size } from "./paging";
 import {
@@ -998,11 +999,20 @@ export async function Dashboard({
           </>
         )}
         {expenses && (
-          <PanelLink href={href("expenses")}>
-            <WalletIcon />
-            <span>Today’s expenses</span>
-            <strong>{rupees(Number(stats.data.expenses))}</strong>
-          </PanelLink>
+          <>
+            <PanelLink href={href("expenses")}>
+              <WalletIcon />
+              <span>Today’s expenses</span>
+              <strong>{rupees(Number(stats.data.expenses))}</strong>
+            </PanelLink>
+            {stats.data.expenses_total != null && (
+              <PanelLink href={href("expenses")}>
+                <CoinsIcon />
+                <span>Total expenses</span>
+                <strong>{rupees(Number(stats.data.expenses_total))}</strong>
+              </PanelLink>
+            )}
+          </>
         )}
       </div>
       {visits && (
