@@ -190,7 +190,7 @@ function Price({
       ))}
       {correctable && (
         <Modal
-          label={split ? "Edit split" : "Split payment"}
+          label={split ? "Edit Cash + UPI" : "Cash + UPI"}
           title="Cash + UPI"
         >
           <Edit
@@ -277,8 +277,6 @@ function Visit({
         ? "—"
         : "Unpaid");
   const paid = [...totals.values()].reduce((sum, value) => sum + value, 0);
-  const nextDay =
-    r.ends_at && localDay(new Date(r.ends_at)) !== localDay(start);
   const change = (op: string, label: string, fields?: React.ReactNode) => (
     <Modal
       label={label}
@@ -316,14 +314,7 @@ function Visit({
   );
   const timeIn = <time dateTime={r.starts_at}>{displayTime(r.starts_at)}</time>;
   const timeOut = r.ends_at ? (
-    <time dateTime={r.ends_at}>
-      {displayTime(r.ends_at)}
-      {nextDay && (
-        <sup title="Next day" aria-label="Next day">
-          +1
-        </sup>
-      )}
-    </time>
+    <time dateTime={r.ends_at}>{displayTime(r.ends_at)}</time>
   ) : (
     "—"
   );
