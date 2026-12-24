@@ -469,7 +469,7 @@
     text-transform: uppercase;
     color: var(--sub);
     background: color-mix(in srgb, var(--fill) 52%, var(--panel));
-    border-bottom: 1px solid var(--line-soft);
+    border-bottom: 1px solid var(--line);
   }
   & .recordBody {
     display: grid;
@@ -1194,7 +1194,7 @@ body:has(.spaAdmin dialog[open]) {
   & .visitHead th {
     background: color-mix(in srgb, var(--fill) 52%, var(--panel));
     color: var(--sub);
-    border-bottom: 1px solid var(--line-soft);
+    border-bottom: 1px solid var(--line);
     font-size: 10.5px;
     font-weight: 650;
     letter-spacing: 0.07em;
@@ -1304,6 +1304,14 @@ body:has(.spaAdmin dialog[open]) {
   }
   & .visit .rowPrice {
     background: color-mix(in srgb, var(--fill) 58%, transparent);
+  }
+  /* The band has to carry through the header, or it reads as a stain that
+     starts halfway down the table. */
+  & .visitHead .moneyCell {
+    background: color-mix(in srgb, var(--fill) 68%, var(--panel));
+  }
+  & .visitHead .rowPrice {
+    background: color-mix(in srgb, var(--fill) 86%, var(--panel));
   }
   & .visit .noValue {
     color: var(--sub);
