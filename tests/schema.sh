@@ -1,0 +1,65 @@
+#!/bin/bash
+# Apply every migration in order to a disposable PostgreSQL cluster and check
+# the signed-in window, the device list and revocation. Nothing here reaches
+# Supabase. Needs local PostgreSQL tools.
+set -eu
+export LC_ALL=C LANG=C
+tmp=$(mktemp -d /private/tmp/bls-schema.XXXXXXXX)
+initdb -D "$tmp/db" -A trust --no-locale >/dev/null
+pg_ctl -D "$tmp/db" -o "-k $tmp -h ''" -l "$tmp/server.log" start >/dev/null
+trap 'pg_ctl -D "$tmp/db" stop >/dev/null' EXIT
+run() { psql -h "$tmp" -d postgres -X -q -v ON_ERROR_STOP=1 "$@"; }
+
+# The platform pieces the schema leans on, with one signed-in owner device.
+run <<'SQL'
+create role anon;
+create role authenticated;
+create role service_role;
+create schema extensions;
+create extension if not exists pg_trgm with schema extensions;
+create schema auth;
+create table auth.users(id uuid primary key, email text, email_confirmed_at timestamptz,
+  banned_until timestamptz, phone text);
+create table auth.sessions(id uuid primary key, user_id uuid, created_at timestamptz,
+  not_after timestamptz);
+create function auth.uid() returns uuid language sql stable as
+  $$ select '00000000-0000-0000-0000-000000000001'::uuid $$;
+create function auth.jwt() returns jsonb language sql stable as $$
+  select jsonb_build_object('session_id','00000000-0000-0000-0000-000000000002',
+    'aal','aal2','email','owner@example.test','amr','[{"method":"password"}]'::jsonb) $$;
+grant usage on schema extensions, auth to anon, authenticated, service_role;
+grant select on auth.users, auth.sessions to anon, authenticated, service_role;
+SQL
+for file in supabase/0*.sql supabase/2026*.sql; do run -f "$file" >/dev/null; done
+run <<'SQL'
+insert into auth.users(id,email,email_confirmed_at)
+  values(auth.uid(),'owner@example.test',now());
+insert into auth.sessions(id,user_id,created_at)
+  values('00000000-0000-0000-0000-000000000002',auth.uid(),now());
+insert into bls_private.owners(user_id,login_email,enabled,session_key_hash)
+  values(auth.uid(),'owner@example.test',true,pg_catalog.sha256(convert_to('key','UTF8')));
+insert into bls_private.owner_devices(session_id,user_id,started,device)
+  values('00000000-0000-0000-0000-000000000002',auth.uid(),now(),'Chrome on Mac');
+SQL
+
+# A device stays signed in for twelve hours, in the gate and in the list alike.
+check() {
+  run -c "update bls_private.owner_devices set started=now()-interval '$1'"
+  run -c "do \$\$begin
+    assert (public.panel_access() is not null) = $2, 'panel_access at $1';
+    assert (select count(*) from public.list_owner_devices()) = $3, 'device list at $1';
+  end\$\$"
+}
+check '1 minute' true 1
+check '16 minutes' true 1
+check '11 hours 55 minutes' true 1
+check '12 hours 1 minute' false 0
+
+# Removing a device ends its access at once, whatever the window says.
+run -c "update bls_private.owner_devices set started=now()"
+run -c "set role authenticated; select public.end_session('00000000-0000-0000-0000-000000000002')" >/dev/null
+run -c "do \$\$begin
+  assert public.panel_access() is null, 'revoked device still has access';
+  assert (select count(*) from public.list_owner_devices()) = 0, 'revoked device still listed';
+end\$\$"
+echo "Passed the full migration run, the twelve-hour window and device revocation."

@@ -697,7 +697,9 @@ try {
     (c) => c.name === "__Host-bls",
   );
   assert(cookie?.secure && cookie.httpOnly && cookie.sameSite === "Strict");
-  assert(cookie.expires - Date.now() / 1000 <= 901);
+  // Twelve-hour policy, still bounded by the access token the stand-in issues.
+  const life = cookie.expires - Date.now() / 1000;
+  assert(life > 901 && life <= 3601, "session cookie life " + life);
   assert(
     !(await page.evaluate(() =>
       document.body.innerHTML.includes("owner@example.test"),
@@ -714,6 +716,27 @@ try {
   for (let i = 100; i < 121; i++) devices.delete(testId(i));
   await other.getByRole("link", { name: "← Newer" }).click();
   await other.getByText("Mock device 120").waitFor({ state: "hidden" });
+  // Active sessions keep themselves current: a sign-in or a removal somewhere
+  // else shows up without reloading the page.
+  devices.set(testId(99), "Mock device 99");
+  await other.bringToFront();
+  await other.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await other.getByText("Mock device 99").waitFor({ timeout: 14000 });
+  devices.delete(testId(99));
+  await other.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await other.getByText("Mock device 99").waitFor({ state: "hidden" });
+  // A removal returns to the page of the list it was made from.
+  for (let i = 100; i < 121; i++) devices.set(testId(i), "Mock device " + i);
+  await other.goto(url + "?tab=settings&devices=2");
+  await other.getByText("Mock device 120").waitFor();
+  await other
+    .getByRole("button", { name: "Remove", exact: true })
+    .first()
+    .click();
+  await other.waitForURL((u) => u.searchParams.get("devices") === "2");
+  await other.getByText("Device signed out.").waitFor();
+  for (let i = 100; i < 121; i++) devices.delete(testId(i));
+  await other.goto(url + "?tab=settings");
   await other.getByRole("button", { name: "Remove", exact: true }).click();
   await other.getByText("Device signed out.").waitFor();
   assert.equal(await status(page), 401);

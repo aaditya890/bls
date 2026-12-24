@@ -1,5 +1,6 @@
 "use client";
 import { useEffect } from "react";
+import { useRouter } from "next/navigation";
 
 export function SessionGuard() {
   useEffect(() => {
@@ -21,7 +22,7 @@ export function SessionGuard() {
         checking = false;
       }
     };
-    const interval = window.setInterval(check, 10000);
+    const interval = window.setInterval(check, 60000);
     document.addEventListener("visibilitychange", check);
     window.addEventListener("pageshow", check);
     window.addEventListener("focus", check);
@@ -33,5 +34,32 @@ export function SessionGuard() {
       window.removeEventListener("focus", check);
     };
   }, []);
+  return null;
+}
+
+// Keep Active sessions current while the tab is open, so a sign-in or a removal
+// on another device appears without a manual refresh.
+export function LiveSessions() {
+  const router = useRouter();
+  useEffect(() => {
+    let disposed = false;
+    const refresh = () => {
+      if (!disposed) router.refresh();
+    };
+    // Focus means the window is in front. Only the clock and a tab coming back
+    // need the visibility check.
+    const whenVisible = () => {
+      if (!document.hidden) refresh();
+    };
+    const interval = window.setInterval(whenVisible, 30000);
+    document.addEventListener("visibilitychange", whenVisible);
+    window.addEventListener("focus", refresh);
+    return () => {
+      disposed = true;
+      window.clearInterval(interval);
+      document.removeEventListener("visibilitychange", whenVisible);
+      window.removeEventListener("focus", refresh);
+    };
+  }, [router]);
   return null;
 }

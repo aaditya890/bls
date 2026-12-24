@@ -10,9 +10,9 @@ import { Modal, Toast } from "./Controls";
 import { day, href, pageNumber, upperDayPeriod, type Query } from "./model";
 import { OwnerPasswordFields } from "./OwnerPasswordFields";
 import { OwnerSubmit, OwnerForm } from "./OwnerSubmit";
-import { SessionGuard } from "./SessionGuard";
+import { SessionGuard, LiveSessions } from "./SessionGuard";
 import { changePassword, login, revoke } from "./actions";
-import { access, allowed, canSignIn, sessions } from "./owner";
+import { access, allowed, canSignIn, sessions, sessionHours } from "./owner";
 import { SquaresFourIcon } from "@phosphor-icons/react/dist/ssr/SquaresFour";
 import { CalendarCheckIcon } from "@phosphor-icons/react/dist/ssr/CalendarCheck";
 import { UsersIcon } from "@phosphor-icons/react/dist/ssr/Users";
@@ -99,6 +99,7 @@ async function DeviceList({
           ) : (
             <OwnerForm action={revoke}>
               <input type="hidden" name="sid" value={s.sid} />
+              <input type="hidden" name="devices" value={query.devices ?? ""} />
               <OwnerSubmit className="outlineBtn" busy="Removing…">
                 Remove
               </OwnerSubmit>
@@ -130,9 +131,11 @@ async function Security({ query, theme }: { query: Query; theme: AdminTheme }) {
       <Permissions query={query} />
       <div className="pair topAlign">
         <section className="panel inset" id="devices">
+          <LiveSessions />
           <h2>Active sessions</h2>
           <p className="muted">
-            Sessions last 15 minutes. Remove a device to end its access.
+            Sessions last up to {sessionHours} hours. Remove a device to end its
+            access.
           </p>
           {removed === "1" && <p role="status">Device signed out.</p>}
           {problem && !passwordError && <p role="alert">{problem}</p>}

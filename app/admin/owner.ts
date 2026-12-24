@@ -12,6 +12,9 @@ export const cookieOptions = {
   path: "/",
 } as const;
 export const ownerEmail = process.env.ADMIN_EMAIL?.trim().toLowerCase() ?? "";
+// A signed-in device lasts twelve hours. public.panel_access() holds the same
+// window in the database, and Supabase Auth must issue tokens that live as long.
+export const sessionHours = 12;
 export function canSignIn() {
   return Boolean(
     ownerEmail &&

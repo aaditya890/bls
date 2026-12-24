@@ -10,6 +10,7 @@ import {
   ownerEmail,
   access,
   workspace,
+  sessionHours,
 } from "./owner";
 import { revalidatePath } from "next/cache";
 import { guestContact, visitTime } from "../../lib/appointments";
@@ -20,7 +21,7 @@ import {
   hasVisitDetails,
   completedStart,
 } from "./visitDetails";
-import { searchTerm, type Guest, uuid, methods } from "./model";
+import { searchTerm, href, type Guest, uuid, methods } from "./model";
 
 function deviceName(ua: string) {
   const browser = /Edg/.test(ua)
@@ -89,7 +90,7 @@ export async function login(form: FormData) {
   const jar = await cookies();
   jar.set(key, token, {
     ...cookieOptions,
-    maxAge: Math.min(900, data.session.expires_in),
+    maxAge: Math.min(sessionHours * 3600, data.session.expires_in),
   });
   jar.set(key + "-challenge", "", { ...cookieOptions, maxAge: 0 });
   redirect("/admin");
@@ -139,9 +140,16 @@ export async function changePassword(form: FormData) {
 
 export async function revoke(form: FormData) {
   const target = String(form.get("sid") ?? "");
+  // Return to the page of the list the device was removed from.
+  const paged = String(form.get("devices") ?? "");
+  const list = (params: Record<string, string>) =>
+    href("settings", {
+      devices: /^[1-9]\d{0,5}$/.test(paged) ? paged : undefined,
+      ...params,
+    }) + "#devices";
   const db = await ownerClient();
   if (!db || (target !== "current" && !uuid.test(target)))
-    redirect("/admin?tab=settings&error=session#devices");
+    redirect(list({ error: "session" }));
   const request = db.rpc("list_owner_devices");
   const { data } = await (
     target === "current"
@@ -151,15 +159,15 @@ export async function revoke(form: FormData) {
   const device = data?.find((s: { sid: string; current_device: boolean }) =>
     target === "current" ? s.current_device : s.sid === target,
   );
-  if (!device) redirect("/admin?tab=settings&error=session#devices");
+  if (!device) redirect(list({ error: "session" }));
   const result = await db.rpc("end_session", { target: device.sid });
   if (result.error || result.data !== true)
-    redirect("/admin?tab=settings&error=session#devices");
+    redirect(list({ error: "session" }));
   if (device.current_device) {
     (await cookies()).set(key, "", { ...cookieOptions, maxAge: 0 });
     redirect("/admin");
   }
-  redirect("/admin?tab=settings&removed=1#devices");
+  redirect(list({ removed: "1" }));
 }
 
 export async function lookupGuests(term: string) {
