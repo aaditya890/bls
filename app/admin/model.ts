@@ -77,12 +77,23 @@ export function localTime(value: string) {
     hourCycle: "h23",
   }).format(new Date(value));
 }
+// en-IN writes "am" and "pm" where the appointment clock writes "AM" and
+// "PM"; the panel shows both side by side, so settle on the louder one.
+export function upperDayPeriod(parts: Intl.DateTimeFormatPart[]) {
+  return parts
+    .map((part) =>
+      part.type === "dayPeriod" ? part.value.toUpperCase() : part.value,
+    )
+    .join("");
+}
 export function day(value: string, withTime = false) {
-  return new Intl.DateTimeFormat("en-IN", {
-    timeZone: tz,
-    dateStyle: "medium",
-    timeStyle: withTime ? "short" : undefined,
-  }).format(new Date(value));
+  return upperDayPeriod(
+    new Intl.DateTimeFormat("en-IN", {
+      timeZone: tz,
+      dateStyle: "medium",
+      timeStyle: withTime ? "short" : undefined,
+    }).formatToParts(new Date(value)),
+  );
 }
 export function rupees(paise: number) {
   return (

@@ -7,7 +7,7 @@ import { Schedule, Customers, Dashboard } from "./Schedule";
 import { Expenses, Services, StaffList, Permissions, Website } from "./Records";
 import { PanelLink } from "./Navigation";
 import { Modal, Toast } from "./Controls";
-import { day, href, pageNumber, type Query } from "./model";
+import { day, href, pageNumber, upperDayPeriod, type Query } from "./model";
 import { OwnerPasswordFields } from "./OwnerPasswordFields";
 import { OwnerSubmit, OwnerForm } from "./OwnerSubmit";
 import { SessionGuard } from "./SessionGuard";
@@ -90,7 +90,9 @@ async function DeviceList({
         <div key={s.sid} className="entry">
           <div className="guest">
             <strong>{s.device}</strong>
-            <small>{date.format(new Date(s.started))} IST</small>
+            <small>
+              {upperDayPeriod(date.formatToParts(new Date(s.started)))} IST
+            </small>
           </div>
           {s.current_device ? (
             <span className="tag booked">This device</span>
