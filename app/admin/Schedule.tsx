@@ -40,6 +40,15 @@ import { CalendarDotsIcon } from "@phosphor-icons/react/dist/ssr/CalendarDots";
 import { WalletIcon } from "@phosphor-icons/react/dist/ssr/Wallet";
 
 import { windowFor, size } from "./paging";
+import {
+  ActivityChart,
+  MoneyChart,
+  PaymentShare,
+  TopServices,
+  type MoneyDay,
+  type ServiceShare,
+  type PaymentMix,
+} from "./Charts";
 import { PanelLink } from "./Navigation";
 import { loadTherapists } from "./actions";
 type Row = {
@@ -899,74 +908,6 @@ export async function Customers({ query }: { query: Query }) {
   );
 }
 
-type DailyActivity = { dt: string; visits: number; completed: number };
-
-function ActivityChart({ week }: { week: DailyActivity[] }) {
-  const max = Math.max(1, ...week.map((d) => d.visits));
-  const scheduled = week.reduce((n, d) => n + d.visits, 0);
-  const closed = week.reduce((n, d) => n + d.completed, 0);
-  const weekday = new Intl.DateTimeFormat("en-IN", {
-    weekday: "short",
-    timeZone: "Asia/Kolkata",
-  });
-  const dateLabel = new Intl.DateTimeFormat("en-IN", {
-    day: "numeric",
-    month: "short",
-    timeZone: "Asia/Kolkata",
-  });
-  return (
-    <section className="panel activity" aria-label="Appointment activity">
-      <div className="panelTitle">
-        <h2>Last 7 days</h2>
-        <small>
-          {dateLabel.format(new Date(week[0].dt))} –{" "}
-          {dateLabel.format(new Date(week[6].dt))}
-        </small>
-      </div>
-      <div className="legend">
-        <span>
-          Appointments <strong>{scheduled}</strong>
-        </span>
-        <span>
-          Completed <strong>{closed}</strong>
-        </span>
-      </div>
-      <div className="weekChart">
-        {week.map(({ dt, visits, completed }, i) => {
-          const description =
-            day(dt) +
-            " · " +
-            visits +
-            " appointments · " +
-            completed +
-            " completed";
-          return (
-            <div
-              key={dt}
-              className="dayGroup"
-              role="img"
-              aria-label={description}
-              title={description}
-            >
-              <div className="bars" aria-hidden="true">
-                <span style={{ height: (visits / max) * 100 + "%" }}>
-                  <b>{visits}</b>
-                </span>
-                <span style={{ height: (completed / max) * 100 + "%" }}>
-                  <b>{completed}</b>
-                </span>
-              </div>
-              <time dateTime={dt}>
-                {i === 6 ? "Today" : weekday.format(new Date(dt))}
-              </time>
-            </div>
-          );
-        })}
-      </div>
-    </section>
-  );
-}
-
 export async function Dashboard({
   visits,
   expenses,
@@ -996,6 +937,10 @@ export async function Dashboard({
       : null,
   ]);
   if (stats.error || list?.error) return <Failed />;
+  // The charts stay out of the way until the 2026-12-24 summary ships.
+  const money = stats.data.money as MoneyDay[] | undefined;
+  const methods = stats.data.methods as PaymentMix | undefined;
+  const services = stats.data.services as ServiceShare[] | undefined;
   const rows = list?.data as unknown as
     | {
         id: string;
@@ -1113,6 +1058,15 @@ export async function Dashboard({
               <Empty>No appointments scheduled for today.</Empty>
             )}
           </section>
+        </div>
+      )}
+      {(visits || expenses) && money?.length === 14 && (
+        <MoneyChart days={money} taken={visits} spent={expenses} />
+      )}
+      {visits && (methods || services) && (
+        <div className="insightLayout">
+          {methods && <PaymentShare mix={methods} />}
+          {services && <TopServices services={services} />}
         </div>
       )}
       {!visits && !expenses && (

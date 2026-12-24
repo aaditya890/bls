@@ -51,7 +51,7 @@ Sign in at `/admin`. The dashboard uses Raipur local time. Total appointments co
 
 | Module | Scope |
 | --- | --- |
-| Dashboard | Customer and appointment totals, seven days of appointments and completions, pending requests, today’s schedule and expenses |
+| Dashboard | Customer and appointment totals, seven days of appointments and completions, pending requests, today’s schedule and expenses, fourteen days of money collected against money spent, the payment mix and the top services of the last 30 days |
 | Appointments | Shared website and manual bookings, source and status badges, and customer lookup for repeat visits |
 | Customers | Search by name or phone, view contact details, visit history and completed visit count |
 | Services & Packages | Treatments, packages, durations, prices and publication on the website |

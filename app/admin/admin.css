@@ -1172,6 +1172,162 @@ body:has(.spaAdmin dialog[open]) {
   & .dayGroup:hover .bars {
     background-color: var(--hover);
   }
+
+  /* Money, payment mix and the service ranking share one rupee scale and the
+     accent ramp, so no panel needs a hue of its own. */
+  & .insightLayout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 14px;
+    align-items: start;
+    margin-top: 14px;
+  }
+  & .moneyPanel {
+    margin-top: 14px;
+  }
+  & .moneyLegend span::before {
+    background: var(--accent);
+  }
+  & .moneyLegend span:last-child::before {
+    background: var(--sub);
+  }
+  & .soloLegend span::before {
+    display: none;
+  }
+  & .moneyChart {
+    padding: 22px var(--row-inset) 14px;
+  }
+  & .moneyChart svg {
+    display: block;
+    width: 100%;
+    height: 204px;
+  }
+  & .scaleMark {
+    display: block;
+    margin-bottom: 4px;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--sub);
+    font-variant-numeric: tabular-nums;
+  }
+  & .moneyChart .gridline {
+    stroke: var(--line-soft);
+  }
+  & .moneyChart .axis {
+    stroke: var(--line);
+  }
+  & .moneyChart .takenArea {
+    fill: var(--accent-soft);
+  }
+  & .moneyChart .takenLine,
+  & .moneyChart .spentLine {
+    fill: none;
+    stroke-width: 2;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+  }
+  & .moneyChart .takenLine {
+    stroke: var(--accent);
+  }
+  & .moneyChart .spentLine {
+    stroke: var(--sub);
+    stroke-dasharray: 5 4;
+  }
+  & .moneyChart .hit {
+    fill: transparent;
+  }
+  & .moneyChart .hit:hover {
+    fill: var(--hover);
+  }
+  & .moneyDays {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 9px;
+    font-size: 11px;
+    color: var(--sub);
+    font-variant-numeric: tabular-nums;
+  }
+  & .mixBar {
+    display: flex;
+    gap: 2px;
+    height: 13px;
+    margin: 16px var(--row-inset) 0;
+    border-radius: var(--r-pill);
+    overflow: hidden;
+  }
+  & .mixBar span {
+    min-width: 4px;
+    background: var(--accent);
+  }
+  & .mixBar span[data-step="1"],
+  & .mixKeys i[data-step="1"] {
+    background: color-mix(in srgb, var(--accent) 64%, var(--panel));
+  }
+  & .mixBar span[data-step="2"],
+  & .mixKeys i[data-step="2"] {
+    background: color-mix(in srgb, var(--accent) 38%, var(--panel));
+  }
+  & .mixKeys {
+    list-style: none;
+    margin: 0;
+    padding: 14px var(--row-inset) 4px;
+    display: grid;
+    gap: 10px;
+  }
+  & .mixKeys li {
+    display: grid;
+    grid-template-columns: 9px minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: 10px;
+    font-size: 12.5px;
+    color: var(--sub);
+  }
+  & .mixKeys i {
+    width: 9px;
+    height: 9px;
+    border-radius: 3px;
+    background: var(--accent);
+  }
+  & .mixKeys b,
+  & .rankList b {
+    color: var(--ink);
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
+  }
+  & .mixKeys small,
+  & .rankList small {
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+  }
+  & .rankList {
+    list-style: none;
+    margin: 0;
+    padding: 14px var(--row-inset) 6px;
+    display: grid;
+    gap: 13px;
+  }
+  & .rankList li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 7px 12px;
+    font-size: 12.5px;
+    color: var(--sub);
+  }
+  & .rankName {
+    color: var(--ink);
+    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  & .rankList i {
+    display: block;
+    height: 6px;
+    min-inline-size: 4px;
+    border-radius: var(--r-pill);
+    background: color-mix(in srgb, var(--accent) 62%, var(--panel));
+  }
 }
 
 /* 9. Appointments table -------------------------------------------------- */
@@ -2281,7 +2437,8 @@ body:has(.spaAdmin dialog[open]) {
   .spaAdmin .metrics.overview {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
-  .spaAdmin .todayLayout:has(.activity) {
+  .spaAdmin .todayLayout:has(.activity),
+  .spaAdmin .insightLayout {
     grid-template-columns: minmax(0, 1fr);
   }
 }
@@ -2312,6 +2469,17 @@ body:has(.spaAdmin dialog[open]) {
     }
     & .legend {
       gap: 8px;
+    }
+    & .moneyChart,
+    & .mixKeys,
+    & .rankList {
+      padding-inline: 12px;
+    }
+    & .moneyChart svg {
+      height: 158px;
+    }
+    & .mixBar {
+      margin-inline: 12px;
     }
   }
 }

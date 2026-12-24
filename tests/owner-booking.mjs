@@ -307,6 +307,16 @@ const api = createServer(async (req, res) => {
         visits,
         completed: [3, 6, 0, 4, 8, 6, 5][index],
       })),
+      money: Array.from({ length: 14 }, (_, index) => ({
+        dt: "2026-12-" + String(10 + index).padStart(2, "0"),
+        taken: [0, 120000, 90000, 450000, 260000, 310000, 0][index % 7],
+        spent: [0, 32000, 18000, 64000, 25000, 41000, 12000][index % 7],
+      })),
+      methods: { cash: 3950000, upi: 3250000, card: 2400000 },
+      services: [
+        { title: "Potli massage", visits: 18, taken: 3600000 },
+        { title: "Aroma therapy", visits: 11, taken: 2400000 },
+      ],
     });
   if (largeTeam && path === "/rest/v1/rpc/staff_directory") {
     const params = new URL(req.url, "http://localhost").searchParams;
@@ -1578,6 +1588,15 @@ try {
     await page.screenshot({ path: ".next/qa-dashboard-wide.png" });
   assert.equal(await page.locator(".weekChart .dayGroup").count(), 7);
   assert.equal(await page.locator(".overview a").count(), 6);
+  assert.equal(await page.locator(".moneyChart .hit").count(), 14);
+  assert.equal(await page.locator(".mixKeys li").count(), 3);
+  assert.equal(await page.locator(".rankList li").count(), 2);
+  assert((await page.locator(".moneyPanel").innerText()).includes("Collected"));
+  if (process.env.ADMIN_QA) {
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    await page.screenshot({ path: ".next/qa-dashboard-money.png" });
+    await page.evaluate(() => window.scrollTo(0, 0));
+  }
   await page.getByRole("link", { name: /Completed today/ }).click();
   await page.waitForURL(
     (u) => u.searchParams.get("filter") === "completed today",
