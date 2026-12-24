@@ -1,0 +1,114 @@
+export const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
+export const rooms = Array.from({ length: 10 }, (_, i) =>
+  String(i + 1).padStart(2, "0"),
+);
+export const jobTitles = ["Therapist", "Receptionist", "Manager"];
+export const methods = ["cash", "upi", "card"];
+export const labels: Record<string, string> = {
+  cash: "Cash",
+  upi: "UPI",
+  card: "Card",
+};
+export function toPaise(value: string) {
+  return /^\d{1,9}(\.\d{1,2})?$/.test(value)
+    ? Math.round(Number(value) * 100)
+    : null;
+}
+
+export const grants = {
+  visits: "Appointments & customers",
+  services: "Services & packages",
+  expenses: "Expenses",
+  website: "Website management",
+};
+export const categories = ["Body massage", "Special therapies", "Packages"];
+export type Guest = {
+  code?: number;
+  id: string;
+  name: string;
+  phone: string;
+  visits: number;
+  last_visit: string | null;
+  created_at?: string;
+};
+export type Therapist = { id: string; name: string };
+export type Query = {
+  tab?: string;
+  filter?: string;
+  q?: string;
+  page?: string;
+  before?: string;
+  after?: string;
+  groups?: string;
+  names?: string;
+  devices?: string;
+  customer?: string;
+  group?: string;
+  error?: string;
+  removed?: string;
+  changed?: string;
+};
+export function searchTerm(value: string) {
+  const v = value
+    .trim()
+    .slice(0, 80)
+    .replace(/^#(?=\d+$)/, "");
+  return /^[+\d ()-]+$/.test(v)
+    ? v.replace(/[ ()-]/g, "").replace(/^\+91/, "")
+    : v;
+}
+export const tz = "Asia/Kolkata";
+export { spaDate as localDay } from "../../lib/spaDate";
+const appointmentClock = new Intl.DateTimeFormat("en-US", {
+  timeZone: tz,
+  hour: "numeric",
+  minute: "2-digit",
+  hour12: true,
+});
+export function displayTime(value: string) {
+  return appointmentClock.format(new Date(value));
+}
+// Time inputs and validation need the 24-hour value.
+export function localTime(value: string) {
+  return new Intl.DateTimeFormat("en-GB", {
+    timeZone: tz,
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).format(new Date(value));
+}
+export function day(value: string, withTime = false) {
+  return new Intl.DateTimeFormat("en-IN", {
+    timeZone: tz,
+    dateStyle: "medium",
+    timeStyle: withTime ? "short" : undefined,
+  }).format(new Date(value));
+}
+export function rupees(paise: number) {
+  return (
+    "₹" +
+    (paise / 100).toLocaleString("en-IN", {
+      minimumFractionDigits: paise % 100 ? 2 : 0,
+      maximumFractionDigits: 2,
+    })
+  );
+}
+export function pageNumber(q: Query) {
+  return q.page && /^[1-9]\d{0,5}$/.test(q.page) ? Number(q.page) : 1;
+}
+export function href(
+  tab: string,
+  params: Record<string, string | undefined> = {},
+) {
+  const query = new URLSearchParams({ tab });
+  for (const [key, value] of Object.entries(params))
+    if (value) query.set(key, value);
+  return "/admin?" + query;
+}
+
+export function recordCode(
+  prefix: "APT" | "GRP" | "NAM" | "EXP",
+  code?: number,
+) {
+  return code == null ? "" : prefix + "-" + String(code).padStart(3, "0");
+}

@@ -16,6 +16,7 @@ create function auth.jwt() returns jsonb language sql as $$ select jsonb_build_o
 insert into auth.users values(auth.uid());
 insert into bls_private.owners values(auth.uid(),true);
 insert into auth.sessions values('00000000-0000-0000-0000-000000000002',auth.uid(),now(),null);
+\i tests/appointments.sql
 set role authenticated;
 set test.aal='aal1';
 do $$begin assert not public.active_owner(); end$$;

@@ -1,56 +1,319 @@
 "use server";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { client } from "../../lib/supabase";
-const secure = process.env.NODE_ENV === "production";
-const key = secure ? "__Host-bls" : "bls-dev";
-export async function sessions() {
-  const token = (await cookies()).get(key)?.value;
-  const db = token && client(token);
-  if (!db) return [];
-  const { data, error } = await db.rpc("owner_sessions");
-  return error
-    ? []
-    : (data as { sid: string; started: string; current_device: boolean }[]);
+import { client, retryBookingConnection } from "../../lib/supabase";
+import {
+  key,
+  cookieOptions,
+  ownerClient,
+  canSignIn,
+  ownerEmail,
+  access,
+  workspace,
+} from "./owner";
+import { revalidatePath } from "next/cache";
+import { guestContact, visitTime } from "../../lib/appointments";
+import {
+  splitAmounts,
+  splitError,
+  visitDetails,
+  hasVisitDetails,
+  completedStart,
+} from "./visitDetails";
+import { searchTerm, type Guest, uuid, methods } from "./model";
+
+function deviceName(ua: string) {
+  const browser = /Edg/.test(ua)
+    ? "Edge"
+    : /Firefox|FxiOS/.test(ua)
+      ? "Firefox"
+      : /Chrome|CriOS/.test(ua)
+        ? "Chrome"
+        : /Safari/.test(ua)
+          ? "Safari"
+          : "Browser";
+  const os = /iPhone/.test(ua)
+    ? "iPhone"
+    : /iPad/.test(ua)
+      ? "iPad"
+      : /Android/.test(ua)
+        ? "Android"
+        : /Macintosh/.test(ua)
+          ? "Mac"
+          : /Windows/.test(ua)
+            ? "Windows"
+            : /Linux/.test(ua)
+              ? "Linux"
+              : "";
+  return os ? browser + " on " + os : browser;
 }
+
 export async function login(form: FormData) {
+  if (!canSignIn()) redirect("/admin");
+  const email = String(form.get("email") ?? "")
+    .trim()
+    .toLowerCase();
+  const password = String(form.get("password") ?? "");
   const db = client();
-  const fail = () => redirect("/admin?error=login");
-  if (!db) return fail();
-  const email = String(form.get("email")).trim(),
-    password = String(form.get("password")),
-    code = String(form.get("code"));
-  if (!/^\d{6}$/.test(code) || password.length > 512) return fail();
+  if (
+    !db ||
+    !/^\S+@\S+\.\S+$/.test(email) ||
+    email.length > 254 ||
+    !password ||
+    password.length > 512
+  )
+    redirect("/admin?error=login");
+
   const { data, error } = await db.auth.signInWithPassword({ email, password });
-  const factor = data.user?.factors?.find(
-    (f) => f.status === "verified" && f.factor_type === "totp",
-  );
-  if (error || !factor) return fail();
-  const result = await db.auth.mfa.challengeAndVerify({
-    factorId: factor.id,
-    code,
+  if (error?.status === 429) redirect("/admin?error=wait");
+  if (error || !data.session) redirect("/admin?error=login");
+  const token = data.session.access_token;
+  const ua = (await headers()).get("user-agent") ?? "";
+  const registered = await client(token)!.rpc("register_owner_device", {
+    session_key: process.env.ADMIN_SESSION_KEY,
+    device_name: deviceName(ua),
   });
-  const token = result.data?.access_token;
-  if (!token || result.error) return fail();
-  const check = await client(token)!.rpc("active_owner");
-  if (check.error || check.data !== true) return fail();
-  (await cookies()).set(key, token, {
-    secure,
-    httpOnly: true,
-    sameSite: "strict",
-    path: "/",
-    maxAge: 900,
+  if (registered.error || registered.data !== true) {
+    await db.auth.signOut({ scope: "local" });
+    redirect("/admin?error=login");
+  }
+  const profile = await client(token)!.rpc("panel_access");
+  if (
+    !profile.data ||
+    profile.data.email !== email ||
+    (profile.data.role === "admin" && email !== ownerEmail)
+  ) {
+    await db.auth.signOut({ scope: "local" });
+    redirect("/admin?error=login");
+  }
+  const jar = await cookies();
+  jar.set(key, token, {
+    ...cookieOptions,
+    maxAge: Math.min(900, data.session.expires_in),
   });
+  jar.set(key + "-challenge", "", { ...cookieOptions, maxAge: 0 });
   redirect("/admin");
 }
+
+export async function changePassword(form: FormData) {
+  const current = String(form.get("current") ?? "");
+  const password = String(form.get("password") ?? "");
+  if (
+    password.length < 12 ||
+    password.length > 128 ||
+    password === current ||
+    password !== form.get("repeat")
+  )
+    redirect("/admin?tab=settings&error=mismatch#security");
+  const owner = await ownerClient();
+  const auth = client();
+  const me = await access();
+  if (!owner || !auth || !me) redirect("/admin?error=expired");
+  if (!current || current.length > 512)
+    redirect("/admin?tab=settings&error=current#security");
+  // Use a fresh password session for this operation only. It cannot open the CRM.
+  const check = await auth.auth.signInWithPassword({
+    email: me.email,
+    password: current,
+  });
+  if (check.error?.status === 429)
+    redirect("/admin?tab=settings&error=wait#security");
+  if (check.error || !check.data.session)
+    redirect("/admin?tab=settings&error=current#security");
+  if (!(await owner.rpc("panel_access")).data) {
+    await auth.auth.signOut({ scope: "local" });
+    redirect("/admin?error=expired");
+  }
+  const { error } = await auth.auth.updateUser({
+    password,
+    current_password: current,
+  });
+  if (error) {
+    await auth.auth.signOut({ scope: "local" });
+    redirect("/admin?tab=settings&error=change#security");
+  }
+  const result = await auth.auth.signOut({ scope: "global" });
+  (await cookies()).set(key, "", { ...cookieOptions, maxAge: 0 });
+  redirect(result.error ? "/admin?error=changed" : "/admin?changed=1");
+}
+
 export async function revoke(form: FormData) {
-  const jar = await cookies();
-  const token = jar.get(key)?.value;
-  const target = String(form.get("sid"));
-  const device = (await sessions()).find((s) => s.sid === target);
-  if (!token || !device) redirect("/admin?error=session");
-  const result = await client(token)!.rpc("end_session", { target });
-  if (result?.data !== true) redirect("/admin?error=session");
-  if (device.current_device) jar.delete(key);
-  redirect("/admin");
+  const target = String(form.get("sid") ?? "");
+  const db = await ownerClient();
+  if (!db || (target !== "current" && !uuid.test(target)))
+    redirect("/admin?tab=settings&error=session#devices");
+  const request = db.rpc("list_owner_devices");
+  const { data } = await (
+    target === "current"
+      ? request.eq("current_device", true)
+      : request.eq("sid", target)
+  ).limit(1);
+  const device = data?.find((s: { sid: string; current_device: boolean }) =>
+    target === "current" ? s.current_device : s.sid === target,
+  );
+  if (!device) redirect("/admin?tab=settings&error=session#devices");
+  const result = await db.rpc("end_session", { target: device.sid });
+  if (result.error || result.data !== true)
+    redirect("/admin?tab=settings&error=session#devices");
+  if (device.current_device) {
+    (await cookies()).set(key, "", { ...cookieOptions, maxAge: 0 });
+    redirect("/admin");
+  }
+  redirect("/admin?tab=settings&removed=1#devices");
+}
+
+export async function lookupGuests(term: string) {
+  if (typeof term !== "string" || term.trim().length < 2 || term.length > 80)
+    return [];
+  const db = await workspace("visits");
+  if (!db) return [];
+  const { data, error } = await db.rpc(
+    (await hasVisitDetails()) ? "panel_customers" : "customer_page",
+    {
+      term: searchTerm(term),
+      edge_at: null,
+      edge_id: null,
+      backwards: false,
+      take_rows: 8,
+    },
+  );
+  if (error) throw Error("Search unavailable");
+  return (data ?? []).slice(0, 8) as Guest[];
+}
+
+export async function bookAppointment(form: FormData) {
+  const db = await workspace("visits");
+  if (!db) return { error: "Sign in again to manage appointments." };
+  const id = (k: string) => String(form.get(k) || "") || null;
+  const details = await hasVisitDetails();
+  const pending = id("pendingId"),
+    customer = id("customer"),
+    therapist = id("therapist"),
+    paid = id("paid_by");
+  if (
+    [pending, customer, therapist].some((v) => v && !uuid.test(v)) ||
+    (paid && !methods.includes(paid) && !(details && paid === "split"))
+  )
+    return { error: "Check the booking details." };
+  const contact = customer || pending ? null : guestContact(form);
+  if (!contact && !customer && !pending)
+    return { error: "Enter a name and a 10-digit Indian mobile number." };
+  const walkIn = !pending && form.get("walk_in") === "on";
+  const completed = form.get("entry") === "customer";
+  if (completed && (pending || walkIn || !details))
+    return { error: "Refresh Customers before saving this visit." };
+  const slot = completed
+    ? completedStart(form)
+    : walkIn
+      ? null
+      : visitTime(form, "panel");
+  if (completed && !slot)
+    return {
+      error:
+        "Choose a past or current start time. For future bookings, use Appointments.",
+    };
+  if (!walkIn && !slot)
+    return { error: "Choose a future time from 11 AM through midnight IST." };
+  // The database checks the selected duration and price under the service
+  // row lock. Avoid fetching the whole catalogue again during a save.
+  const requestId = id("requestId");
+  const selected = /^([a-z0-9]+(?:-[a-z0-9]+)*)\/(\d{1,4})$/.exec(
+    id("session") ?? "",
+  );
+  const price = id("price");
+  if (
+    !selected ||
+    !price ||
+    !/^\d{1,7}$/.test(price) ||
+    !requestId ||
+    !uuid.test(requestId)
+  )
+    return { error: "Check the service and duration and try again." };
+  if (!details && form.has("amount"))
+    return { error: "Refresh to check the latest visit fields." };
+  const extra = details ? visitDetails(form) : null;
+  if (extra?.error) return { error: extra.error };
+  if (paid && extra?.values?.agreed_paise === 0)
+    return { error: "Select Not paid yet for a zero amount." };
+  const parts =
+    paid === "split" ? splitAmounts(form, extra?.values?.agreed_paise) : null;
+  if (paid === "split" && !parts) return { error: splitError };
+  const common = {
+    request_id: requestId,
+    guest: contact?.guest ?? null,
+    mobile: contact?.mobile ?? null,
+    slot,
+    service: selected[1],
+    duration_minutes: Number(selected[2]),
+    expected_price: Number(price),
+    customer,
+    therapist,
+  };
+  const visit = {
+    agreed_paise: extra?.values?.agreed_paise,
+    out_clock: extra?.values?.out_clock,
+    room: extra?.values?.room,
+  };
+  const booking = parts
+    ? { ...common, ...visit, pending_id: pending, completed, ...parts }
+    : {
+        ...common,
+        paid_by: paid,
+        ...(completed ? visit : { ...extra?.values, pending_id: pending }),
+      };
+  const { data, error } = await retryBookingConnection((signal) =>
+    db
+      .rpc(
+        parts
+          ? "save_split_visit"
+          : completed
+            ? "save_customer_visit"
+            : details
+              ? "save_panel_visit"
+              : "save_panel_booking",
+        booking,
+      )
+      .abortSignal(signal),
+  );
+  if (error?.message === "Invalid split") return { error: splitError };
+  if (error?.message === "Inactive staff")
+    return { error: "Select an active therapist or leave unassigned." };
+  if (completed && error?.message === "Invalid time")
+    return { error: "Check the visit date and start time in IST." };
+  if (error?.code === "23505")
+    return { error: "A booking already exists for this number and time." };
+  if (error?.message === "Invalid time" && walkIn)
+    return { error: "Walk-ins are available from 11 AM through midnight IST." };
+  if (error?.message === "Invalid out time")
+    return { error: "Choose a different out time." };
+  if (error?.message === "Rate changed")
+    return { error: "Rate changed. Refresh to confirm the updated price." };
+  if (error?.message === "Already saved")
+    return { error: "Already saved. Refresh the list to see the appointment." };
+  if (error?.message === "Not pending")
+    return { error: "This request has already been handled." };
+  if (error?.message === "Customer mismatch")
+    return {
+      error: "Choose a customer with the same phone number as the request.",
+    };
+  if (error || !data)
+    return {
+      error: "Booking could not be verified. Refresh before trying again.",
+    };
+  revalidatePath("/admin");
+  return { error: null };
+}
+
+export async function loadTherapists(start: number) {
+  if (!Number.isInteger(start) || start < 0 || start > 100000)
+    throw Error("Invalid range");
+  const db = await workspace("visits");
+  if (!db) throw Error("Access unavailable");
+  const result = await db
+    .rpc("staff_directory")
+    .order("name")
+    .order("id")
+    .range(start, start + 20);
+  if (result.error) throw Error("Directory unavailable");
+  return result.data as { id: string; name: string }[];
 }

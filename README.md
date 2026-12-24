@@ -2,19 +2,107 @@
 
 ## Local development
 
-Use Node.js 22, run `npm ci`, copy `.env.example` to `.env.local` and start `npm run dev`. Set `MAINTENANCE_MODE=false` to preview the new homepage and keep `PUBLISH_SITE=false`. Restart after changing environment settings. Maintenance mode shows the homepage with booking enquiries and redirects the other public pages home. Both preview and maintenance show the animated notice after the finished sections. Add new sections inside `HomeSections` in `app/(public)/page.tsx`. The notice disappears when the site goes live.
+Use Node.js 22, run `npm ci`, copy `.env.example` to `.env.local` and start `npm run dev`. Set `MAINTENANCE_MODE=false` to preview the new homepage and keep `PUBLISH_SITE=false`. Restart after changing environment settings. Maintenance mode shows the homepage with booking enquiries and redirects the other public pages home. Only maintenance mode shows the animated notice after the finished sections. Add new sections after the hero and before the notice in `app/(public)/page.tsx`. The notice disappears when the site goes live.
 
-The App Router renders the public pages on each request. The homepage is in `app/(public)/page.tsx`. Film, audio, booking and drawer controls live in `components/site` and `app/(public)/Navbar.tsx`. Static media goes in `public/bliss`. See [credits](CREDITS.md) for source details.
+Next.js builds public HTML and the sitemap ahead of time. The first request after 60 seconds serves the existing page and triggers a background refresh. If the database is unavailable during refresh, the last successful page stays available. Newly published treatment URLs can render on demand. Set publishing, domain and Supabase configuration before building. Rebuild if these settings change. The homepage is in `app/(public)/page.tsx`. Film, audio, booking and drawer controls live in `components/site` and `app/(public)/Navbar.tsx`. Static media goes in `public/bliss`. See [credits](CREDITS.md) for source details.
 
-Edit business details in the local or hosting environment. `config/site.ts` validates them and derives WhatsApp, call links and the display address. Empty email and street fields are optional for previews. Set `WEB_THEME` to `ivory` or `espresso` and `ADMIN_THEME` to `light` or `dark`. Browser theme choices apply to the website only.
+Edit the public phone, street address and email in **Website Management**. The local or hosting environment provides defaults until you save an override. `config/site.ts` validates them and derives WhatsApp, call links and the display address. `CONTACT_EMAIL` is the spa inbox for enquiries and structured data. Set `WEB_THEME` to `ivory` or `espresso` and `ADMIN_THEME` to `light` or `dark`. Under **Settings & Permissions → Admin theme**, choose Ivory, Espresso, Forest, Sage or Midnight. The browser remembers that choice separately for `/admin`.
 
-Page descriptions and the illustrative treatment menu live in `config/content.ts`. The preview disables navbar links and search indexing. The published site uses only published Supabase rows. Keep credentials in ignored environment files, separate from deployment settings.
+Page descriptions and the preview of the printed treatment menu live in `config/content.ts`. Preview includes active navigation and blocks search indexing. Maintenance mode keeps the main navigation disabled. When configured, Supabase is the source of published services, ordered by `display_order`. The public menu has a 60-second cache. Visitors can see earlier prices until the background refresh completes. Booking forms start with the rendered menu and refresh the names and slugs from `/api/service-options` on opening or focus. The database checks the selected service at submission. The admin workspace and appointment requests remain dynamic. Without database credentials the printed menu is used only for local preview or explicit offline tests. Keep credentials in ignored environment files, separate from deployment settings.
 
-## Staging
-Copy .env.example to .env.local. Use a fresh Supabase project. Review and apply supabase/001.sql via SQL editor. Disable public signups. Configure the project URL and publishable key only. Provision an owner through trusted Supabase Auth administration, complete verified TOTP enrollment in a trusted enrollment flow, and add the verified user UUID to bls_private.owners via SQL. Enrollment and password reset UI are pending. The owner screen only manages the owner's own sessions. Only the access token is stored in an HTTP-only cookie. Hard cap 15 minutes from session creation, no refresh. Revoke denies CRM access in the database, not a global Supabase token deletion. Apply active_owner() to all future privileged database operations. No real customer data until live MFA, password recovery, rate limiting, auditing and role checks pass.
+## Supabase and owner access
+
+Set `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` on the server. For an empty project apply the numbered files in `supabase/` in order. [004_service_preferences.sql](supabase/004_service_preferences.sql) adds categories, ordering, optional extended prices, and service selection for pending requests. It seeds the supplied price list without replacing existing records. Apply [007_workspace.sql](supabase/007_workspace.sql) after 006 for the eight-module workspace, payment recording, published website content and staff permissions. Then apply [008_admin_scale.sql](supabase/008_admin_scale.sql) for paginated lists, search indexes and booking retry protection. Apply [009_panel_hours.sql](supabase/009_panel_hours.sql) after 008 for the extended hours in the admin panel. Then apply [010_panel_records.sql](supabase/010_panel_records.sql) for record corrections and admin-only deletion. Apply [011_admin_visits.sql](supabase/011_admin_visits.sql) after 010 to assign codes to existing records, link expenses to reusable names and enable editable visit details. After 011, apply [admin customer visits](supabase/20261223170130_admin_customer_visits.sql) to enable completed visits from Customers, fixed room numbers and staff roles. Apply [admin dashboard activity](supabase/20261223174625_admin_dashboard_activity.sql) to add totals and the weekly chart to the existing dashboard query. Then apply [admin split payments](supabase/20261223180008_admin_split_payments.sql) for Cash + UPI at booking and collection. Apply each migration only once. The website does not need a service role key.
+
+### Owner sign-in
+
+The owner signs in at `/admin` with an email and password. Keep public signups disabled. Use a confirmed email-only user in Supabase Auth and keep `ADMIN_EMAIL` separate from the public `CONTACT_EMAIL`. Supabase Auth manages the password. Replace the temporary password in **Change password** before exposing the site publicly.
+
+Apply [006_owner_password.sql](supabase/006_owner_password.sql) after 005. This retires the old email challenge functions and adds private device registration. For a new project, generate a random 32-byte server secret, encode it as hex and store that value only in `ADMIN_SESSION_KEY`. Configure the same secret on the servers that share this owner registration. A fresh installation fails closed until a matching owner is provisioned.
+
+To provision the intended user, set `bls_private.owners.user_id` to the confirmed Auth UUID, `login_email` to the lowercase Auth email, `session_key_hash` to the SHA-256 digest of the exact UTF-8 environment value as bytea, and `enabled` to true. Disable previous owners explicitly. To retrieve the digest locally without printing the secret, use the following command in the project directory.
+
+```sh
+node --env-file=.env.local -e "console.log(require('node:crypto').createHash('sha256').update(process.env.ADMIN_SESSION_KEY).digest('hex'))"
+```
+
+Pass the hex digest to PostgreSQL with `decode('<digest>', 'hex')`. Keep the raw key out of SQL, source control, public environment variables and client code.
+
+An active, registered password session is required to access the workspace. Admins have full access. Staff accounts have access to their own sessions and password plus modules granted by the Admin. The app uses an HTTP-only, SameSite Strict cookie with a 15-minute maximum lifetime and enables Secure in production. The app keeps refresh tokens out of the browser. **Active sessions** lists the device and sign-in time in India. **Remove** blocks that session in the database immediately. A visible admin page checks access every 10 seconds and on focus. **Change password** verifies the current password, saves a new one and signs out all sessions.
+
+### Shared appointments
+
+The website and `/admin` use `public.appointments`. Public visitors provide a name, mobile number, date and time in India. They can also choose a service. Its slug is stored on the same appointment record and preselected for the owner to confirm or change. The `request_appointment` function creates a pending row with source `website`. It grants no read access to the table. Repeat requests for the same active phone and start time do not create additional rows. Each number can submit up to three new website requests per hour.
+
+Choose **Review and confirm** for a pending request. Select a treatment and duration, check the time and link the matching customer. The `panel_book` function updates the existing appointment and retains the **User created** badge. **Add appointment** creates a booked row with source `admin` and an **Admin created** badge. Both paths link a customer and store the treatment, menu duration, agreed amount and visit times. Prices are stored in paise. Staff allocation and availability checks remain manual.
 
 ## Release checklist
-Replace sample text and gallery, verify services, address, brand, domain and phone. Set SITE_URL to the HTTPS origin, PHONE_E164 and STREET_ADDRESS. Set MAINTENANCE_MODE=false and PUBLISH_SITE=true only together with the verified production settings and rebuild. Verify canonicals, sitemap and structured data. GA4, Search Console, domain and hosting setup remain pending. Planned CRM modules are dashboard, appointments, customers, services, staff, reports and settings.
+Check the supplied room photos, review excerpts and Google profile details. Verify services, address, brand, domain and phone. Set SITE_URL to the HTTPS origin, PHONE_E164 and STREET_ADDRESS. Set MAINTENANCE_MODE=false and PUBLISH_SITE=true only together with the verified production settings and rebuild. Verify canonicals, sitemap and structured data. Use `https://blisssparaipur.com` as SITE_URL. Attach both apex names and both www names to the same project with valid TLS. Use the DNS records supplied by the host. The app redirects the .in and www hosts to the .com apex with HTTP 308 and preserves each path and query. Avoid configuring a conflicting www redirect at the host.
+
+Use the server Supabase settings for the launch menu. For optional Google integration, set `GOOGLE_SITE_VERIFICATION` to the URL-prefix property's HTML verification token and `GA4_MEASUREMENT_ID` to the real G- ID. Both integrations stay off in preview and maintenance. DNS verification is separate for a domain property. Confirm domain ownership and submit `https://blisssparaipur.com/sitemap.xml` after launch.
+
+The production sitemap includes the five main pages, privacy and booking terms, and one URL per published treatment. The gallery entry lists the fifteen full-size WebP photographs. All photos appear inline on the gallery page. Each has a smaller `-preview.webp` file for phones up to 540px wide. Keep the images in `public/bliss/gallery` and the `spaces` list in `config/content.ts` in sync. The first three entries are the reception, hallway and suite. Set `wide` for landscape photos. Keep the homepage tour separate. Service links share their treatment photo. Check that the published catalogue matches the menu before launch. The initial catalogue has 17 services and 25 duration and price combinations.
+
+The home page targets body massage and spa packages in Raipur. The services page covers pricing, and individual pages cover the selected treatment and duration. Contact and gallery pages identify Mohba Bazar. Keep the phone, street and opening hours consistent with the Google Business Profile. Check the live domain in Search Console and submit `/sitemap.xml` after deployment. [Google local search guidance](https://support.google.com/business/answer/7091?hl=en) and [sitemap guidance](https://developers.google.com/search/docs/crawling-indexing/sitemaps/build-sitemap) cover these checks.
+
+## Admin panel scope
+
+Sign in at `/admin`. The dashboard uses Raipur local time. Total appointments counts all records. Today’s appointments and the chart exclude cancellations and missed visits. **Completed today** opens the visits scheduled today with Completed status. Pending requests cover all dates.
+
+| Module | Scope |
+| --- | --- |
+| Dashboard | Customer and appointment totals, seven days of appointments and completions, pending requests, today’s schedule and expenses |
+| Appointments | Shared website and manual bookings, source and status badges, and customer lookup for repeat visits |
+| Customers | Search by name or phone, view contact details, visit history and completed visit count |
+| Services & Packages | Treatments, packages, durations, prices and publication on the website |
+| Staff Management | Add, view and edit staff profiles, assign appointments and optionally record salary and salary date |
+| Expenses | Manage groups and expense names, record amounts, remarks and time in India |
+| Website Management | Announcement bar, reviews and contact details only |
+| Settings & Permissions | Account settings, active sessions and access for the two roles, Admin and Staff |
+
+### Visits and payments
+
+Use **Customers → Add customer & visit** or **Add revisit** to save a completed visit. Choose a start time up to the current minute in Raipur. Admins can enter past dates. Staff can enter visits for today. The out time defaults to 45 minutes later and can be edited. An earlier out time means the next day. Expand a customer row to see its actions. In Appointments and visit history, use the eye button after Status to view or manage a visit. In and out times use the 12-hour clock in IST. A +1 marks an exit on the next day.
+
+Use **Appointments → Add appointment** for a future booking or **Walk-in now**. The panel accepts starts from 11 AM through midnight IST. Midnight belongs to the following calendar date. The public form still closes at 10 PM. Choosing a treatment fills the menu price. Adjust the amount for that visit as needed. Rooms run from 01 to 10. Only active staff with the Therapist job title appear in the therapist list.
+
+Leave **Payment received** at **Not paid yet** until money has been received, then select Cash, UPI, Card or **Cash + UPI**. Enter Cash and UPI separately. Editing one leaves the other unchanged. If a ₹1,999 treatment was agreed at ₹1,800, enter ₹1,000 Cash and ₹800 UPI. Select **Use ₹1,800 as visit amount** or enter ₹1,800 in **Visit amount**. The menu price stays the same. Both receipts save together. The appointment row shows the agreed amount and the recorded Cash and UPI totals. Select the eye button for treatment and payment details. To enter a payment later, use **Record payment** on the appointment or in customer history. This records the outstanding balance against that visit. The panel does not charge customers or issue refunds. Cancelling a visit preserves its payments.
+
+### Correcting entries
+
+Use **Edit appointment** to correct the date, times, treatment, agreed amount, room or therapist. A price change leaves existing receipts intact. If one full payment was entered incorrectly, an Admin can explicitly correct it to match the new total. Otherwise, the amount cannot fall below the money already recorded. Changes to a linked guest’s name or number appear throughout their history. For a pending request, edit the contact details, time or preferred service and set the agreed amount during confirmation.
+
+Only admins can correct payment methods or delete records. On a booked, in-progress or completed visit, use **Split payment** to divide a single payment, or **Edit split** to change the two shares while keeping the paid total fixed. Use the pencil and trash icons next to the payment for entry errors only. Removing the entry changes the recorded balance. It never refunds money.
+
+Deletion requires confirmation and is permanent. Payments prevent appointment deletion. Appointments keep the linked customer, service and staff records in place. For a service or a staff profile with history, turn off its active checkbox. Deactivate profiles that have a linked login. Move linked expenses before deleting an expense name. Move linked names before deleting a group. Deleting the announcement also switches off the bar. Required contact details remain editable.
+
+### Returning customers
+
+Search by name, phone or code. Customer numbers start at 1000. Appointment codes look like `APT-001`. Match the displayed phone number to the guest. **Add revisit** links the completed visit to that customer. When confirming a website request, link the original request to the selected profile and preserve its source. Keep each appointment in the customer's history with its date, treatment and status.
+
+Count each completed appointment once, including the first visit. Pending, booked, in-progress, cancelled and no-show appointments do not increase the visit count.
+
+### Working with long lists
+
+Appointments, customer history, the guest directory, staff and expense entries show 10 records per page. Service lists, lookup lists and permissions keep their 20-record pages. Appointments, customer history, expenses and the guest directory continue from the last timestamp and ID. Directory pages and session lists use bounded database ranges. Search and filter changes restart the list. Public menu choices are cached. Supabase checks availability and rates again on save.
+
+During a save, leave the dialog open. If the connection drops, check the list before starting another entry. Retrying the same open form reuses its unique ID. A newly opened form represents a new transaction. Payment recording checks the remaining balance while holding the appointment lock.
+
+### Expense entry
+
+Expand **Expense groups** and create a group such as Supplies. Under **Expense names**, link a name such as Massage oil to that group. Use **Add expense** to choose a name and enter the amount, optional remark, date and time. Groups, names and entries have separate codes such as `GRP-001`, `NAM-001` and `EXP-001`. Moving an expense name to another group also moves its entries.
+
+### Staff access
+
+The existing owner is the Admin. Adding a staff profile alone does not enable sign-in. Create a confirmed email account in Supabase Auth for the staff member, then link the email under **Settings & Permissions**. Grant only the required modules. Appointments and Customers share one permission, including recording payments. Services, Expenses and Website Management are separate permissions. Changing permissions or deactivating a staff member invalidates that member’s current sessions. Staff profiles, salaries and granting access are restricted to Admins.
+
+Keep gallery photos in the static website files. Room management, offers and memberships are outside this scope.
 
 ## Tests
-npm run build and npm test for compilation and types. bash tests/session.sh requires local PostgreSQL tools and uses a disposable mock auth schema. With the preview production server on port 3478, run `MAINTENANCE_MODE=false node tests/preview.mjs` and `node tests/motion.mjs` with Chrome installed. For a maintenance build, run only `node tests/preview.mjs`.
+npm run build and npm test for compilation and types. bash tests/session.sh requires local PostgreSQL tools and uses a disposable mock auth schema. It exercises historical migrations 001–004 and checks their original owner access, payment links, duplicate handling and both booking paths. With the preview production server on port 3478, run `MAINTENANCE_MODE=false node tests/preview.mjs` and `node tests/motion.mjs` with Chrome installed. For a maintenance build, run only `node tests/preview.mjs`.
+
+Run `node tests/pages.mjs` for the navigation, gallery, menu filters, detail pages and booking dialog. Run `node tests/sections.mjs` for the lower sections, contact shortcut and footer. Run `node tests/seo.mjs` to check the preview indexing guard. For the live checks, set `TEST_ORIGIN` to the server to test and `TEST_CANONICAL_ORIGIN` to its public HTTPS origin without a trailing slash. The SEO test reads the sitemap and checks each page without client JavaScript.
+
+Run `tests/split-payments.sql` only in a disposable, fully migrated test database with a registered test admin and the original Potli massage price. It checks separate receipts, duplicate collection, exact totals, stale corrections and access permissions.
+
+Run `node tests/release.mjs` to check redirects, 24 canonical URLs, Google tag configuration and 25 rate options against the printed menu. Run `node tests/service-booking.mjs` to test cold page requests and booking against a local stand-in for Supabase. Set `TEST_REVALIDATION=1` for the longer test that waits for the cache interval and checks an outage followed by a service update. Run `node tests/owner-booking.mjs` to test all eight modules with simulated Supabase responses, including walk-ins, revisits, payment methods, permission boundaries, password changes and session revocation. It also exercises a 10,000-row fixture, repeated submissions, lost replies and pagination during inserts. These three scripts build isolated copies under `.next` and clean them up on exit.
