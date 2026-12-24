@@ -34,8 +34,7 @@ export const metadata = {
   title: "Bliss Spa · Private workspace",
   robots: { index: false, follow: false },
 };
-const button = "primary",
-  field = "";
+const button = "primary";
 const messages = new Map([
   ["login", "Check your email and password and try again."],
   ["wait", "Too many attempts. Please wait before trying again."],
@@ -154,7 +153,7 @@ async function Security({ query, theme }: { query: Query; theme: AdminTheme }) {
                 maxLength={512}
               />
             </label>
-            <OwnerPasswordFields field={field} />
+            <OwnerPasswordFields />
             <OwnerSubmit className={button} busy="Saving…">
               Save new password
             </OwnerSubmit>

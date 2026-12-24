@@ -45,6 +45,11 @@
   outline: 3px solid var(--accent);
   outline-offset: 4px;
 }
+/* Selected text stays in the warm palette instead of the browser default. */
+:where(.bliss) ::selection {
+  background: color-mix(in srgb, var(--accent) 30%, transparent);
+  color: inherit;
+}
 :where(.bliss) i,
 :where(.bliss) svg {
   display: block;

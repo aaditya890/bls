@@ -392,7 +392,7 @@ function Visit({
                 <span className="factLabel">Treatment</span>
                 <strong>{title}</strong>
               </div>
-              <div>
+              <div className="therapistFact">
                 <span className="factLabel">Therapist</span>
                 <strong>
                   {r.staff_id
@@ -400,7 +400,7 @@ function Visit({
                     : r.therapist_name || "Unassigned"}
                 </strong>
               </div>
-              <div>
+              <div className="sourceFact">
                 <span className="factLabel">Source</span>
                 <strong>
                   {r.source === "website" ? "User created" : "Admin created"}

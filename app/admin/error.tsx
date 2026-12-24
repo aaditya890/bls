@@ -9,7 +9,9 @@ export default function ErrorView({ reset }: { reset: () => void }) {
           <button className="primary" onClick={() => reset()}>
             Try again
           </button>
-          <a href="/admin">Dashboard</a>
+          <a className="textLink" href="/admin">
+            Back to the dashboard
+          </a>
         </div>
       </div>
     </main>

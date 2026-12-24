@@ -300,7 +300,7 @@ export async function StaffList({ query }: { query: Query }) {
             <div className="guest">
               <strong>{s.name}</strong>
               <small>
-                {s.job_title} {s.phone}
+                {s.job_title} · {s.phone}
               </small>
               <small>{s.email}</small>
             </div>

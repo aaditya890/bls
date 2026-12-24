@@ -57,7 +57,7 @@ export function OwnerSubmit({
       aria-label={icon ? children : undefined}
       title={icon ? children : undefined}
       aria-busy={pending}
-      className={className + " disabled:cursor-wait disabled:opacity-70"}
+      className={className}
     >
       {icon ? <SignOutIcon size={21} /> : pending ? busy : children}
     </button>

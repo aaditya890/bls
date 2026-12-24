@@ -20,7 +20,7 @@ function strongPassword() {
   return value;
 }
 
-export function OwnerPasswordFields({ field }: { field: string }) {
+export function OwnerPasswordFields() {
   const first = useRef<HTMLInputElement>(null);
   const repeat = useRef<HTMLInputElement>(null);
   const [generated, setGenerated] = useState(false);
@@ -62,7 +62,6 @@ export function OwnerPasswordFields({ field }: { field: string }) {
         New password
         <input
           ref={first}
-          className={field}
           name="password"
           type={visible ? "text" : "password"}
           minLength={12}
@@ -74,17 +73,15 @@ export function OwnerPasswordFields({ field }: { field: string }) {
           required
         />
         {!generated && (
-          <span className="text-sm opacity-80">
-            Use at least 12 characters.
-          </span>
+          <span className="hint">Use at least 12 characters.</span>
         )}
       </label>
-      <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
+      <div className="inlineActions">
         {generated ? (
           <>
             <button
               type="button"
-              className="underline underline-offset-4"
+              className="linkBtn"
               disabled={pending}
               onClick={copy}
             >
@@ -92,7 +89,7 @@ export function OwnerPasswordFields({ field }: { field: string }) {
             </button>
             <button
               type="button"
-              className="underline underline-offset-4"
+              className="linkBtn"
               disabled={pending}
               onClick={() => setVisible(!visible)}
             >
@@ -102,24 +99,19 @@ export function OwnerPasswordFields({ field }: { field: string }) {
         ) : (
           <button
             type="button"
-            className="underline underline-offset-4"
+            className="linkBtn"
             disabled={pending}
             onClick={generate}
           >
             Generate strong password
           </button>
         )}
-        {feedback && (
-          <span role="status" className="basis-full">
-            {feedback}
-          </span>
-        )}
+        {feedback && <span role="status">{feedback}</span>}
       </div>
       <label>
         Confirm new password
         <input
           ref={repeat}
-          className={field}
           name="repeat"
           type="password"
           minLength={12}
