@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 232 200" fill="none">
+  <!-- Stacked pebbles, a candle and an orchid stem: the quiet end of the rail.
+       Painted as one alpha silhouette so each theme tints it with its own ink. -->
+  <g fill="#000">
+    <!-- orchid stem, left -->
+    <path d="M34 200c0-34 3-60 10-86 5-19 12-33 20-44" stroke="#000" stroke-width="2.5" stroke-linecap="round" fill="none" opacity=".34"/>
+    <g opacity=".3">
+      <ellipse cx="62" cy="68" rx="11" ry="7.5" transform="rotate(-28 62 68)"/>
+      <ellipse cx="74" cy="80" rx="9.5" ry="6.5" transform="rotate(22 74 80)"/>
+      <ellipse cx="55" cy="83" rx="9" ry="6" transform="rotate(-62 55 83)"/>
+      <circle cx="64" cy="78" r="4.2"/>
+    </g>
+    <g opacity=".26">
+      <ellipse cx="44" cy="106" rx="9.5" ry="6.5" transform="rotate(-20 44 106)"/>
+      <ellipse cx="55" cy="116" rx="8" ry="5.5" transform="rotate(26 55 116)"/>
+      <ellipse cx="38" cy="119" rx="7.5" ry="5" transform="rotate(-58 38 119)"/>
+      <circle cx="46" cy="114" r="3.4"/>
+    </g>
+    <!-- leaves -->
+    <path d="M20 200c-2-30 6-52 24-66-6 28-10 50-9 66z" opacity=".2"/>
+    <path d="M96 200c6-26 20-43 40-50-14 19-23 36-27 50z" opacity=".17"/>
+    <!-- candle, right -->
+    <g opacity=".24">
+      <rect x="178" y="128" width="30" height="72" rx="6"/>
+      <ellipse cx="193" cy="128" rx="15" ry="4.5"/>
+      <path d="M193 100c7 7 10 12 10 17a10 10 0 0 1-20 0c0-5 3-10 10-17z"/>
+    </g>
+    <!-- stacked pebbles, centre -->
+    <g opacity=".3">
+      <ellipse cx="131" cy="190" rx="34" ry="10"/>
+      <ellipse cx="131" cy="169" rx="27" ry="9"/>
+      <ellipse cx="131" cy="151" rx="20" ry="7.5"/>
+      <ellipse cx="131" cy="137" rx="13" ry="5.5"/>
+    </g>
+    <!-- water line -->
+    <path d="M0 200h232" stroke="#000" stroke-width="1" opacity=".18"/>
+  </g>
+</svg>

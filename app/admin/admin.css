@@ -25,6 +25,8 @@
   --wash-page: none;
   --wash-rail: none;
   --wash-head: none;
+  --art: transparent;
+  --art-fade: 0;
   color-scheme: dark;
 }
 .spaAdmin[data-admin-theme="light"] {
@@ -103,6 +105,8 @@
   --alert: #ab2240;
   --warn: #fff0d8;
   --soft: #f3effa;
+  --art: var(--accent);
+  --art-fade: 0.5;
   --wash-page:
     radial-gradient(900px 520px at 90% -4%, #e4d6fb 0%, transparent 58%),
     radial-gradient(760px 440px at -6% 104%, #f5e2f7 0%, transparent 62%);
@@ -130,6 +134,8 @@
   --alert: #9d1f2d;
   --warn: #fff0d8;
   --soft: #faeeed;
+  --art: var(--accent);
+  --art-fade: 0.5;
   --wash-page:
     radial-gradient(900px 520px at 90% -4%, #fbdbe1 0%, transparent 58%),
     radial-gradient(760px 440px at -6% 104%, #fde3cf 0%, transparent 62%);
@@ -157,6 +163,8 @@
   --alert: #ffadbd;
   --warn: #4a3524;
   --soft: #272036;
+  --art: var(--accent);
+  --art-fade: 0.42;
   --wash-page:
     radial-gradient(920px 540px at 90% -6%, #332260 0%, transparent 60%),
     radial-gradient(780px 460px at -6% 106%, #3a2248 0%, transparent 64%);
@@ -338,6 +346,29 @@
     display: flex;
     flex-direction: column;
     gap: 4px;
+  }
+  & aside::after,
+  & header::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    pointer-events: none;
+    background: var(--art);
+    opacity: var(--art-fade);
+  }
+  & aside::after {
+    inset-inline: 0;
+    bottom: 0;
+    height: 200px;
+    -webkit-mask: url("/admin/spa-rail.svg") bottom center / 100% auto no-repeat;
+    mask: url("/admin/spa-rail.svg") bottom center / 100% auto no-repeat;
+  }
+  & header::after {
+    inset-block: 0;
+    right: 0;
+    width: 320px;
+    -webkit-mask: url("/admin/spa-head.svg") right center / auto 100% no-repeat;
+    mask: url("/admin/spa-head.svg") right center / auto 100% no-repeat;
   }
   & .wordmark {
     display: flex;
