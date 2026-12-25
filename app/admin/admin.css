@@ -1049,14 +1049,9 @@
     width: 44px;
     height: 44px;
   }
-  & label > :is(input, select, textarea, .phoneField, .clock) {
+  & label > :is(input, select, textarea, .phoneField) {
     color: var(--ink);
     font-weight: 500;
-  }
-  /* One list of times, written out in full, so the counter reads the same
-     hour on every machine instead of whatever the computer decides to draw. */
-  & .clock {
-    min-inline-size: 0;
   }
   & .check {
     display: flex;
