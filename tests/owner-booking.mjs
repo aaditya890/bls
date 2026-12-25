@@ -1,10 +1,17 @@
 // Test the admin flow against a loopback-only Supabase stand-in.
 import { strict as assert } from "node:assert";
 import { createServer } from "node:http";
+import { readFileSync } from "node:fs";
 import { once } from "node:events";
 import { setTimeout as wait } from "node:timers/promises";
 import { chromium } from "playwright-core";
 import { startFixture } from "./fixture.mjs";
+
+// The owner's two keys, taken from the panel so that they are set in one place.
+const [, buttonsKey, summaryKey] = readFileSync(
+  new URL("../app/admin/Schedule.tsx", import.meta.url),
+  "utf8",
+).match(/extraKeys = \{ buttons: "([^"]+)", summary: "([^"]+)" \}/);
 
 const customer = {
   id: "a1012e13-6444-4e01-8849-48b39eca1ac4",
@@ -1286,12 +1293,13 @@ try {
     popup.locator(".choice").getByText(name, { exact: true }).click();
   const sums = () => popup.locator(".extraTotal dd").allTextContents();
   assert.equal(await extras.count(), 0);
-  await keyBox.fill("/12");
+  const part = buttonsKey.slice(0, -1);
+  await keyBox.fill(part);
   await keyBox.press("Enter");
   await wait(500);
   assert.equal(new URL(page.url()).search, "?tab=appointments");
-  assert.equal(await keyBox.inputValue(), "/12");
-  await keyBox.fill("/123");
+  assert.equal(await keyBox.inputValue(), part);
+  await keyBox.fill(buttonsKey);
   await extras.first().waitFor();
   assert.equal(await extras.count(), await page.locator("tr.visit").count());
   assert.equal(await keyBox.inputValue(), "");
@@ -1343,7 +1351,7 @@ try {
   assert.equal(await extras.count(), 0);
   assert.equal(await button("Hide extra charges").count(), 0);
   const asked = page.waitForRequest((r) => !!r.headers()["next-action"]);
-  await keyBox.fill("/456");
+  await keyBox.fill(summaryKey);
   const ownerRequest = await asked;
   const entries = popup.locator(".extraEntries li");
   const settled = popup.locator('.extraBoard[aria-busy="false"]');
@@ -1974,7 +1982,7 @@ try {
         // The owner's extra charge button takes some of that width as well.
         for (const withExtras of [false, true]) {
           if (withExtras) {
-            await keyBox.fill("/123");
+            await keyBox.fill(buttonsKey);
             await extras.first().waitFor();
             await checkLayout(tab);
           }
@@ -2057,7 +2065,7 @@ try {
   await groupFilter.selectOption("");
   await page.waitForURL((u) => !u.searchParams.has("group"));
   await open("appointments");
-  await keyBox.fill("/456");
+  await keyBox.fill(summaryKey);
   await popup.getByText(/not switched on in the database/).waitFor();
   await inside(popup, "Cancel").click();
   const search = page.getByLabel("Search name or phone");
@@ -2163,7 +2171,7 @@ try {
   staffAreas = ["visits", "services", "expenses", "website"];
   enhanced = true;
   await open("appointments");
-  for (const key of ["/123", "/456"]) {
+  for (const key of [buttonsKey, summaryKey]) {
     await keyBox.fill(key);
     await page.waitForURL((u) => u.searchParams.get("q") === key);
     await wait(300);

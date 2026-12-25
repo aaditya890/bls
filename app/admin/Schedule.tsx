@@ -78,7 +78,7 @@ type Row = {
 // Typed into the appointments search box by the owner. They only keep the
 // screen tidy. What protects an extra charge is the owner's own login, which
 // the server and the database both ask for.
-const extraKeys = { buttons: "/123", summary: "/456" };
+const extraKeys = { buttons: "/@9085", summary: "/@7890" };
 const columns =
   "id,revision,created_at,source,customer_id,staff_id,service_title,service_slug,guest_name,guest_phone,starts_at,status,amount_paise,ends_at,customers(name,phone),services(title),payments(id,amount_paise,method)";
 function bounds() {
