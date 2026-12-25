@@ -14,7 +14,7 @@ try {
       "/services/aromatherapy": "Choose a scent",
       "/gallery": "Gallery",
       "/contact": "Contact",
-      "/admin": "Private workspace",
+      "/admin": "Workspace sign in",
     })) {
       const response = await page.goto(
         (process.env.TEST_ORIGIN || "http://127.0.0.1:3478") + path,

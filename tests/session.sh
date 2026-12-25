@@ -1,5 +1,7 @@
 #!/bin/bash
 set -eu
+# initdb refuses to start under this Mac's default locale.
+export LC_ALL=C LANG=C
 tmp=$(mktemp -d /private/tmp/bls-pg.XXXXXXXX)
 initdb -D "$tmp/db" -A trust --no-locale >/dev/null
 pg_ctl -D "$tmp/db" -o "-k $tmp -h ''" -l "$tmp/server.log" start
