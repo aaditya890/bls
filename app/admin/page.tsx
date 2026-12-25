@@ -1,7 +1,12 @@
 import { Suspense } from "react";
 import { cookies } from "next/headers";
 import { ThemePicker } from "./ThemePicker";
-import { adminTheme, themeCookie, type AdminTheme } from "./themes";
+import {
+  adminTheme,
+  defaultTheme,
+  themeCookie,
+  type AdminTheme,
+} from "./themes";
 import localFont from "next/font/local";
 import { Schedule, Customers, Dashboard } from "./Schedule";
 import { Expenses, Services, StaffList, Permissions, Website } from "./Records";
@@ -227,7 +232,7 @@ export default async function Admin({
   const theme =
     adminTheme((await cookies()).get(themeCookie)?.value) ??
     adminTheme(process.env.ADMIN_THEME) ??
-    "dark";
+    defaultTheme;
   if (!me)
     return (
       <main className={style} data-admin-theme={theme}>

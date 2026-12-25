@@ -106,7 +106,7 @@
   --warn: #fff0d8;
   --soft: #f3effa;
   --art: var(--accent);
-  --art-fade: 0.5;
+  --art-fade: 0.68;
   --wash-page:
     radial-gradient(900px 520px at 90% -4%, #e4d6fb 0%, transparent 58%),
     radial-gradient(760px 440px at -6% 104%, #f5e2f7 0%, transparent 62%);
@@ -135,7 +135,7 @@
   --warn: #fff0d8;
   --soft: #faeeed;
   --art: var(--accent);
-  --art-fade: 0.5;
+  --art-fade: 0.68;
   --wash-page:
     radial-gradient(900px 520px at 90% -4%, #fbdbe1 0%, transparent 58%),
     radial-gradient(760px 440px at -6% 104%, #fde3cf 0%, transparent 62%);
@@ -164,7 +164,7 @@
   --warn: #4a3524;
   --soft: #272036;
   --art: var(--accent);
-  --art-fade: 0.42;
+  --art-fade: 0.58;
   --wash-page:
     radial-gradient(920px 540px at 90% -6%, #332260 0%, transparent 60%),
     radial-gradient(780px 460px at -6% 106%, #3a2248 0%, transparent 64%);
