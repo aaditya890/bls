@@ -28,9 +28,10 @@
   --art-rail: none;
   --art-head: none;
   --art-lift: 0.88;
+  --art-blend: normal;
   /* The header band sits behind the sign-out control, so it is carried
      lighter than the one at the foot of the rail. */
-  --art-lift-head: 0.55;
+  --art-lift-head: 0.85;
   color-scheme: dark;
 }
 .spaAdmin[data-admin-theme="light"] {
@@ -113,6 +114,7 @@
   --soft: #f3effa;
   --art-rail: url("/admin/spa-rail-lavender.webp");
   --art-head: url("/admin/spa-head-lavender.webp");
+  --art-blend: multiply;
   --wash-page:
     radial-gradient(900px 520px at 90% -4%, #e4d6fb 0%, transparent 58%),
     radial-gradient(760px 440px at -6% 104%, #f5e2f7 0%, transparent 62%);
@@ -142,6 +144,7 @@
   --soft: #faeeed;
   --art-rail: url("/admin/spa-rail-blush.webp");
   --art-head: url("/admin/spa-head-blush.webp");
+  --art-blend: multiply;
   --wash-page:
     radial-gradient(900px 520px at 90% -4%, #fbdbe1 0%, transparent 58%),
     radial-gradient(760px 440px at -6% 104%, #fde3cf 0%, transparent 62%);
@@ -171,6 +174,7 @@
   --soft: #272036;
   --art-rail: url("/admin/spa-rail-amethyst.webp");
   --art-head: url("/admin/spa-head-amethyst.webp");
+  --art-blend: lighten;
   --wash-page:
     radial-gradient(920px 540px at 90% -6%, #332260 0%, transparent 60%),
     radial-gradient(780px 460px at -6% 106%, #3a2248 0%, transparent 64%);
@@ -231,7 +235,7 @@
   --row-inset: 18px;
   --control: 36px;
   --field: 38px;
-  --head: 74px;
+  --head: 112px;
 }
 
 /* 3. Base and type ------------------------------------------------------- */
@@ -377,40 +381,36 @@
     background-repeat: no-repeat;
     background-size: cover;
     opacity: var(--art-lift);
+    mix-blend-mode: var(--art-blend);
   }
 
   & aside::after {
     inset-inline: 0;
     bottom: 0;
-    height: 190px;
+    height: 300px;
     background-image: var(--art-rail);
     background-position: center bottom;
-    -webkit-mask-image: linear-gradient(to top, #000 44%, transparent 97%);
-    mask-image: linear-gradient(to top, #000 44%, transparent 97%);
+    -webkit-mask-image: linear-gradient(to top, #000 36%, transparent 96%);
+    mask-image: linear-gradient(to top, #000 36%, transparent 96%);
   }
   & header::after {
     inset-block: 0;
     right: 0;
-    width: 460px;
+    width: 620px;
     background-image: var(--art-head);
     background-position: center;
     opacity: var(--art-lift-head);
-    /* Clear of the sign-out control at one end and of the page title at the
-       other, so the band is picture in the middle and nothing at the edges. */
-    -webkit-mask-image: linear-gradient(
-      to left,
-      transparent 2%,
-      #000 27%,
-      #000 56%,
-      transparent 97%
-    );
-    mask-image: linear-gradient(
-      to left,
-      transparent 2%,
-      #000 27%,
-      #000 56%,
-      transparent 97%
-    );
+    /* Two fades crossed: away to the left, away to the bottom. The picture
+       ends inside the page instead of at a cut edge, and the sign-out row
+       keeps a clean corner to sit in. */
+    -webkit-mask-image:
+      linear-gradient(to left, #000 28%, transparent 93%),
+      linear-gradient(to bottom, #000 50%, transparent 95%);
+    -webkit-mask-composite: source-in;
+    mask-image:
+      linear-gradient(to left, #000 28%, transparent 93%),
+      linear-gradient(to bottom, #000 50%, transparent 95%);
+    mask-composite: intersect;
   }
   & .wordmark {
     display: flex;
@@ -460,10 +460,9 @@
     color: var(--ink);
   }
   & nav[aria-label="Workspace"] [aria-current="page"] {
-    background: var(--tint);
+    background: color-mix(in oklab, var(--accent) 17%, transparent);
     color: var(--accent);
     font-weight: 650;
-    box-shadow: inset 2px 0 0 var(--accent);
   }
   & .out {
     margin-top: 12px;
@@ -482,12 +481,17 @@
     height: var(--head);
     background-color: var(--base);
     background-image: var(--wash-head);
-    border-bottom: 1px solid var(--line);
     display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: center;
+    gap: 4px;
     flex-wrap: nowrap;
+  }
+  & header > .actions {
+    order: -1;
+    align-self: flex-end;
+    flex: 0 0 auto;
   }
   & header small {
     display: block;
@@ -2821,7 +2825,7 @@ body:has(.spaAdmin dialog[open]) {
     --row-inset: 14px;
     --control: 38px;
     --field: 42px;
-    --head: 62px;
+    --head: 92px;
 
     & h1 {
       font-size: 18px;

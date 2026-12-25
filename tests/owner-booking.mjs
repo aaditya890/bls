@@ -1248,6 +1248,21 @@ try {
   await page.locator('.spaAdmin[data-admin-theme="midnight"]').waitFor();
   if (process.env.ADMIN_QA)
     await page.screenshot({ path: ".next/qa-themes.png" });
+  if (process.env.ADMIN_QA) {
+    // The designs Aaditya sent are of a services list, so shoot the lit
+    // themes on that page too and compare like with like.
+    await page.setViewportSize({ width: 1280, height: 900 });
+    for (const theme of ["Lavender", "Blush", "Amethyst"]) {
+      await open("settings");
+      await button(theme).click();
+      await open("services");
+      await page.getByRole("heading", { name: "Services" }).first().waitFor();
+      await page.screenshot({ path: ".next/qa-services-" + theme + ".png" });
+    }
+    await page.setViewportSize({ width: 390, height: 844 });
+    await open("settings");
+    await button("Midnight").click();
+  }
   await open("expenses");
   const folds = page.locator("details.expenseFold");
   assert.equal(await folds.count(), 2);
