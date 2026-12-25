@@ -309,12 +309,20 @@ try {
       .includes("0x3a28dfbabe74ef73:0x9be8809b63c6f342"),
   );
   const footer = page.locator("main + footer");
+  const printed = (await footer.locator("address").innerText()).replace(
+    /\s+/g,
+    " ",
+  );
   assert(
-    (await footer.locator("address").innerText())
-      .replace(/\s+/g, " ")
-      .includes(
-        "4th Floor, Shriram Tower, Opposite Urban Biryani, Kabir Nagar Road, Mohba Bazar, Raipur, Chhattisgarh",
-      ),
+    printed.includes(
+      "4th Floor, Shriram Tower, Opposite Urban Biryani, Kabir Nagar Road",
+    ),
+    printed,
+  );
+  // The street comes from Website Management and overrides the environment.
+  assert(
+    printed.includes("Mahoba Bazar, Raipur, Chhattisgarh"),
+    'Website Management still spells the area "Mohba Bazar". The Google listing uses "Mahoba Bazar", and local search matches the address across both. Correct it under Website Management → contact details.',
   );
   for (const email of ["blisssparaipur@gmail.com"])
     assert.equal(

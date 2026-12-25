@@ -45,7 +45,7 @@ Use the server Supabase settings for the launch menu. For optional Google integr
 
 Every entry carries the date of the running build and a crawl hint. The date comes from the build, not the request, because search engines ignore a `lastmod` that moves every time they look.
 
-The home page targets body massage and spa packages in Raipur. The services page covers pricing, and individual pages cover the selected treatment and duration. Contact and gallery pages identify Mohba Bazar. Keep the phone, street and opening hours consistent with the Google Business Profile. Check the live domain in Search Console and submit `/sitemap.xml` after deployment. [Google local search guidance](https://support.google.com/business/answer/7091?hl=en) and [sitemap guidance](https://developers.google.com/search/docs/crawling-indexing/sitemaps/build-sitemap) cover these checks.
+The home page targets body massage and spa packages in Raipur. The services page covers pricing, and individual pages cover the selected treatment and duration. Contact and gallery pages identify Mahoba Bazar, spelled as the Google Business Profile spells it. The street saved in **Website Management** overrides `STREET_ADDRESS` and is what visitors and search engines read, so spell the area the same way there; `tests/sections.mjs` says so when it does not. Keep the phone, street and opening hours consistent with the Google Business Profile. Check the live domain in Search Console and submit `/sitemap.xml` after deployment. [Google local search guidance](https://support.google.com/business/answer/7091?hl=en) and [sitemap guidance](https://developers.google.com/search/docs/crawling-indexing/sitemaps/build-sitemap) cover these checks.
 
 ### Structured data and local search
 

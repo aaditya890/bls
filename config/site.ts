@@ -28,7 +28,9 @@ const city = env.CITY?.trim() || "Raipur";
 const region = env.REGION?.trim() || "Chhattisgarh";
 // Keep publishing gated on an explicitly configured address.
 const configuredStreet = env.STREET_ADDRESS?.trim();
-const neighbourhood = "Mohba Bazar";
+// Spelled as the Google Business Profile spells it. Local search matches
+// the name, street and phone across the site, the listing and directories.
+const neighbourhood = "Mahoba Bazar";
 const street =
   configuredStreet ||
   `4th Floor, Shriram Tower, Opposite Urban Biryani, Kabir Nagar Road, ${neighbourhood}`;

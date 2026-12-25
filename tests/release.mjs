@@ -17,7 +17,7 @@ const env = {
   SUPABASE_URL: "",
   SUPABASE_PUBLISHABLE_KEY: "",
   STREET_ADDRESS:
-    "4th Floor, Shriram Tower, Opposite Urban Biryani, Kabir Nagar Road, Mohba Bazar",
+    "4th Floor, Shriram Tower, Opposite Urban Biryani, Kabir Nagar Road, Mahoba Bazar",
   PHONE_E164: "+919893280077",
   CONTACT_EMAIL: "blisssparaipur@gmail.com",
   GOOGLE_SITE_VERIFICATION: "test-verification",
