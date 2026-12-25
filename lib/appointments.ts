@@ -13,9 +13,14 @@ export function visitTime(
   if (
     !/^\d{4}-\d\d-\d\d$/.test(date) ||
     !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(time) ||
+    // Opening hours and the future are the website's rules. At the counter
+    // the time records when the guest was seen, and filling a form takes a
+    // minute or two, so neither applies there.
     (source === "website" &&
-      (time < googleProfile.opens || time >= googleProfile.closes)) ||
-    !(Date.parse(slot) > Date.now()) ||
+      (time < googleProfile.opens ||
+        time >= googleProfile.closes ||
+        !(Date.parse(slot) > Date.now()))) ||
+    !Number.isFinite(Date.parse(slot)) ||
     !Number.isFinite(Date.parse(date)) ||
     new Date(date).toISOString().slice(0, 10) !== date
   )

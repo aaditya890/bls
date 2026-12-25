@@ -239,11 +239,10 @@ export async function bookAppointment(form: FormData) {
       : visitTime(form, "panel");
   if (completed && !slot)
     return {
-      error:
-        "Choose a past or current start time. For future bookings, use Appointments.",
+      error: "Check the visit date and start time in IST.",
     };
   if (!walkIn && !slot)
-    return { error: "Choose a future date and time in IST." };
+    return { error: "Check the date and start time in IST." };
   // The database checks the selected duration and price under the service
   // row lock. Avoid fetching the whole catalogue again during a save.
   const requestId = id("requestId");

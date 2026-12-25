@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState, type ComponentProps } from "react";
 import { useRouter } from "next/navigation";
 import { bookAppointment, lookupGuests, loadTherapists } from "./actions";
+import { ClockField } from "./ClockField";
 import { done, Edit, Modal, useSave } from "./Controls";
 import {
   href,
@@ -68,15 +69,14 @@ export function VisitFields({
         )}
         <label>
           {withExit ? "In time (IST)" : "Time (IST)"}
-          <input
+          <ClockField
             name="time"
-            type="time"
-            required
-            readOnly={walkIn}
+            label={withExit ? "In time" : "Time"}
+            locked={walkIn}
             value={start}
-            onChange={(e) => {
-              setStart(e.target.value);
-              setExit(defaultExit(e.target.value));
+            onChange={(clock) => {
+              setStart(clock);
+              setExit(defaultExit(clock));
               setCustom(false);
             }}
           />
@@ -84,13 +84,12 @@ export function VisitFields({
         {withExit && (
           <label>
             Out time{nextDay ? " (+1 day)" : ""}
-            <input
+            <ClockField
               name="out_time"
-              type="time"
-              required
+              label="Out time"
               value={exit}
-              onChange={(e) => {
-                setExit(e.target.value);
+              onChange={(clock) => {
+                setExit(clock);
                 setCustom(true);
               }}
             />

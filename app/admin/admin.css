@@ -1003,9 +1003,26 @@
     width: 44px;
     height: 44px;
   }
-  & label > :is(input, select, textarea, .phoneField) {
+  & label > :is(input, select, textarea, .phoneField, .clock) {
     color: var(--ink);
     font-weight: 500;
+  }
+  /* A time the counter reads the same on every machine: hour, minute, AM or
+     PM, in place of the field the computer draws however it likes. */
+  & .clock {
+    display: flex;
+    gap: 6px;
+    min-inline-size: 0;
+  }
+  & .clock select {
+    /* Sized by their own contents, so AM/PM is never clipped on a phone. */
+    flex: 1 1 auto;
+    min-inline-size: 0;
+    padding-inline: 8px 16px;
+    /* The chevron is two triangles; keep both, nearer the tighter edge. */
+    background-position:
+      right 9px center,
+      right 4px center;
   }
   & .check {
     display: flex;

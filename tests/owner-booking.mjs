@@ -6,6 +6,17 @@ import { setTimeout as wait } from "node:timers/promises";
 import { chromium } from "playwright-core";
 import { startFixture } from "./fixture.mjs";
 
+// A time is three lists now, not the field the computer draws, so set it the
+// way a person does. The hidden input under them keeps the 24 hour value.
+const setClock = async (scope, name, clock) => {
+  const [, hh, mm] = /^(\d\d):(\d\d)$/.exec(clock);
+  const hour = Number(hh);
+  const lists = scope.locator(".clock:has([name=" + name + "]) select");
+  await lists.nth(0).selectOption(String(hour % 12 || 12));
+  await lists.nth(1).selectOption(mm);
+  await lists.nth(2).selectOption(hour < 12 ? "AM" : "PM");
+};
+
 const customer = {
   id: "a1012e13-6444-4e01-8849-48b39eca1ac4",
   name: "Fixture Guest",
@@ -939,7 +950,7 @@ try {
   const choice = review.locator("[name=session]");
   assert.equal(await choice.inputValue(), "potli-massage/60");
   await choice.selectOption("potli-massage/90");
-  await review.locator("[name=time]").fill("22:00");
+  await setClock(review, "time", "22:00");
   if (process.env.ADMIN_QA)
     await page.screenshot({ path: ".next/qa-modal.png" });
   await burst("save_panel_visit");
@@ -961,21 +972,22 @@ try {
   await form.locator("[name=name]").fill("Walk In");
   await form.getByLabel("Phone").fill("9000000001");
   await form.getByLabel("Date").fill("2099-03-22");
-  const timeField = form.getByLabel("Time (IST)");
   // Opening hours are the website's business. The counter writes a guest in
-  // whenever they came, so no hour is refused here.
+  // whenever they came, so no hour is refused here, morning included.
   for (const time of ["00:00", "00:01", "08:30", "10:59", "11:00", "23:59"]) {
-    await timeField.fill(time);
-    assert.equal(
-      await timeField.evaluate((el) => el.checkValidity()),
-      true,
-      time,
-    );
+    await setClock(form, "time", time);
+    assert.equal(await form.locator("[name=time]").inputValue(), time);
   }
+  // Noon and midnight are the two the twelve hour clock gets wrong.
+  await setClock(form, "time", "12:00");
+  assert.equal(await form.locator("[name=time]").inputValue(), "12:00");
+  await setClock(form, "time", "00:30");
+  assert.equal(await form.locator("[name=time]").inputValue(), "00:30");
+  await setClock(form, "time", "23:59");
   await form.locator("[name=session]").selectOption("potli-massage/60");
   // Forty-five minutes after the In time, whatever the treatment runs to.
   assert.equal(await form.locator("[name=out_time]").inputValue(), "00:44");
-  await form.locator("[name=out_time]").fill("01:05");
+  await setClock(form, "out_time", "01:05");
   await form.locator("[name=amount]").fill("1400.50");
   assert.deepEqual(await form.locator("[name=room] option").allTextContents(), [
     "Unassigned",
@@ -1053,7 +1065,7 @@ try {
   await view(manual);
   await manual.getByRole("button", { name: "Reschedule" }).click();
   await form.locator("[name=date]").fill("2099-03-23");
-  await form.locator("[name=time]").fill("00:00");
+  await setClock(form, "time", "00:00");
   await button("Save changes").click();
   await form.waitFor({ state: "hidden" });
   assert.equal(appointments[0].starts_at, "2099-03-23T00:00:00+05:30");
@@ -1112,7 +1124,7 @@ try {
   if (process.env.ADMIN_QA)
     await page.screenshot({ path: ".next/qa-revisit.png" });
   await form.locator("[name=date]").fill("2025-03-25");
-  await form.locator("[name=time]").fill("23:30");
+  await setClock(form, "time", "23:30");
   await form.locator("[name=session]").selectOption("potli-massage/60");
   assert.equal(await form.locator("[name=walk_in]").count(), 0);
   await burst("save_customer_visit");
@@ -1133,7 +1145,7 @@ try {
   await form
     .locator("[name=session]")
     .selectOption("potli-massage/90/" + service.extended_price);
-  await form.locator("[name=time]").fill("23:45");
+  await setClock(form, "time", "23:45");
   assert.equal(await form.locator("[name=out_time]").inputValue(), "00:30");
   assert.equal(
     await form.locator("[name=amount]").inputValue(),
@@ -1180,7 +1192,16 @@ try {
   await form.getByLabel("Returning guest").fill("9000000");
   await form.getByRole("button", { name: /Fixture Guest/ }).click();
   await form.getByLabel("Walk-in now").check();
-  assert(await form.locator("[name=out_time]").isEditable());
+  assert(
+    await form
+      .locator(".clock:has([name=out_time]) select")
+      .first()
+      .isEnabled(),
+  );
+  // A walk-in's own In time is fixed at now, so its lists are closed.
+  assert(
+    await form.locator(".clock:has([name=time]) select").first().isDisabled(),
+  );
   await form.locator("[name=session]").selectOption("potli-massage/60");
   await form.locator("[name=paid_by]").selectOption("card");
   await burst("save_panel_visit");
@@ -1247,7 +1268,7 @@ try {
   await form.locator("[name=amount]").fill("970.50");
   await form.locator("[name=remark]").fill("Two bottles");
   await form.locator("[name=date]").fill("2026-11-14");
-  await form.locator("[name=time]").fill("13:45");
+  await setClock(form, "time", "13:45");
   await burst("expenses");
   await page.getByText("EXP-001").waitFor();
   await page.getByText("Two bottles").waitFor();
@@ -1393,7 +1414,7 @@ try {
   await form.locator("[name=name]").fill("New Fixture");
   await form.locator("[name=phone]").fill("9000000030");
   await form.locator("[name=date]").fill("2025-05-01");
-  await form.locator("[name=time]").fill("12:20");
+  await setClock(form, "time", "12:20");
   assert.equal(await form.locator("[name=out_time]").inputValue(), "13:05");
   await form.locator("[name=session]").selectOption("potli-massage/60");
   await form.locator("[name=therapist]").selectOption({ label: "Test Staff" });
@@ -1484,7 +1505,7 @@ try {
   await form.locator("[name=name]").fill("Split Booking");
   await form.getByLabel("Phone").fill("9000000040");
   await form.getByLabel("Date").fill("2099-03-22");
-  await form.locator("[name=time]").fill("15:30");
+  await setClock(form, "time", "15:30");
   await form.locator("[name=session]").selectOption("potli-massage/60");
   await form.locator("[name=amount]").fill("1000");
   await form.locator("[name=paid_by]").selectOption("split");

@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { ClockField } from "./ClockField";
 import { costOptions, type CostOption, type CostPage } from "./costOptions";
 import { localDay, localTime, recordCode } from "./model";
 
@@ -98,12 +99,7 @@ export function ExpenseDate({ spent }: { spent?: string }) {
       </label>
       <label>
         Time (IST)
-        <input
-          type="time"
-          name="time"
-          required
-          defaultValue={localTime(when)}
-        />
+        <ClockField name="time" label="Time" defaultValue={localTime(when)} />
       </label>
     </div>
   );

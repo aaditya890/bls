@@ -19,7 +19,9 @@ export function completedStart(form: FormData) {
     !clockPattern.test(time) ||
     !Number.isFinite(Date.parse(date)) ||
     new Date(date).toISOString().slice(0, 10) !== date ||
-    !(Date.parse(slot) <= Date.now())
+    // No longer "past or current": the minute spent filling the form used to
+    // be enough to push the start time out of reach.
+    !Number.isFinite(Date.parse(slot))
   )
     return null;
   return slot;
