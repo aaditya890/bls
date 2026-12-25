@@ -935,12 +935,8 @@ try {
     );
   }
   await form.locator("[name=session]").selectOption("potli-massage/60");
-  // The out time follows the treatment's own length, not a flat 45 minutes,
-  // so an hour-long session booked at 23:59 ends at 00:59.
-  await page.waitForFunction(
-    () =>
-      document.querySelector("dialog[open] [name=out_time]")?.value === "00:59",
-  );
+  // Forty-five minutes after the In time, whatever the treatment runs to.
+  assert.equal(await form.locator("[name=out_time]").inputValue(), "00:44");
   await form.locator("[name=out_time]").fill("01:05");
   await form.locator("[name=amount]").fill("1400.50");
   assert.deepEqual(await form.locator("[name=room] option").allTextContents(), [
@@ -1100,8 +1096,7 @@ try {
     .locator("[name=session]")
     .selectOption("potli-massage/90/" + service.extended_price);
   await form.locator("[name=time]").fill("23:45");
-  // Ninety minutes from 23:45, following the treatment that was just picked.
-  assert.equal(await form.locator("[name=out_time]").inputValue(), "01:15");
+  assert.equal(await form.locator("[name=out_time]").inputValue(), "00:30");
   assert.equal(
     await form.locator("[name=amount]").inputValue(),
     String(service.extended_price),
@@ -1361,13 +1356,8 @@ try {
   await form.locator("[name=phone]").fill("9000000030");
   await form.locator("[name=date]").fill("2025-05-01");
   await form.locator("[name=time]").fill("12:20");
-  // Forty-five minutes while no treatment is picked, then the treatment's own.
   assert.equal(await form.locator("[name=out_time]").inputValue(), "13:05");
   await form.locator("[name=session]").selectOption("potli-massage/60");
-  await page.waitForFunction(
-    () =>
-      document.querySelector("dialog[open] [name=out_time]")?.value === "13:20",
-  );
   await form.locator("[name=therapist]").selectOption({ label: "Test Staff" });
   await form.locator("[name=room]").selectOption("10");
   await form.locator("[name=amount]").fill("1000");
@@ -1417,7 +1407,7 @@ try {
   for (const [cls, value] of Object.entries({
     visitPhone: "9000000030",
     visitIn: "12:20 PM",
-    visitOut: "1:20 PM",
+    visitOut: "1:05 PM",
     visitRoom: "10",
     payType: "Cash + UPI",
     cash: "₹200",
