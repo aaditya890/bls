@@ -1,32 +1,27 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 // The browser's own time field is drawn by the computer, not by us: the same
-// form reads 14:45 on a Windows PC and 2:45 PM on a Mac. These three lists say
-// AM or PM on every machine. The hidden input carries the 24 hour value the
-// server and the database already expect, so nothing behind the form changes.
+// form reads 14:45 on a Windows PC and 2:45 PM on a Mac. One list, with every
+// time written out in full, says AM or PM on every machine. The hidden input
+// carries the 24 hour value the server and the database already expect, and it
+// carries it even when the list is closed, which a disabled list would not.
 
 const pad = (n: number) => String(n).padStart(2, "0");
-const hours = Array.from({ length: 12 }, (_, i) => String(i + 1));
-const minutes = Array.from({ length: 60 }, (_, i) => pad(i));
 
-type Parts = { hour: string; minute: string; half: string };
-
-function split(clock: string): Parts {
-  const found = /^(\d\d):(\d\d)$/.exec(clock);
-  if (!found) return { hour: "", minute: "", half: "" };
-  const hour = Number(found[1]);
-  return {
-    hour: String(hour % 12 || 12),
-    minute: found[2],
-    half: hour < 12 ? "AM" : "PM",
-  };
+function spoken(clock: string) {
+  const [hour, minute] = clock.split(":").map(Number);
+  return (hour % 12 || 12) + ":" + pad(minute) + (hour < 12 ? " AM" : " PM");
 }
 
-function join({ hour, minute, half }: Parts) {
-  if (!hour || !minute || !half) return "";
-  return pad((Number(hour) % 12) + (half === "PM" ? 12 : 0)) + ":" + minute;
-}
+// Five minute steps, right round the clock: finer than anyone books to, and
+// short enough a list to scroll. A time off that grid — the minute a walk-in
+// came through the door, or a booking taken before this list existed — is
+// added back on its own, so no saved time is ever lost or quietly moved.
+const grid = Array.from(
+  { length: 288 },
+  (_, i) => pad(Math.floor(i / 12)) + ":" + pad((i % 12) * 5),
+);
 
 export function ClockField({
   name,
@@ -45,63 +40,32 @@ export function ClockField({
 }) {
   const [held, setHeld] = useState(value ?? defaultValue);
   const shown = value ?? held;
-  const [parts, setParts] = useState(() => split(shown));
-  // Follow a time set from elsewhere, such as the out time that moves with the
-  // in time, without discarding a half-finished pick of our own.
-  useEffect(() => {
-    setParts((old) => (join(old) === shown ? old : split(shown)));
-  }, [shown]);
-
-  const change = (patch: Partial<Parts>) => {
-    const next = { ...parts, ...patch };
-    setParts(next);
-    const clock = join(next);
-    if (value === undefined) setHeld(clock);
-    onChange?.(clock);
-  };
+  const times = !shown || grid.includes(shown) ? grid : [...grid, shown].sort();
 
   return (
-    <span className="clock">
+    <>
       <select
-        aria-label={label + " hour"}
+        className="clock"
+        data-clock={name}
+        aria-label={label}
         required
         disabled={locked}
-        value={parts.hour}
-        onChange={(e) => change({ hour: e.target.value })}
+        value={shown}
+        onChange={(event) => {
+          if (value === undefined) setHeld(event.target.value);
+          onChange?.(event.target.value);
+        }}
       >
-        <option value="" disabled />
-        {hours.map((h) => (
-          <option key={h} value={h}>
-            {h}
+        <option value="" disabled>
+          Choose a time
+        </option>
+        {times.map((clock) => (
+          <option key={clock} value={clock}>
+            {spoken(clock)}
           </option>
         ))}
-      </select>
-      <select
-        aria-label={label + " minute"}
-        required
-        disabled={locked}
-        value={parts.minute}
-        onChange={(e) => change({ minute: e.target.value })}
-      >
-        <option value="" disabled />
-        {minutes.map((m) => (
-          <option key={m} value={m}>
-            {m}
-          </option>
-        ))}
-      </select>
-      <select
-        aria-label={label + " AM or PM"}
-        required
-        disabled={locked}
-        value={parts.half}
-        onChange={(e) => change({ half: e.target.value })}
-      >
-        <option value="" disabled />
-        <option value="AM">AM</option>
-        <option value="PM">PM</option>
       </select>
       <input type="hidden" name={name} value={shown} />
-    </span>
+    </>
   );
 }

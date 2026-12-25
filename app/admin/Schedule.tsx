@@ -34,7 +34,6 @@ import { CalendarBlankIcon } from "@phosphor-icons/react/dist/ssr/CalendarBlank"
 import { HourglassMediumIcon } from "@phosphor-icons/react/dist/ssr/HourglassMedium";
 import { PhoneIcon } from "@phosphor-icons/react/dist/ssr/Phone";
 import { ClockCounterClockwiseIcon } from "@phosphor-icons/react/dist/ssr/ClockCounterClockwise";
-import { UsersIcon } from "@phosphor-icons/react/dist/ssr/Users";
 import { CalendarCheckIcon } from "@phosphor-icons/react/dist/ssr/CalendarCheck";
 import { CalendarDotsIcon } from "@phosphor-icons/react/dist/ssr/CalendarDots";
 import { WalletIcon } from "@phosphor-icons/react/dist/ssr/Wallet";
@@ -343,11 +342,6 @@ function Visit({
       </td>
       <td className="payType" data-label="Pay type">
         <span className={"payTag" + (paid > 0 ? "" : " idle")}>{payType}</span>
-        {paid > 0 && r.amount_paise != null && paid < r.amount_paise && (
-          <small className="balanceDue">
-            {rupees(r.amount_paise - paid)} due
-          </small>
-        )}
       </td>
       {["cash", "upi"].map((m) => (
         <td
@@ -961,13 +955,6 @@ export async function Dashboard({
       <div className="metrics overview">
         {visits && (
           <>
-            {stats.data.customers != null && (
-              <PanelLink href={href("customers")}>
-                <UsersIcon />
-                <span>Total customers</span>
-                <strong>{stats.data.customers.toLocaleString("en-IN")}</strong>
-              </PanelLink>
-            )}
             {stats.data.appointments != null && (
               <PanelLink href={href("appointments")}>
                 <CalendarDotsIcon />

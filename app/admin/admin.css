@@ -1053,22 +1053,10 @@
     color: var(--ink);
     font-weight: 500;
   }
-  /* A time the counter reads the same on every machine: hour, minute, AM or
-     PM, in place of the field the computer draws however it likes. */
+  /* One list of times, written out in full, so the counter reads the same
+     hour on every machine instead of whatever the computer decides to draw. */
   & .clock {
-    display: flex;
-    gap: 6px;
     min-inline-size: 0;
-  }
-  & .clock select {
-    /* Sized by their own contents, so AM/PM is never clipped on a phone. */
-    flex: 1 1 auto;
-    min-inline-size: 0;
-    padding-inline: 8px 16px;
-    /* The chevron is two triangles; keep both, nearer the tighter edge. */
-    background-position:
-      right 9px center,
-      right 4px center;
   }
   & .check {
     display: flex;
@@ -1762,12 +1750,6 @@ body:has(.spaAdmin dialog[open]) {
   }
   & .visit:is(:hover, :focus-within) > .rowPrice {
     background: color-mix(in srgb, var(--fill) 100%, transparent);
-  }
-  & .payType .balanceDue {
-    display: block;
-    font-size: 11px;
-    margin-top: 1px;
-    color: var(--gold);
   }
   & .visit :is(.visitStatus, .visitView) {
     padding-inline: 4px;
