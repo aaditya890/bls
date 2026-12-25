@@ -10,6 +10,7 @@ import {
 import { workspace, access } from "./owner";
 import { guestContact, visitTime } from "../../lib/appointments";
 import { categories, grants, methods, toPaise, uuid, jobTitles } from "./model";
+import { avatarKey } from "./avatars";
 
 class InputError extends Error {}
 function check(
@@ -414,6 +415,11 @@ export async function manage(form: FormData) {
           );
           const jobTitle = str("job_title");
           check(jobTitles.includes(jobTitle), "Choose a job title.");
+          const avatar = avatarKey(str("avatar")) ?? null;
+          check(
+            !str("avatar") || avatar,
+            "Choose a profile picture from the set.",
+          );
           const values = {
             name: field("name", 80, 2),
             phone,
@@ -422,6 +428,7 @@ export async function manage(form: FormData) {
             joined_on: str("joined_on") ? date("joined_on") : null,
             salary_paise: str("salary") ? money("salary") : null,
             salary_date: str("salary_date") ? date("salary_date") : null,
+            avatar,
             active: toggle("active"),
           };
           const table = db.from("staff");

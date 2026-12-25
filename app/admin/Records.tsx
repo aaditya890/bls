@@ -1,4 +1,5 @@
 import { DeleteRecord, Toggle, Empty, Failed, Money, Pager } from "./Shared";
+import { Avatar, AvatarField } from "./avatars";
 import { Modal, Edit } from "./Controls";
 import {
   categories,
@@ -187,6 +188,7 @@ type Staff = {
   joined_on?: string;
   salary_paise: number | null;
   salary_date?: string;
+  avatar?: string | null;
 };
 function StaffForm({ person: s }: { person?: Staff }) {
   return (
@@ -223,6 +225,7 @@ function StaffForm({ person: s }: { person?: Staff }) {
           Email (optional)
           <input type="email" name="email" defaultValue={s?.email ?? ""} />
         </label>
+        <AvatarField value={s?.avatar} />
         <div className="pair">
           <label>
             Job title
@@ -279,7 +282,7 @@ export async function StaffList({ query }: { query: Query }) {
   const { data, error } = await db
     .from("staff")
     .select(
-      "id,name,phone,email,job_title,active,joined_on,salary_paise,salary_date",
+      "id,name,phone,email,job_title,active,joined_on,salary_paise,salary_date,avatar",
     )
     .order("name")
     .order("id")
@@ -297,6 +300,7 @@ export async function StaffList({ query }: { query: Query }) {
         <h2 className="panelTitle">Staff directory</h2>
         {(data as Staff[]).slice(0, listSize).map((s) => (
           <div className="entry" key={s.id}>
+            <Avatar name={s.avatar} person={s.name} />
             <div className="guest">
               <strong>{s.name}</strong>
               <small>

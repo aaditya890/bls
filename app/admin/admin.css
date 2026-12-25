@@ -940,6 +940,69 @@
     font-weight: 600;
     color: var(--sub);
   }
+  /* Staff portraits. A drawn head, picked from a set, in place of a photo
+     nobody gets round to uploading. */
+  & .avatar {
+    flex: none;
+    border-radius: 50%;
+  }
+  & .avatar.initials {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    background: var(--fill);
+    color: var(--sub);
+    font:
+      700 13px Arial,
+      sans-serif;
+  }
+  & .avatarPick {
+    display: grid;
+    gap: 6px;
+    border: 0;
+    padding: 0;
+    min-inline-size: 0;
+  }
+  & .avatarPick legend {
+    padding: 0;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--sub);
+  }
+  & .avatarPick > div {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+  }
+  & .avatarPick label {
+    display: inline-flex;
+    padding: 3px;
+    border: 2px solid transparent;
+    border-radius: 50%;
+    cursor: pointer;
+  }
+  & .avatarPick label:hover {
+    border-color: var(--line);
+  }
+  & .avatarPick input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    pointer-events: none;
+  }
+  & .avatarPick label:has(:checked) {
+    border-color: var(--accent);
+  }
+  & .avatarPick label:has(:focus-visible) {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  & .avatarPick .initials {
+    width: 44px;
+    height: 44px;
+  }
   & label > :is(input, select, textarea, .phoneField) {
     color: var(--ink);
     font-weight: 500;

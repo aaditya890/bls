@@ -1333,13 +1333,28 @@ try {
     ["Select role", "Therapist", "Receptionist", "Manager"],
   );
   await form.locator("[name=job_title]").selectOption("Therapist");
+  // A profile starts on its initials and takes a drawn portrait instead of
+  // a photo; the set is fixed, so the value is a key, not an upload.
+  assert.equal(await form.locator("[name=avatar]").count(), 9);
+  assert.equal(await form.locator("[name=avatar]:checked").inputValue(), "");
+  // The radio itself is visually hidden, so pick it the way a person does.
+  await form.locator('label:has([name=avatar][value="willow"])').click();
+  assert.equal(
+    await form.locator("[name=avatar]:checked").inputValue(),
+    "willow",
+  );
+  if (process.env.ADMIN_QA) {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.screenshot({ path: ".next/qa-staff-portraits.png" });
+    await page.setViewportSize({ width: 390, height: 844 });
+  }
   await burst("staff");
-  await page
-    .locator(".entry strong")
-    .filter({ hasText: "Test Staff" })
-    .waitFor();
+  const added = page.locator(".entry").filter({ hasText: "Test Staff" });
+  await added.locator("strong").first().waitFor();
+  await added.locator("svg.avatar").waitFor();
   assert.equal(records.staff[0].salary_paise, null);
   assert.equal(records.staff[0].job_title, "Therapist");
+  assert.equal(records.staff[0].avatar, "willow");
   await open("customers");
   await button("Add customer & visit").click();
   await form.locator("[name=name]").fill("New Fixture");
