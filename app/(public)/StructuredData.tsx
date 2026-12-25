@@ -1,19 +1,49 @@
-import { website } from "../../lib/site";
+import { catalogue, website } from "../../lib/site";
 import { base, googleProfile, site, type Business } from "../../config/site";
-import { pages, type Treatment } from "../../config/content";
+import {
+  pages,
+  policies,
+  spaces,
+  visitQuestions,
+  treatmentImage,
+  type Treatment,
+} from "../../config/content";
 
 const home = base + "/";
 const spaId = home + "#spa";
+const sections = { ...pages, ...policies };
 
-function spaDetails(site: Business) {
+function rupees(amount: number) {
+  return "₹" + amount.toLocaleString("en-IN");
+}
+
+// Google asks local listings for a price range. Take it from the published
+// menu so it follows the real prices instead of a guess.
+function priceRange(menu: Treatment[]) {
+  const rates = menu
+    .flatMap(({ price, extended }) => [price, extended?.price])
+    .filter((price): price is number => typeof price === "number");
+  if (!rates.length) return undefined;
+  const low = Math.min(...rates);
+  const high = Math.max(...rates);
+  return low === high ? rupees(low) : rupees(low) + "–" + rupees(high);
+}
+
+function spaDetails(site: Business, range?: string) {
   return {
     "@type": "DaySpa",
     "@id": spaId,
     name: site.name,
     url: home,
+    slogan: site.tagline,
+    description: pages[""].description,
     image: [base + "/bliss/reception.jpg", base + "/bliss/suite.webp"],
+    logo: base + "/bliss/icon-512.png",
     telephone: site.phone,
     email: site.email || undefined,
+    priceRange: range,
+    currenciesAccepted: "INR",
+    paymentAccepted: "Cash, UPI, Credit Card, Debit Card",
     address: {
       "@type": "PostalAddress",
       streetAddress: site.street,
@@ -26,6 +56,11 @@ function spaDetails(site: Business) {
       "@type": "GeoCoordinates",
       latitude: googleProfile.latitude,
       longitude: googleProfile.longitude,
+    },
+    areaServed: {
+      "@type": "City",
+      name: site.city,
+      containedInPlace: { "@type": "AdministrativeArea", name: site.region },
     },
     potentialAction: {
       "@type": "ReserveAction",
@@ -50,6 +85,11 @@ function spaDetails(site: Business) {
   };
 }
 
+async function spaNode() {
+  const [{ site }, menu] = await Promise.all([website(), catalogue()]);
+  return spaDetails(site, priceRange(menu));
+}
+
 function JsonLd({ items }: { items: object[] }) {
   const graph = { "@context": "https://schema.org", "@graph": items };
   return (
@@ -62,8 +102,36 @@ function JsonLd({ items }: { items: object[] }) {
   );
 }
 
+// The same questions and answers a visitor reads on the page.
+function faq(url: string) {
+  return {
+    "@type": "FAQPage",
+    "@id": url + "#faq",
+    mainEntity: visitQuestions.map(([question, answer]) => ({
+      "@type": "Question",
+      name: question,
+      acceptedAnswer: { "@type": "Answer", text: answer },
+    })),
+  };
+}
+
+function trail(url: string, steps: { name: string; item: string }[]) {
+  return {
+    "@type": "BreadcrumbList",
+    "@id": url + "#trail",
+    itemListElement: [
+      { "@type": "ListItem", position: 1, name: site.name, item: home },
+      ...steps.map((step, index) => ({
+        "@type": "ListItem",
+        position: index + 2,
+        ...step,
+      })),
+    ],
+  };
+}
+
 export async function SpaSchema() {
-  const spa = spaDetails((await website()).site);
+  const spa = await spaNode();
   return (
     <JsonLd
       items={[
@@ -76,13 +144,75 @@ export async function SpaSchema() {
           publisher: { "@id": spaId },
         },
         spa,
+        faq(home),
+      ]}
+    />
+  );
+}
+
+const pageTypes: Record<string, string> = {
+  about: "AboutPage",
+  contact: "ContactPage",
+  gallery: "ImageGallery",
+  services: "CollectionPage",
+};
+
+// Every inner page names the spa it belongs to and the trail back to the home
+// page, so each one can rank on its own for a Raipur search.
+export async function SectionSchema({ section }: { section: string }) {
+  const [{ site: business }, menu] = await Promise.all([website(), catalogue()]);
+  const url = home + section;
+  const info = sections[section];
+  const page: Record<string, unknown> = {
+    "@type": pageTypes[section] ?? "WebPage",
+    "@id": url + "#page",
+    url,
+    name: info.title,
+    description: info.description,
+    inLanguage: "en-IN",
+    isPartOf: { "@id": home + "#website" },
+    about: { "@id": spaId },
+  };
+  if (section === "gallery")
+    page.image = spaces.map(({ image, alt }) => ({
+      "@type": "ImageObject",
+      contentUrl: base + "/bliss/" + image,
+      caption: alt,
+    }));
+  if (section === "services")
+    page.mainEntity = {
+      "@type": "OfferCatalog",
+      name: `Massage prices & spa packages in ${business.city}`,
+      itemListElement: menu.map((item, index) => ({
+        "@type": "Offer",
+        position: index + 1,
+        url: home + "services/" + item.slug,
+        priceCurrency: "INR",
+        price: item.price ?? undefined,
+        itemOffered: {
+          "@type": "Service",
+          name: item.title,
+          description: item.description,
+          serviceType: item.category ?? "Spa treatment",
+          provider: { "@id": spaId },
+        },
+      })),
+    };
+  const faqOnPage = section === "contact" ? [faq(url)] : [];
+  return (
+    <JsonLd
+      items={[
+        page,
+        trail(url, [{ name: info.label, item: url }]),
+        ...faqOnPage,
+        spaDetails(business, priceRange(menu)),
       ]}
     />
   );
 }
 
 export async function ServiceSchema({ service }: { service: Treatment }) {
-  const spa = spaDetails((await website()).site);
+  const spa = await spaNode();
   const url = home + "services/" + service.slug;
   const sessions = service.extended ? [service, service.extended] : [service];
   return (
@@ -94,6 +224,8 @@ export async function ServiceSchema({ service }: { service: Treatment }) {
           url,
           name: service.title,
           description: service.description,
+          serviceType: service.category ?? "Spa treatment",
+          image: base + treatmentImage(service.slug).src,
           areaServed: site.city,
           provider: spa,
           offers: sessions.flatMap(({ minutes, price }) =>
@@ -106,28 +238,15 @@ export async function ServiceSchema({ service }: { service: Treatment }) {
                     url,
                     price,
                     priceCurrency: "INR",
+                    availability: "https://schema.org/InStock",
                   },
                 ],
           ),
         },
-        {
-          "@type": "BreadcrumbList",
-          itemListElement: [
-            { "@type": "ListItem", position: 1, name: site.name, item: home },
-            {
-              "@type": "ListItem",
-              position: 2,
-              name: pages.services.label,
-              item: home + "services",
-            },
-            {
-              "@type": "ListItem",
-              position: 3,
-              name: service.title,
-              item: url,
-            },
-          ],
-        },
+        trail(url, [
+          { name: pages.services.label, item: home + "services" },
+          { name: service.title, item: url },
+        ]),
       ]}
     />
   );

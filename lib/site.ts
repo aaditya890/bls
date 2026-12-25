@@ -2,7 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { unstable_cache } from "next/cache";
 import type { Metadata } from "next";
-import { base, live, site, businessDetails } from "../config/site";
+import { base, live, site, googleProfile, businessDetails } from "../config/site";
 import {
   printedMenu,
   type Treatment,
@@ -116,6 +116,15 @@ export function meta(
         ? { google: process.env.GOOGLE_SITE_VERIFICATION.trim() }
         : undefined,
     alternates: url ? { canonical: url } : undefined,
+    // Read by local directories and map crawlers that do not parse JSON-LD.
+    other: live
+      ? {
+          "geo.region": "IN-CT",
+          "geo.placename": `${site.neighbourhood}, ${site.city}`,
+          "geo.position": `${googleProfile.latitude};${googleProfile.longitude}`,
+          ICBM: `${googleProfile.latitude}, ${googleProfile.longitude}`,
+        }
+      : undefined,
     openGraph: {
       title,
       description,
