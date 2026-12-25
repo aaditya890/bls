@@ -1564,11 +1564,13 @@ body:has(.spaAdmin dialog[open]) {
   & .visitHead .payType {
     width: 8.4%;
   }
+  /* Wide enough for a split amount carrying paise, so ₹1,999.75 never breaks
+     across two lines. The name column keeps whatever is left. */
   & .visitHead .moneyCell {
-    width: 6.8%;
+    width: 7.6%;
   }
   & .visitHead .rowPrice {
-    width: 7.8%;
+    width: 8.2%;
   }
   & .visitHead .visitStatus {
     width: 9.6%;
@@ -1669,6 +1671,7 @@ body:has(.spaAdmin dialog[open]) {
   }
   & .visitTable .moneyCell {
     text-align: right;
+    white-space: nowrap;
     background: color-mix(in srgb, var(--fill) 26%, transparent);
     padding-inline: 6px clamp(8px, 1cqi, 14px);
   }
