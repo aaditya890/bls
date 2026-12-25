@@ -51,14 +51,31 @@ const appointment = {
   guest_phone: "9000000000",
 };
 const appointments = [appointment];
-const authSession = (token) => ({
-  access_token: token,
+// Supabase hands out a JWT that names the session it was issued for, and the
+// panel reads that claim to retire the session a fresh sign-in replaces.
+const accessToken = (id) =>
+  "fixture." +
+  Buffer.from(JSON.stringify({ session_id: id })).toString("base64url") +
+  ".signature";
+const sessionOf = (token) => {
+  const body = token?.split(".")[1];
+  try {
+    return body
+      ? JSON.parse(Buffer.from(body, "base64url").toString()).session_id
+      : undefined;
+  } catch {
+    return undefined;
+  }
+};
+const authSession = (id) => ({
+  access_token: accessToken(id),
   refresh_token: "fixture-only",
   expires_in: 3600,
   user: { id: "fixture-user", email: "owner@example.test" },
 });
 const testKey = "test-session-registration-key-00001";
 const devices = new Map();
+const expired = new Set();
 let serial = 0;
 let ownerPassword = "fixture-only";
 let owner = false;
@@ -233,7 +250,7 @@ const api = createServer(async (req, res) => {
       : json({ message: "Incorrect credentials" }, 400);
   if (["/auth/v1/otp", "/auth/v1/recover", "/auth/v1/verify"].includes(path))
     unexpectedEmails++;
-  const sid = req.headers.authorization?.replace(/^Bearer /, "");
+  const sid = sessionOf(req.headers.authorization?.replace(/^Bearer /, ""));
   if (path === "/auth/v1/user" && req.method === "PUT") {
     if (
       data.current_password !== ownerPassword ||
@@ -258,6 +275,8 @@ const api = createServer(async (req, res) => {
   }
   if (path === "/rest/v1/rpc/active_owner")
     return json(owner && devices.has(sid));
+  // A token past its own lifetime is refused while its device row lives on.
+  if (expired.has(sid)) return json({ message: "JWT expired" }, 401);
   if (!owner || !devices.has(sid)) return json({ message: "Denied" }, 403);
   if (path === "/rest/v1/rpc/panel_access" && transientSession)
     return json({ message: "Retry later" }, 429);
@@ -735,12 +754,31 @@ try {
       document.body.innerHTML.includes("owner@example.test"),
     )),
   );
+  // Signing in again from this browser takes the session it replaces with it,
+  // even when that token had already run out, so Active sessions never lists
+  // a device nobody is on.
+  expired.add(Array.from(devices.keys())[0]);
+  const beforeAgain = serial;
+  await go(page, ownerPassword);
+  await page.getByText("Fixture Guest").waitFor();
+  assert.equal(serial, beforeAgain + 1);
+  assert.equal(devices.size, 1);
+  expired.clear();
   const other = await browser.newPage();
   await other.route("https://**/*", (r) => r.abort());
   await go(other, ownerPassword);
   await other.getByText("Fixture Guest").waitFor();
   for (let i = 100; i < 121; i++) devices.set(testId(i), "Mock device " + i);
   await other.goto(url + "?tab=settings");
+  // Each row says what its time means and when the window closes.
+  await other
+    .getByText(/^Signed in .+ IST · signs out /)
+    .first()
+    .waitFor();
+  if (process.env.ADMIN_QA)
+    await other
+      .locator("#devices")
+      .screenshot({ path: ".next/qa-sessions.png" });
   await other.getByRole("link", { name: "Older →" }).click();
   await other.getByText("Mock device 120").waitFor();
   for (let i = 100; i < 121; i++) devices.delete(testId(i));

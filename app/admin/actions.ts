@@ -49,6 +49,22 @@ function deviceName(ua: string) {
   return os ? browser + " on " + os : browser;
 }
 
+// An access token names the Supabase session it was issued for. Reading the
+// claim is not trusting it: end_session ends nothing the caller does not
+// already own, and a token whose own lifetime has run out still names it.
+function sessionOf(token: string) {
+  const body = token.split(".")[1];
+  if (!body) return null;
+  try {
+    const claim = JSON.parse(
+      Buffer.from(body, "base64url").toString(),
+    )?.session_id;
+    return typeof claim === "string" && uuid.test(claim) ? claim : null;
+  } catch {
+    return null;
+  }
+}
+
 export async function login(form: FormData) {
   if (!canSignIn()) redirect("/admin");
   const email = String(form.get("email") ?? "")
@@ -88,6 +104,12 @@ export async function login(form: FormData) {
     redirect("/admin?error=login");
   }
   const jar = await cookies();
+  // This sign-in replaces the browser's only copy of the old token, so the
+  // session behind it can never be used from here again. End it, or it sits
+  // in Active sessions as a device nobody is on until its window runs out.
+  const replaced = jar.get(key)?.value;
+  const stale = replaced && replaced !== token ? sessionOf(replaced) : null;
+  if (stale) await client(token)!.rpc("end_session", { target: stale });
   jar.set(key, token, {
     ...cookieOptions,
     maxAge: Math.min(sessionHours * 3600, data.session.expires_in),

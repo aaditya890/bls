@@ -53,9 +53,15 @@ const messages = new Map([
   ["change", "Password change failed. Try a different password."],
   ["changed", "Password changed. Sign in to check your other sessions."],
 ]);
-const date = new Intl.DateTimeFormat("en-IN", {
+const stamp = new Intl.DateTimeFormat("en-IN", {
   dateStyle: "medium",
-  timeStyle: "medium",
+  timeStyle: "short",
+  timeZone: "Asia/Kolkata",
+});
+// The end of the window falls inside the next twelve hours, so the clock
+// alone says it.
+const clock = new Intl.DateTimeFormat("en-IN", {
+  timeStyle: "short",
   timeZone: "Asia/Kolkata",
 });
 
@@ -96,7 +102,16 @@ async function DeviceList({
           <div className="guest">
             <strong>{s.device}</strong>
             <small>
-              {upperDayPeriod(date.formatToParts(new Date(s.started)))} IST
+              Signed in{" "}
+              {upperDayPeriod(stamp.formatToParts(new Date(s.started)))} IST ·
+              signs out{" "}
+              {upperDayPeriod(
+                clock.formatToParts(
+                  new Date(
+                    new Date(s.started).getTime() + sessionHours * 3600000,
+                  ),
+                ),
+              )}
             </small>
           </div>
           {s.current_device ? (
