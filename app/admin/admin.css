@@ -25,8 +25,8 @@
   --wash-page: none;
   --wash-rail: none;
   --wash-head: none;
-  --art: transparent;
-  --art-fade: 0;
+  --art-rail: none;
+  --art-head: none;
   color-scheme: dark;
 }
 .spaAdmin[data-admin-theme="light"] {
@@ -105,8 +105,8 @@
   --alert: #ab2240;
   --warn: #fff0d8;
   --soft: #f3effa;
-  --art: var(--accent);
-  --art-fade: 0.68;
+  --art-rail: url("/admin/spa-rail-lavender.svg");
+  --art-head: url("/admin/spa-head-lavender.svg");
   --wash-page:
     radial-gradient(900px 520px at 90% -4%, #e4d6fb 0%, transparent 58%),
     radial-gradient(760px 440px at -6% 104%, #f5e2f7 0%, transparent 62%);
@@ -134,8 +134,8 @@
   --alert: #9d1f2d;
   --warn: #fff0d8;
   --soft: #faeeed;
-  --art: var(--accent);
-  --art-fade: 0.68;
+  --art-rail: url("/admin/spa-rail-blush.svg");
+  --art-head: url("/admin/spa-head-blush.svg");
   --wash-page:
     radial-gradient(900px 520px at 90% -4%, #fbdbe1 0%, transparent 58%),
     radial-gradient(760px 440px at -6% 104%, #fde3cf 0%, transparent 62%);
@@ -163,8 +163,8 @@
   --alert: #ffadbd;
   --warn: #4a3524;
   --soft: #272036;
-  --art: var(--accent);
-  --art-fade: 0.58;
+  --art-rail: url("/admin/spa-rail-amethyst.svg");
+  --art-head: url("/admin/spa-head-amethyst.svg");
   --wash-page:
     radial-gradient(920px 540px at 90% -6%, #332260 0%, transparent 60%),
     radial-gradient(780px 460px at -6% 106%, #3a2248 0%, transparent 64%);
@@ -347,28 +347,33 @@
     flex-direction: column;
     gap: 4px;
   }
+  /* Towels, a candle, an orchid, stones and lavender, settled into the foot
+     of the rail and the far end of the header. Each drawing carries its own
+     fade, so it meets the surface behind it without an edge. A flat theme
+     sets neither and nothing is fetched. */
   & aside::after,
   & header::after {
     content: "";
     position: absolute;
     z-index: -1;
     pointer-events: none;
-    background: var(--art);
-    opacity: var(--art-fade);
+    background-repeat: no-repeat;
   }
   & aside::after {
     inset-inline: 0;
     bottom: 0;
-    height: 200px;
-    -webkit-mask: url("/admin/spa-rail.svg") bottom center / 100% auto no-repeat;
-    mask: url("/admin/spa-rail.svg") bottom center / 100% auto no-repeat;
+    height: 152px;
+    background-image: var(--art-rail);
+    background-position: bottom center;
+    background-size: 100% auto;
   }
   & header::after {
     inset-block: 0;
     right: 0;
-    width: 320px;
-    -webkit-mask: url("/admin/spa-head.svg") right center / auto 100% no-repeat;
-    mask: url("/admin/spa-head.svg") right center / auto 100% no-repeat;
+    width: 460px;
+    background-image: var(--art-head);
+    background-position: right center;
+    background-size: auto 100%;
   }
   & .wordmark {
     display: flex;
