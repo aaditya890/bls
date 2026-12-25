@@ -1669,6 +1669,12 @@ body:has(.spaAdmin dialog[open]) {
   & .visit :is(.visitIn, .visitOut) {
     white-space: nowrap;
   }
+  /* Two times stand side by side, and once the hour needs two digits the
+     cells shrink onto their contents and the pills touch. The gap belongs to
+     the first pill, so it holds whatever the cells around it do. */
+  & .visit .visitIn time {
+    margin-inline-end: 10px;
+  }
   & .visit :is(.visitIn, .visitOut) time {
     display: inline-block;
     padding: 2px 8px;
@@ -1864,6 +1870,9 @@ body:has(.spaAdmin dialog[open]) {
       letter-spacing: 0.05em;
       text-transform: uppercase;
       margin-bottom: 3px;
+      /* A column this narrow holds "01" comfortably and broke "ROOM" over
+         two lines to do it. The heading is one word or it is nothing. */
+      white-space: nowrap;
     }
     & .visit :is(.visitRoom, .visitStatus, .visitView) {
       text-align: center;
