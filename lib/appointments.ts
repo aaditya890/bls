@@ -13,9 +13,8 @@ export function visitTime(
   if (
     !/^\d{4}-\d\d-\d\d$/.test(date) ||
     !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(time) ||
-    (source === "panel"
-      ? time < googleProfile.opens && time !== "00:00"
-      : time < googleProfile.opens || time >= googleProfile.closes) ||
+    (source === "website" &&
+      (time < googleProfile.opens || time >= googleProfile.closes)) ||
     !(Date.parse(slot) > Date.now()) ||
     !Number.isFinite(Date.parse(date)) ||
     new Date(date).toISOString().slice(0, 10) !== date

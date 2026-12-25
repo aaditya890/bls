@@ -15,10 +15,17 @@ import {
   type Therapist,
 } from "./model";
 
-function defaultExit(time: string) {
+// A treatment's own length, read off the option key "slug/minutes".
+function sessionMinutes(key: string) {
+  const found = /^[^/]+\/(\d{1,4})(?:\/|$)/.exec(key);
+  const held = found ? Number(found[1]) : 0;
+  return held > 0 ? held : undefined;
+}
+
+function defaultExit(time: string, length = 45) {
   if (!time) return "";
   const [hours, minutes] = time.split(":").map(Number);
-  const exit = (hours * 60 + minutes + 45) % 1440;
+  const exit = (hours * 60 + minutes + length) % 1440;
   return [Math.floor(exit / 60), exit % 60]
     .map((n) => String(n).padStart(2, "0"))
     .join(":");
@@ -31,6 +38,7 @@ export function VisitFields({
   date,
   time = "",
   outTime,
+  minutes,
   withExit = false,
   walkIn = false,
 }: {
@@ -39,14 +47,21 @@ export function VisitFields({
   date?: string;
   time?: string;
   outTime?: string;
+  minutes?: number;
   withExit?: boolean;
   walkIn?: boolean;
 }) {
   const [start, setStart] = useState(() =>
     walkIn ? localTime(new Date().toISOString()) : time,
   );
-  const [exit, setExit] = useState(outTime ?? defaultExit(start));
+  const [exit, setExit] = useState(outTime ?? defaultExit(start, minutes));
   const [custom, setCustom] = useState(false);
+  // The out time follows the treatment's length until someone types their own,
+  // so a 60 minute session no longer ends 45 minutes in.
+  useEffect(() => {
+    if (custom || outTime) return;
+    setExit(defaultExit(start, minutes));
+  }, [custom, outTime, start, minutes]);
   const nextDay = !!exit && exit < start;
   return (
     <div className="stack">
@@ -69,14 +84,12 @@ export function VisitFields({
           <input
             name="time"
             type="time"
-            min="11:00"
-            max="00:00"
             required
             readOnly={walkIn}
             value={start}
             onChange={(e) => {
               setStart(e.target.value);
-              setExit(defaultExit(e.target.value));
+              setExit(defaultExit(e.target.value, minutes));
               setCustom(false);
             }}
           />
@@ -318,11 +331,9 @@ export function AppointmentForm({
 }) {
   const completed = requestedCompletion && details;
   const [selected, pick] = useState(guest);
-  const [visitStart] = useState(() => {
-    if (!completed) return time;
-    const now = localTime(new Date().toISOString());
-    return now >= "11:00" || now === "00:00" ? now : "";
-  });
+  const [visitStart] = useState(() =>
+    completed ? localTime(new Date().toISOString()) : time,
+  );
   const [walkIn, setWalkIn] = useState(false);
   const [key, choose] = useState(preferredSession ?? "");
   const { busy, begin, finish } = useSave();
@@ -406,6 +417,7 @@ export function AppointmentForm({
           latest={completed ? today : undefined}
           date={completed ? today : date}
           time={visitStart}
+          minutes={sessionMinutes(key)}
           walkIn={walkIn}
           withExit
         />
@@ -744,6 +756,7 @@ function EditVisitFields({
             }
             withExit={details}
             outTime={outTime}
+            minutes={sessionMinutes(treatment)}
             date={date}
             time={time}
           />

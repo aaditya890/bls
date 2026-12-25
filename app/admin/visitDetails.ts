@@ -17,7 +17,6 @@ export function completedStart(form: FormData) {
   if (
     !/^\d{4}-\d\d-\d\d$/.test(date) ||
     !clockPattern.test(time) ||
-    (time < "11:00" && time !== "00:00") ||
     !Number.isFinite(Date.parse(date)) ||
     new Date(date).toISOString().slice(0, 10) !== date ||
     !(Date.parse(slot) <= Date.now())

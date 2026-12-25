@@ -93,7 +93,7 @@ export async function manage(form: FormData) {
           "The service or price changed. Refresh and choose again.",
         "Payment exceeds rate":
           "The new price is lower than the recorded payment. Check the payment first.",
-        "Invalid time": "Choose a future time from 11 AM through midnight IST.",
+        "Invalid time": "Choose a future date and time in IST.",
         "Visit changed": "Appointment changed. Refresh and try again.",
         "Invalid split": splitError,
         "Already paid": "Payment already recorded. Refresh to see it.",
@@ -275,17 +275,13 @@ export async function manage(form: FormData) {
               details &&
               linked &&
               (await access())?.role === "admin" &&
-              clockPattern.test(clock) &&
-              (clock >= "11:00" || clock === "00:00");
+              clockPattern.test(clock);
             const start = !changed
               ? null
               : correction
                 ? date("date") + "T" + clock + ":00+05:30"
                 : visitTime(form, "panel");
-            check(
-              !changed || start,
-              "Choose a future time from 11 AM through midnight IST.",
-            );
+            check(!changed || start, "Choose a future date and time in IST.");
             const session = str("session");
             const selection =
               /^([a-z0-9]+(?:-[a-z0-9]+)*)\/(\d{1,4})\/(\d{1,7})$/.exec(
@@ -334,10 +330,7 @@ export async function manage(form: FormData) {
             uuid.test(id) &&
               ["move", "pay", "assign", "completed", "cancelled"].includes(op),
           );
-          check(
-            op !== "move" || slot,
-            "Choose a future time from 11 AM through midnight IST.",
-          );
+          check(op !== "move" || slot, "Choose a future date and time in IST.");
           check(
             op !== "pay" || methods.includes(paid),
             "Choose how the guest paid.",

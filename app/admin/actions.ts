@@ -221,7 +221,7 @@ export async function bookAppointment(form: FormData) {
         "Choose a past or current start time. For future bookings, use Appointments.",
     };
   if (!walkIn && !slot)
-    return { error: "Choose a future time from 11 AM through midnight IST." };
+    return { error: "Choose a future date and time in IST." };
   // The database checks the selected duration and price under the service
   // row lock. Avoid fetching the whole catalogue again during a save.
   const requestId = id("requestId");
@@ -291,7 +291,7 @@ export async function bookAppointment(form: FormData) {
   if (error?.code === "23505")
     return { error: "A booking already exists for this number and time." };
   if (error?.message === "Invalid time" && walkIn)
-    return { error: "Walk-ins are available from 11 AM through midnight IST." };
+    return { error: "Check the visit date and start time in IST." };
   if (error?.message === "Invalid out time")
     return { error: "Choose a different out time." };
   if (error?.message === "Rate changed")
