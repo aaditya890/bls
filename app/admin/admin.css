@@ -1592,17 +1592,20 @@ body:has(.spaAdmin dialog[open]) {
   & .visitTable :is(th, td):last-child {
     padding-right: 12px;
   }
+  /* The table lays out fixed, so a share of the width is a promise the
+     content cannot argue with: too small a share and the text runs straight
+     out of its cell and into the next one. A ten digit number and a time
+     carrying a two digit hour are each a known width, so these four columns
+     are given it outright. The name column takes whatever is left, and it is
+     the one that can afford to wrap. */
   & .visitHead .visitPhone {
-    width: 8.2%;
+    width: 98px;
   }
   & .visitHead .visitDate {
-    width: 8%;
+    width: 84px;
   }
-  & .visitHead .visitIn {
-    width: 7%;
-  }
-  & .visitHead .visitOut {
-    width: 8.2%;
+  & .visitHead :is(.visitIn, .visitOut) {
+    width: 102px;
   }
   & .visitHead .visitRoom {
     width: 4.8%;
@@ -1668,12 +1671,6 @@ body:has(.spaAdmin dialog[open]) {
   }
   & .visit :is(.visitIn, .visitOut) {
     white-space: nowrap;
-  }
-  /* Two times stand side by side, and once the hour needs two digits the
-     cells shrink onto their contents and the pills touch. The gap belongs to
-     the first pill, so it holds whatever the cells around it do. */
-  & .visit .visitIn time {
-    margin-inline-end: 10px;
   }
   & .visit :is(.visitIn, .visitOut) time {
     display: inline-block;

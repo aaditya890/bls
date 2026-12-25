@@ -1775,6 +1775,40 @@ try {
         assert(
           (await page.locator(".ledgerRow").first().boundingBox()).height < 78,
         );
+      if (tab === "appointments") {
+        // The visit table lays out fixed, so a column that is too narrow does
+        // not grow: its text runs out of the cell and into the one beside it,
+        // which is how the In and Out times came to touch. Check it at the
+        // narrowest width this layout is used at, on a row whose hour takes
+        // two digits and whose number takes ten.
+        const was = page.viewportSize();
+        const tight = page.locator("tr.visit").filter({ hasText: "9999" });
+        for (const width of [1280, 1340, 1420, 1520, 1680]) {
+          await page.setViewportSize({ width, height: 900 });
+          await tight.first().waitFor();
+          const fit = await tight.first().evaluate((tr) => {
+            const box = (sel) => tr.querySelector(sel).getBoundingClientRect();
+            const run = document.createRange();
+            run.selectNodeContents(tr.querySelector(".visitPhone"));
+            return {
+              gap: Math.round(
+                box(".visitOut time").left - box(".visitIn time").right,
+              ),
+              lines: run.getClientRects().length,
+            };
+          });
+          assert(
+            fit.gap >= 6,
+            "at " + width + " In and Out sit " + fit.gap + "px apart",
+          );
+          assert.equal(
+            fit.lines,
+            1,
+            "at " + width + " the number takes " + fit.lines + " lines",
+          );
+        }
+        await page.setViewportSize(was);
+      }
       if (process.env.ADMIN_QA) {
         if (tab === "appointments") {
           const first = page.locator("tr.visit").first();
