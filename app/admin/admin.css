@@ -27,6 +27,10 @@
   --wash-head: none;
   --art-rail: none;
   --art-head: none;
+  --art-lift: 0.88;
+  /* The header band sits behind the sign-out control, so it is carried
+     lighter than the one at the foot of the rail. */
+  --art-lift-head: 0.55;
   color-scheme: dark;
 }
 .spaAdmin[data-admin-theme="light"] {
@@ -107,8 +111,8 @@
   --alert: #ab2240;
   --warn: #fff0d8;
   --soft: #f3effa;
-  --art-rail: url("/admin/spa-rail-lavender.svg");
-  --art-head: url("/admin/spa-head-lavender.svg");
+  --art-rail: url("/admin/spa-rail-lavender.webp");
+  --art-head: url("/admin/spa-head-lavender.webp");
   --wash-page:
     radial-gradient(900px 520px at 90% -4%, #e4d6fb 0%, transparent 58%),
     radial-gradient(760px 440px at -6% 104%, #f5e2f7 0%, transparent 62%);
@@ -136,8 +140,8 @@
   --alert: #9d1f2d;
   --warn: #fff0d8;
   --soft: #faeeed;
-  --art-rail: url("/admin/spa-rail-blush.svg");
-  --art-head: url("/admin/spa-head-blush.svg");
+  --art-rail: url("/admin/spa-rail-blush.webp");
+  --art-head: url("/admin/spa-head-blush.webp");
   --wash-page:
     radial-gradient(900px 520px at 90% -4%, #fbdbe1 0%, transparent 58%),
     radial-gradient(760px 440px at -6% 104%, #fde3cf 0%, transparent 62%);
@@ -165,8 +169,8 @@
   --alert: #ffadbd;
   --warn: #4a3524;
   --soft: #272036;
-  --art-rail: url("/admin/spa-rail-amethyst.svg");
-  --art-head: url("/admin/spa-head-amethyst.svg");
+  --art-rail: url("/admin/spa-rail-amethyst.webp");
+  --art-head: url("/admin/spa-head-amethyst.webp");
   --wash-page:
     radial-gradient(920px 540px at 90% -6%, #332260 0%, transparent 60%),
     radial-gradient(780px 460px at -6% 106%, #3a2248 0%, transparent 64%);
@@ -349,10 +353,21 @@
     flex-direction: column;
     gap: 4px;
   }
-  /* Towels, a candle, an orchid, stones and lavender, settled into the foot
-     of the rail and the far end of the header. Each drawing carries its own
-     fade, so it meets the surface behind it without an edge. A flat theme
-     sets neither and nothing is fetched. */
+  /* The photographs are Unsplash's, whose licence allows commercial use
+     without permission or credit. Credited anyway, so a later reader can
+     find the original rather than guess:
+       spa-rail-lavender  unsplash photo-1590037671207-5d0cfd7085ed
+       spa-head-lavender  unsplash photo-1785955738157-f613e67bb960
+       spa-rail-blush     unsplash photo-1540555700478-4be289fbecef
+       spa-head-blush     unsplash photo-1540555700478-4be289fbecef
+       spa-rail-amethyst  unsplash photo-1706795033917-dee116e7cba2
+       spa-head-amethyst  unsplash photo-1706795033917-dee116e7cba2
+     Each was fetched already cropped and converted to WebP, 12 to 37 KB. */
+
+  /* A photograph settled into the foot of the rail and the far end of the
+     header. A photograph has a hard edge where a drawing could carry its own
+     fade, so a mask takes it to nothing before it reaches the content. A flat
+     theme sets neither and nothing is fetched. */
   & aside::after,
   & header::after {
     content: "";
@@ -360,22 +375,42 @@
     z-index: -1;
     pointer-events: none;
     background-repeat: no-repeat;
+    background-size: cover;
+    opacity: var(--art-lift);
   }
+
   & aside::after {
     inset-inline: 0;
     bottom: 0;
-    height: 152px;
+    height: 190px;
     background-image: var(--art-rail);
-    background-position: bottom center;
-    background-size: 100% auto;
+    background-position: center bottom;
+    -webkit-mask-image: linear-gradient(to top, #000 44%, transparent 97%);
+    mask-image: linear-gradient(to top, #000 44%, transparent 97%);
   }
   & header::after {
     inset-block: 0;
     right: 0;
     width: 460px;
     background-image: var(--art-head);
-    background-position: right center;
-    background-size: auto 100%;
+    background-position: center;
+    opacity: var(--art-lift-head);
+    /* Clear of the sign-out control at one end and of the page title at the
+       other, so the band is picture in the middle and nothing at the edges. */
+    -webkit-mask-image: linear-gradient(
+      to left,
+      transparent 2%,
+      #000 27%,
+      #000 56%,
+      transparent 97%
+    );
+    mask-image: linear-gradient(
+      to left,
+      transparent 2%,
+      #000 27%,
+      #000 56%,
+      transparent 97%
+    );
   }
   & .wordmark {
     display: flex;
