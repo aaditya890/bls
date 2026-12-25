@@ -28,6 +28,28 @@ export default {
   async headers() {
     return [
       {
+        // Spa photography, film and audio keep their names across releases, so
+        // a returning visitor re-downloads nothing for a month. Rename a file
+        // when a replacement has to reach everyone at once.
+        source: "/bliss/:path*",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "public, max-age=2592000, stale-while-revalidate=31536000",
+          },
+        ],
+      },
+      {
+        source: "/:path*",
+        headers: [
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          {
+            key: "Referrer-Policy",
+            value: "strict-origin-when-cross-origin",
+          },
+        ],
+      },
+      {
         source: "/admin/:path*",
         headers: [
           { key: "Cache-Control", value: "private, no-store" },

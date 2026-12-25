@@ -1,3 +1,4 @@
+import { preload } from "react-dom";
 import { spaDate } from "../../lib/spaDate";
 import { Appointment } from "../../components/site/Appointment";
 import { FloatingChat } from "../../components/site/FloatingChat";
@@ -21,6 +22,9 @@ export const metadata = maintenance
   : meta("", pages[""].title, pages[""].description);
 
 export default async function Home() {
+  // The first film frame is the largest thing painted above the fold. A video
+  // poster is not found by the preload scanner, so ask for it up front.
+  preload("/bliss/flow.jpg", { as: "image", fetchPriority: "high" });
   const [menu, { site }] = await Promise.all([catalogue(), website()]);
   const { treatments, bundles } = homeMenu(menu, maintenance);
   return (
