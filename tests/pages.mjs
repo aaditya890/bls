@@ -239,9 +239,26 @@ try {
     await page.locator("#appointment input[type=date]").inputValue(),
     "2031-02-20",
   );
+  // A mistyped address answers 404 but keeps the site's chrome and offers the
+  // menu, the rooms and the phone number rather than a dead end.
+  for (const path of ["/no-such-page", "/services/no-such-treatment"]) {
+    const missing = await page.goto(local(path));
+    assert.equal(missing.status(), 404, path);
+    await page.waitForSelector("main h1");
+    assert.equal(await page.locator("main h1").innerText(), "Page not found.");
+    assert.equal(await page.locator("header nav").count(), 1, path);
+    for (const href of ["/", "/services", "/gallery", "/contact"])
+      assert(
+        await page.locator('main a[href="' + href + '"]').count(),
+        path + " " + href,
+      );
+    const expected = errors.indexOf("404 " + local(path));
+    assert(expected >= 0, path);
+    errors.splice(expected, 1);
+  }
   assert.deepEqual(errors, []);
   console.log(
-    "Desktop and drawer links, service categories and search, booking dialog, tour, responsive gallery images, contact, policies and page widths passed.",
+    "Desktop and drawer links, service categories and search, booking dialog, tour, responsive gallery images, contact, policies, page widths and the 404 passed.",
   );
 } finally {
   await browser.close();
