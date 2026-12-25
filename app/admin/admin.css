@@ -21,6 +21,10 @@
   --alert: #ffb6a9;
   --warn: #473524;
   --soft: #2a3438;
+  /* Lit themes paint over these; a flat theme leaves them off. */
+  --wash-page: none;
+  --wash-rail: none;
+  --wash-head: none;
   color-scheme: dark;
 }
 .spaAdmin[data-admin-theme="light"] {
@@ -85,6 +89,86 @@
   --warn: #473526;
   --soft: #2c3450;
 }
+.spaAdmin[data-admin-theme="lavender"] {
+  --base: #f7f5fd;
+  --panel: #fff;
+  --rail: #fdfcff;
+  --fill: #f0ecfa;
+  --ink: #241f35;
+  --sub: #6a6385;
+  --line: #e5dff4;
+  --accent: #6d4fcf;
+  --gold: #a2628f;
+  --tint: #ebe4fb;
+  --alert: #ab2240;
+  --warn: #fff0d8;
+  --soft: #f3effa;
+  --wash-page:
+    radial-gradient(900px 520px at 90% -4%, #e4d6fb 0%, transparent 58%),
+    radial-gradient(760px 440px at -6% 104%, #f5e2f7 0%, transparent 62%);
+  --wash-rail: linear-gradient(
+    176deg,
+    #eee2ff 0%,
+    #fdfcff 34%,
+    #fdfcff 60%,
+    #efe1fa 100%
+  );
+  --wash-head: linear-gradient(96deg, #e9dcfd 0%, #f9f5ff 44%, #fbe9f6 100%);
+  color-scheme: light;
+}
+.spaAdmin[data-admin-theme="blush"] {
+  --base: #fdf6f5;
+  --panel: #fff;
+  --rail: #fffbfa;
+  --fill: #fbeceb;
+  --ink: #3a2429;
+  --sub: #7d616a;
+  --line: #f3dedd;
+  --accent: #b83c62;
+  --gold: #a96a33;
+  --tint: #fce2e5;
+  --alert: #9d1f2d;
+  --warn: #fff0d8;
+  --soft: #faeeed;
+  --wash-page:
+    radial-gradient(900px 520px at 90% -4%, #fbdbe1 0%, transparent 58%),
+    radial-gradient(760px 440px at -6% 104%, #fde3cf 0%, transparent 62%);
+  --wash-rail: linear-gradient(
+    176deg,
+    #ffe7e6 0%,
+    #fffbfa 34%,
+    #fffbfa 60%,
+    #fde3d6 100%
+  );
+  --wash-head: linear-gradient(96deg, #fde2e7 0%, #fff8f6 44%, #fdeadb 100%);
+  color-scheme: light;
+}
+.spaAdmin[data-admin-theme="amethyst"] {
+  --base: #141020;
+  --panel: #1e1830;
+  --rail: #181327;
+  --fill: #2a2142;
+  --ink: #f3f0ff;
+  --sub: #aaa2c8;
+  --line: #342a4f;
+  --accent: #c4a8ff;
+  --gold: #f0b9d8;
+  --tint: #2e2350;
+  --alert: #ffadbd;
+  --warn: #4a3524;
+  --soft: #272036;
+  --wash-page:
+    radial-gradient(920px 540px at 90% -6%, #332260 0%, transparent 60%),
+    radial-gradient(780px 460px at -6% 106%, #3a2248 0%, transparent 64%);
+  --wash-rail: linear-gradient(
+    176deg,
+    #281d48 0%,
+    #181327 36%,
+    #181327 62%,
+    #2b1c3e 100%
+  );
+  --wash-head: linear-gradient(96deg, #2a1f4d 0%, #1b1530 46%, #311f3f 100%);
+}
 
 /* 2. Derived tokens ------------------------------------------------------ */
 .spaAdmin {
@@ -139,7 +223,9 @@
 /* 3. Base and type ------------------------------------------------------- */
 .spaAdmin {
   min-height: 100svh;
-  background: var(--base);
+  background-color: var(--base);
+  background-image: var(--wash-page);
+  background-attachment: fixed;
   color: var(--ink);
   font-size: 14px;
   line-height: 1.45;
@@ -246,7 +332,8 @@
     top: 0;
     border-right: 1px solid var(--line);
     padding: 20px 14px 18px;
-    background: var(--rail);
+    background-color: var(--rail);
+    background-image: var(--wash-rail);
     overflow: auto;
     display: flex;
     flex-direction: column;
@@ -320,7 +407,8 @@
     top: 0;
     z-index: 20;
     height: var(--head);
-    background: var(--base);
+    background-color: var(--base);
+    background-image: var(--wash-head);
     border-bottom: 1px solid var(--line);
     display: flex;
     align-items: center;

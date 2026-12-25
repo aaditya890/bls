@@ -748,13 +748,22 @@ try {
   await other.getByText("Mock device 120").waitFor({ state: "hidden" });
   // Active sessions keep themselves current: a sign-in or a removal somewhere
   // else shows up without reloading the page.
+  // One dispatched focus can land before the refresh it asks for has anything
+  // new to read, so keep nudging until the list catches up.
+  const onFocus = async (locator, state) => {
+    for (let i = 0; i < 12; i++) {
+      await other.evaluate(() => window.dispatchEvent(new Event("focus")));
+      try {
+        return await locator.waitFor({ state, timeout: 1500 });
+      } catch {}
+    }
+    await locator.waitFor({ state, timeout: 4000 });
+  };
   devices.set(testId(99), "Mock device 99");
   await other.bringToFront();
-  await other.evaluate(() => window.dispatchEvent(new Event("focus")));
-  await other.getByText("Mock device 99").waitFor({ timeout: 14000 });
+  await onFocus(other.getByText("Mock device 99"), "visible");
   devices.delete(testId(99));
-  await other.evaluate(() => window.dispatchEvent(new Event("focus")));
-  await other.getByText("Mock device 99").waitFor({ state: "hidden" });
+  await onFocus(other.getByText("Mock device 99"), "hidden");
   // A removal returns to the page of the list it was made from.
   for (let i = 100; i < 121; i++) devices.set(testId(i), "Mock device " + i);
   await other.goto(url + "?tab=settings&devices=2");
@@ -1148,9 +1157,38 @@ try {
   assert(appointments[0].walkIn && appointments[0].customer_id === customer.id);
   largeTeam = false;
   await open("settings");
-  for (const theme of ["Ivory", "Espresso", "Forest", "Sage", "Midnight"]) {
+  for (const theme of [
+    "Ivory",
+    "Espresso",
+    "Forest",
+    "Sage",
+    "Lavender",
+    "Blush",
+    "Amethyst",
+    "Midnight",
+  ]) {
     await button(theme).click();
     assert.equal(await button(theme).getAttribute("aria-pressed"), "true");
+    // The lit themes wash the rail, the header and the page behind them.
+    const lit = ["Lavender", "Blush", "Amethyst"].includes(theme);
+    const wash = await page
+      .locator(".spaAdmin")
+      .evaluate((el) =>
+        ["--wash-page", "--wash-rail", "--wash-head"].map((name) =>
+          getComputedStyle(el).getPropertyValue(name).trim(),
+        ),
+      );
+    for (const value of wash)
+      assert.equal(value === "none", !lit, theme + " wash: " + value);
+    if (process.env.ADMIN_QA) {
+      // The rail only exists at desktop width, and the swatches redraw on the
+      // refresh the click starts, so settle before looking.
+      await page.setViewportSize({ width: 1280, height: 900 });
+      await page.reload();
+      await page.getByRole("heading", { name: "Admin theme" }).waitFor();
+      await page.screenshot({ path: ".next/qa-theme-" + theme + ".png" });
+      await page.setViewportSize({ width: 390, height: 844 });
+    }
   }
   await page.reload();
   await page.locator('.spaAdmin[data-admin-theme="midnight"]').waitFor();
