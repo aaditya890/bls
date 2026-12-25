@@ -92,14 +92,16 @@
   --soft: #2c3450;
 }
 .spaAdmin[data-admin-theme="lavender"] {
-  --base: #f7f5fd;
+  --base: #f9f7fe;
   --panel: #fff;
-  --rail: #fdfcff;
-  --fill: #f0ecfa;
+  --rail: #f2ecfd;
+  --fill: #ede6fb;
   --ink: #241f35;
   --sub: #6a6385;
-  --line: #e5dff4;
-  --accent: #6d4fcf;
+  --line: #e3dbf4;
+  /* Sampled off the reference: a violet nearer its buttons than the blue
+     purple that was here. */
+  --accent: #7a4fd4;
   --gold: #a2628f;
   --tint: #ebe4fb;
   --alert: #ab2240;
@@ -112,10 +114,10 @@
     radial-gradient(760px 440px at -6% 104%, #f5e2f7 0%, transparent 62%);
   --wash-rail: linear-gradient(
     176deg,
-    #eee2ff 0%,
-    #fdfcff 34%,
-    #fdfcff 60%,
-    #efe1fa 100%
+    #e9ddfd 0%,
+    #f3edfd 36%,
+    #f2ecfd 62%,
+    #eadcfa 100%
   );
   --wash-head: linear-gradient(96deg, #e9dcfd 0%, #f9f5ff 44%, #fbe9f6 100%);
   color-scheme: light;
