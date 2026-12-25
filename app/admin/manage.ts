@@ -107,7 +107,7 @@ export async function manage(form: FormData) {
       if (result.error.code === "23503") {
         const linked: Record<string, string> = {
           visit:
-            "This appointment has payments. Cancel it to preserve the payment history.",
+            "This appointment has payments or extra charges. Cancel it to preserve the payment history.",
           customer:
             "This customer has visit history. The profile must stay linked to those visits.",
           service:

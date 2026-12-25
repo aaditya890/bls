@@ -9,9 +9,11 @@ import {
 } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowClockwiseIcon } from "@phosphor-icons/react/dist/csr/ArrowClockwise";
+import { EyeSlashIcon } from "@phosphor-icons/react/dist/csr/EyeSlash";
 import { MagnifyingGlassIcon } from "@phosphor-icons/react/dist/csr/MagnifyingGlass";
 import { SpinnerGapIcon } from "@phosphor-icons/react/dist/csr/SpinnerGap";
 import { XIcon } from "@phosphor-icons/react/dist/csr/X";
+import { useExtraCharges } from "./ExtraCharges";
 import { href } from "./model";
 import { PanelLink } from "./Navigation";
 
@@ -31,11 +33,17 @@ export function DirectoryToolbar({
   const router = useRouter();
   const [value, setValue] = useState(q);
   const input = useRef<HTMLInputElement>(null);
+  const reload = useRef<HTMLButtonElement>(null);
   const timer = useRef<number | undefined>(undefined);
   const composing = useRef(false);
   const requested = useRef<string | null>(null);
   const [searching, search] = useTransition();
   const [refreshing, refresh] = useTransition();
+  // The owner's list also takes two short keys here. A key, or the start of
+  // one, is never a search: the list keeps the term it already has.
+  const extras = useExtraCharges();
+  const partial = useRef(false);
+  const term = extras?.startsKey(value.trim()) ? q : value.trim();
 
   function cancelTimer() {
     window.clearTimeout(timer.current);
@@ -47,7 +55,7 @@ export function DirectoryToolbar({
   useEffect(() => {
     if (!searching && timer.current === undefined && !composing.current) {
       requested.current = null;
-      setValue(q);
+      if (!partial.current) setValue(q);
     }
   }, [q, searching]);
 
@@ -61,9 +69,12 @@ export function DirectoryToolbar({
     );
   }
   function change(next: string) {
-    setValue(next);
     cancelTimer();
-    if (composing.current) return;
+    const key = composing.current ? "" : next.trim();
+    const entered = !!extras?.enterKey(key);
+    partial.current = !entered && !!extras?.startsKey(key);
+    setValue(entered ? (requested.current ?? q) : next);
+    if (composing.current || entered || partial.current) return;
     if (!next.trim()) apply("");
     else timer.current = window.setTimeout(() => apply(next), 280);
   }
@@ -80,7 +91,7 @@ export function DirectoryToolbar({
           aria-busy={searching}
           onSubmit={(e) => {
             e.preventDefault();
-            if (!composing.current) apply(value);
+            if (!composing.current) apply(term);
           }}
         >
           <input type="hidden" name="tab" value={tab} />
@@ -126,17 +137,19 @@ export function DirectoryToolbar({
         </form>
         <button
           type="button"
+          ref={reload}
           className="iconBtn refresh"
           title={refreshLabel}
           aria-label={refreshLabel}
           disabled={refreshing || searching}
           aria-busy={refreshing}
           onClick={() => {
-            if (value.trim() !== q) {
-              apply(value);
+            if (term !== q) {
+              apply(term);
               return;
             }
             refresh(() => router.refresh());
+            if (extras?.shown) extras.reload();
           }}
         >
           <ArrowClockwiseIcon
@@ -145,6 +158,21 @@ export function DirectoryToolbar({
             aria-hidden
           />
         </button>
+        {extras?.shown && (
+          <button
+            type="button"
+            className="iconBtn hideExtras"
+            title="Hide extra charges"
+            aria-label="Hide extra charges"
+            onClick={() => {
+              // This button goes with them, so leave the focus beside it.
+              reload.current?.focus();
+              extras.hide();
+            }}
+          >
+            <EyeSlashIcon size={18} aria-hidden />
+          </button>
+        )}
       </div>
       {filters && (
         <nav aria-label="Appointment filters" className="filters">
@@ -152,7 +180,7 @@ export function DirectoryToolbar({
             <PanelLink
               key={f}
               aria-current={filter === f ? "page" : undefined}
-              href={href(tab, { filter: f, q: value.trim() })}
+              href={href(tab, { filter: f, q: term })}
               onNavigate={cancelTimer}
               scroll={false}
             >

@@ -28,6 +28,10 @@ const records = {
 };
 let restricted = false,
   enhanced = true;
+let staffAreas = ["expenses"];
+const extraCharges = [];
+const chargePeriods = [];
+let dropChargeReply = false;
 const service = {
   published: true,
   slug: "potli-massage",
@@ -300,6 +304,7 @@ const api = createServer(async (req, res) => {
       "staff",
       "guest_reviews",
       "expense_groups",
+      "extra_charges",
     ].includes(path.split("/").at(-1))
   ) {
     const kind = path.split("/").at(-1);
@@ -312,7 +317,7 @@ const api = createServer(async (req, res) => {
       admin_schema: enhanced ? 11 : 10,
       role: restricted ? "staff" : "admin",
       email: "owner@example.test",
-      permissions: restricted ? ["expenses"] : [],
+      permissions: restricted ? staffAreas : [],
     });
   if (path === "/rest/v1/rpc/today_summary")
     return json({
@@ -514,6 +519,88 @@ const api = createServer(async (req, res) => {
       (a) => a.customer_id === customer.id && a.status === "completed",
     ).length;
     return json(true);
+  }
+  if (path.includes("/extra_charge")) {
+    // A staff login must be turned away before a request is ever sent.
+    assert(!restricted, "staff reached the extra charges");
+    if (!enhanced)
+      return json({ code: "PGRST205", message: "Not in the schema" }, 404);
+  }
+  if (path === "/rest/v1/extra_charges") {
+    const params = new URL(req.url, "http://localhost").searchParams;
+    if (req.method === "GET") {
+      const visits = params.get("appointment_id").slice(4, -1).split(",");
+      assert(visits.length <= 10);
+      return json(
+        extraCharges.filter((c) => visits.includes(c.appointment_id)),
+      );
+    }
+    if (req.method === "POST") {
+      assert.match(data.id, /^[a-f0-9-]{36}$/);
+      if (extraCharges.some((c) => c.id === data.id))
+        return json({ code: "23505", message: "Duplicate id" }, 409);
+      extraCharges.push({ ...data });
+      if (dropChargeReply) {
+        dropChargeReply = false;
+        return json({ message: "Lost response" }, 503);
+      }
+      return json(data);
+    }
+    const index = extraCharges.findIndex(
+      (c) =>
+        params.get("id") === "eq." + c.id &&
+        params.get("appointment_id") === "eq." + c.appointment_id,
+    );
+    assert(index >= 0);
+    if (req.method === "PATCH")
+      return json(Object.assign(extraCharges[index], data));
+    assert.equal(req.method, "DELETE");
+    extraCharges.splice(index, 1);
+    return res.writeHead(204).end();
+  }
+  if (path === "/rest/v1/rpc/extra_charge_summary") {
+    chargePeriods.push(data.days);
+    // All time has enough older charges to need a second and a third page.
+    const older = data.days ? 0 : 44;
+    const list = [
+      ...extraCharges,
+      ...Array.from({ length: older }, (_, i) => ({
+        id: testId(i + 1),
+        appointment_id: testId(i + 1),
+        cash_paise: 10000,
+        upi_paise: 0,
+      })),
+    ];
+    const total = (key) => list.reduce((sum, c) => sum + c[key], 0);
+    const [cash, upi] = [total("cash_paise"), total("upi_paise")];
+    const dates = Array.from({ length: data.days ?? 0 }, (_, i) =>
+      new Date(Date.UTC(2026, 11, 25 - data.days + 1 + i))
+        .toISOString()
+        .slice(0, 10),
+    );
+    return json({
+      since: dates[0] ?? "2026-01-02",
+      until: "2026-12-25",
+      cash,
+      upi,
+      charges: list.length,
+      visits: new Set(list.map((c) => c.appointment_id)).size,
+      daily: dates.map((dt, i) => ({
+        dt,
+        paise: i === dates.length - 1 ? cash + upi : 0,
+      })),
+      rows: list
+        .slice(data.skip_rows, data.skip_rows + 20)
+        .map(({ id, cash_paise, upi_paise }, i) => ({
+          id,
+          cash: cash_paise,
+          upi: upi_paise,
+          at: ticks,
+          code: data.skip_rows + i + 1,
+          name: "Fixture Guest",
+          service: service.title,
+        })),
+    });
   }
   if (path === "/rest/v1/site_settings")
     return json(Object.assign(settings, data));
@@ -1189,6 +1276,107 @@ try {
   await page.getByText("Therapist 23", { exact: true }).waitFor();
   assert(appointments[0].walkIn && appointments[0].customer_id === customer.id);
   largeTeam = false;
+  // Extra charges. One key in the search box brings out a button beside every
+  // View, another opens the summary, and neither one is ever a search.
+  await open("appointments");
+  const keyBox = page.getByLabel("Search name or phone");
+  const extras = page.locator(".extraVisit");
+  const popup = page.locator("dialog[open]");
+  const pick = (name) =>
+    popup.locator(".choice").getByText(name, { exact: true }).click();
+  const sums = () => popup.locator(".extraTotal dd").allTextContents();
+  assert.equal(await extras.count(), 0);
+  await keyBox.fill("/12");
+  await keyBox.press("Enter");
+  await wait(500);
+  assert.equal(new URL(page.url()).search, "?tab=appointments");
+  assert.equal(await keyBox.inputValue(), "/12");
+  await keyBox.fill("/123");
+  await extras.first().waitFor();
+  assert.equal(await extras.count(), await page.locator("tr.visit").count());
+  assert.equal(await keyBox.inputValue(), "");
+  assert.equal(new URL(page.url()).search, "?tab=appointments");
+  const charged = page
+    .locator("tr.visit")
+    .filter({ hasText: "₹2,500" })
+    .locator(".extraVisit");
+  await charged.click();
+  await popup.getByLabel("Extra amount (₹)").fill("350.50");
+  await pick("Cash");
+  await burst("extra_charges");
+  await popup.getByText("Extra charge added").waitFor();
+  assert.deepEqual(await sums(), ["₹2,500", "₹350.50", "₹2,850.50"]);
+  await inside(popup, "Edit ₹350.50").click();
+  await pick("Cash + UPI");
+  await popup.getByLabel("Cash (₹)").fill("100");
+  await popup.getByLabel("UPI (₹)").fill("300");
+  await inside(popup, "Save changes").click();
+  await popup.getByText("Extra charge updated").waitFor();
+  assert.deepEqual(await sums(), ["₹2,500", "₹400", "₹2,900"]);
+  assert.deepEqual(
+    extraCharges.map((c) => [c.cash_paise, c.upi_paise]),
+    [[10000, 30000]],
+  );
+  // The charge went in and only the answer was lost. Trying again must find
+  // it there, not add it a second time.
+  dropChargeReply = true;
+  await popup.getByLabel("Extra amount (₹)").fill("75");
+  await pick("UPI");
+  await inside(popup, "Add ₹75").click();
+  await popup.getByText(/will not be added twice/).waitFor();
+  await inside(popup, "Add ₹75").click();
+  await popup.getByText("Extra charge added").waitFor();
+  assert.equal(extraCharges.length, 2);
+  assert.deepEqual(await sums(), ["₹2,500", "₹475", "₹2,975"]);
+  if (process.env.ADMIN_QA)
+    await page.screenshot({ path: ".next/qa-extra-visit.png" });
+  await inside(popup, "Delete ₹75").click();
+  await inside(popup, "Cancel").click();
+  assert.equal(extraCharges.length, 2);
+  await inside(popup, "Delete ₹75").click();
+  await inside(popup, "Delete").click();
+  await popup.getByText("Extra charge deleted").waitFor();
+  assert.equal(extraCharges.length, 1);
+  await inside(popup, "Close").click();
+  assert.match(await charged.getAttribute("aria-label"), /₹400$/);
+  await button("Hide extra charges").click();
+  assert.equal(await extras.count(), 0);
+  assert.equal(await button("Hide extra charges").count(), 0);
+  const asked = page.waitForRequest((r) => !!r.headers()["next-action"]);
+  await keyBox.fill("/456");
+  const ownerRequest = await asked;
+  const entries = popup.locator(".extraEntries li");
+  const settled = popup.locator('.extraBoard[aria-busy="false"]');
+  await popup
+    .locator(".extraHero")
+    .getByText("₹400", { exact: true })
+    .waitFor();
+  assert.equal(await extras.count(), 0);
+  for (const [name, bars] of [
+    ["Week", 7],
+    ["Month", 30],
+  ]) {
+    await inside(popup, name).click();
+    await settled.waitFor();
+    await popup
+      .locator(".extraBars > span")
+      .nth(bars - 1)
+      .waitFor();
+    assert.equal(await popup.locator(".extraBars > span").count(), bars);
+    assert(await popup.evaluate((el) => el.scrollWidth <= el.clientWidth));
+  }
+  if (process.env.ADMIN_QA)
+    await page.screenshot({ path: ".next/qa-extra-summary.png" });
+  await inside(popup, "All").click();
+  await inside(popup, "Show more (25 left)").click();
+  await inside(popup, "Show more (5 left)").click();
+  await entries.nth(44).waitFor();
+  assert.equal(await entries.count(), 45);
+  assert.equal(await popup.getByText(/^Show more/).count(), 0);
+  assert.deepEqual([...new Set(chargePeriods)], [1, 7, 30, null]);
+  await inside(popup, "Cancel").click();
+  assert.equal(await popup.count(), 0);
+  assert.equal(new URL(page.url()).search, "?tab=appointments");
   await open("settings");
   for (const theme of [
     "Ivory",
@@ -1783,31 +1971,50 @@ try {
         // two digits and whose number takes ten.
         const was = page.viewportSize();
         const tight = page.locator("tr.visit").filter({ hasText: "9999" });
-        for (const width of [1280, 1340, 1420, 1520, 1680]) {
-          await page.setViewportSize({ width, height: 900 });
-          await tight.first().waitFor();
-          const fit = await tight.first().evaluate((tr) => {
-            const box = (sel) => tr.querySelector(sel).getBoundingClientRect();
-            const run = document.createRange();
-            run.selectNodeContents(tr.querySelector(".visitPhone"));
-            return {
-              gap: Math.round(
-                box(".visitOut time").left - box(".visitIn time").right,
-              ),
-              lines: run.getClientRects().length,
-            };
-          });
-          assert(
-            fit.gap >= 6,
-            "at " + width + " In and Out sit " + fit.gap + "px apart",
-          );
-          assert.equal(
-            fit.lines,
-            1,
-            "at " + width + " the number takes " + fit.lines + " lines",
-          );
+        // The owner's extra charge button takes some of that width as well.
+        for (const withExtras of [false, true]) {
+          if (withExtras) {
+            await keyBox.fill("/123");
+            await extras.first().waitFor();
+            await checkLayout(tab);
+          }
+          for (const width of [1280, 1340, 1420, 1520, 1680]) {
+            const at = width + (withExtras ? " with extras" : "");
+            await page.setViewportSize({ width, height: 900 });
+            await tight.first().waitFor();
+            const fit = await tight.first().evaluate((tr) => {
+              const box = (sel) =>
+                tr.querySelector(sel).getBoundingClientRect();
+              const run = document.createRange();
+              run.selectNodeContents(tr.querySelector(".visitPhone"));
+              const cell = box(".visitView");
+              return {
+                gap: Math.round(
+                  box(".visitOut time").left - box(".visitIn time").right,
+                ),
+                lines: run.getClientRects().length,
+                held: [...tr.querySelectorAll(".visitView > button")].every(
+                  (el) => {
+                    const { left, right } = el.getBoundingClientRect();
+                    return left >= cell.left && right <= cell.right;
+                  },
+                ),
+              };
+            });
+            assert(
+              fit.gap >= 6,
+              "at " + at + " In and Out sit " + fit.gap + "px apart",
+            );
+            assert.equal(
+              fit.lines,
+              1,
+              "at " + at + " the number takes " + fit.lines + " lines",
+            );
+            assert(fit.held, "at " + at + " a button leaves the View column");
+          }
+          await page.setViewportSize(was);
         }
-        await page.setViewportSize(was);
+        await button("Hide extra charges").click();
       }
       if (process.env.ADMIN_QA) {
         if (tab === "appointments") {
@@ -1850,6 +2057,9 @@ try {
   await groupFilter.selectOption("");
   await page.waitForURL((u) => !u.searchParams.has("group"));
   await open("appointments");
+  await keyBox.fill("/456");
+  await popup.getByText(/not switched on in the database/).waitFor();
+  await inside(popup, "Cancel").click();
   const search = page.getByLabel("Search name or phone");
   assert.equal(await button("Search").count(), 0);
   await search.fill("6267");
@@ -1948,6 +2158,25 @@ try {
   await open("expenses");
   await button("Edit expense").waitFor();
   assert.equal(await button("Delete expense").count(), 0);
+  // Staff who look after appointments get no button and no summary, the keys
+  // are ordinary searches for them, and the owner's own request is refused.
+  staffAreas = ["visits", "services", "expenses", "website"];
+  enhanced = true;
+  await open("appointments");
+  for (const key of ["/123", "/456"]) {
+    await keyBox.fill(key);
+    await page.waitForURL((u) => u.searchParams.get("q") === key);
+    await wait(300);
+    assert.equal(await extras.count(), 0);
+    assert.equal(await popup.count(), 0);
+  }
+  assert.doesNotMatch(await page.content(), /extra.?charge/i);
+  const { cookie: _, ...sent } = ownerRequest.headers();
+  const replay = await page.request.post(ownerRequest.url(), {
+    headers: sent,
+    data: ownerRequest.postDataBuffer(),
+  });
+  assert.match(await replay.text(), /Access unavailable/);
   restricted = false;
   if (process.env.ADMIN_QA) {
     await open("appointments");
@@ -1985,7 +2214,7 @@ try {
     false,
   );
   console.log(
-    "Passed owner password login, session revocation, website confirmation, manual booking, payment methods, revisit, expenses, staff access, service and website changes, password change and logout.",
+    "Passed owner password login, session revocation, website confirmation, manual booking, payment methods, revisit, expenses, staff access, service and website changes, extra charges for the owner alone, password change and logout.",
   );
 } finally {
   await browser?.close();

@@ -8,6 +8,65 @@ import { TrashIcon } from "@phosphor-icons/react/dist/csr/Trash";
 import { PencilSimpleIcon } from "@phosphor-icons/react/dist/csr/PencilSimple";
 import { manage } from "./manage";
 
+// The panel's one dialog frame. It stays put while a form inside it is saving.
+export function Dialog({
+  open,
+  onClose,
+  title,
+  className = "",
+  children,
+}: {
+  open: boolean;
+  onClose: () => void;
+  title: string;
+  className?: string;
+  children: ReactNode;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const id = useId();
+  const saving = () => !!ref.current?.querySelector('form[aria-busy="true"]');
+  const dismiss = () => {
+    if (!saving()) ref.current?.close();
+  };
+  useEffect(() => {
+    if (open && !ref.current?.open) ref.current?.showModal();
+  }, [open]);
+  return (
+    <dialog
+      ref={ref}
+      aria-labelledby={id}
+      className={className}
+      onClose={(e) => {
+        // Edits and payment forms can close inside the appointment viewer.
+        if (e.target === e.currentTarget) onClose();
+      }}
+      onCancel={(e) => {
+        if (saving()) e.preventDefault();
+      }}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) dismiss();
+      }}
+    >
+      {open && (
+        <div className="dialogBody">
+          <div className="bar">
+            <h2 id={id}>{title}</h2>
+            <button
+              type="button"
+              className="iconBtn"
+              aria-label="Close"
+              onClick={dismiss}
+            >
+              <XIcon size={19} />
+            </button>
+          </div>
+          {children}
+        </div>
+      )}
+    </dialog>
+  );
+}
+
 export function Modal({
   label,
   title,
@@ -28,16 +87,7 @@ export function Modal({
   const view = action === "view";
   const danger = action === "delete" || action === "deletePayment";
   const compact = action === "editPayment" || action === "deletePayment";
-  const ref = useRef<HTMLDialogElement>(null);
-  const id = useId();
   const [open, setOpen] = useState(false);
-  const saving = () => !!ref.current?.querySelector('form[aria-busy="true"]');
-  const dismiss = () => {
-    if (!saving()) ref.current?.close();
-  };
-  useEffect(() => {
-    if (open && !ref.current?.open) ref.current?.showModal();
-  }, [open]);
   return (
     <>
       <button
@@ -82,38 +132,14 @@ export function Modal({
           label
         )}
       </button>
-      <dialog
-        ref={ref}
-        aria-labelledby={id}
+      <Dialog
+        open={open}
+        onClose={() => setOpen(false)}
+        title={title ?? label}
         className={view ? "visitDialog" : mobile ? "drawer" : ""}
-        onClose={(e) => {
-          // Edits and payment forms can close inside the appointment viewer.
-          if (e.target === e.currentTarget) setOpen(false);
-        }}
-        onCancel={(e) => {
-          if (saving()) e.preventDefault();
-        }}
-        onClick={(e) => {
-          if (e.target === e.currentTarget) dismiss();
-        }}
       >
-        {open && (
-          <div className="dialogBody">
-            <div className="bar">
-              <h2 id={id}>{title ?? label}</h2>
-              <button
-                type="button"
-                className="iconBtn"
-                aria-label="Close"
-                onClick={dismiss}
-              >
-                <XIcon size={19} />
-              </button>
-            </div>
-            {children}
-          </div>
-        )}
-      </dialog>
+        {children}
+      </Dialog>
     </>
   );
 }

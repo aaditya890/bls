@@ -4,6 +4,7 @@
    2. Derived tokens      6. Buttons and tags    10. Directory and ledger
    3. Base and type       7. Forms and dialogs   11. Toolbar and pagination
    4. Shell and header    8. Dashboard           12. States and breakpoints
+                                                 13. Extra charges
    ========================================================================== */
 
 /* 1. Theme palettes ------------------------------------------------------ */
@@ -680,7 +681,7 @@
   & .iconBtn,
   .outlineBtn,
   .primary,
-  .filters a,
+  .filters :is(a, button),
   .pick,
   .navtoggle {
     border-radius: var(--r-sm);
@@ -1627,6 +1628,10 @@ body:has(.spaAdmin dialog[open]) {
   & .visitHead .visitView {
     width: 4.4%;
   }
+  /* The owner's extra charge button sits beside View. */
+  & .visitTable:has(.extraVisit) .visitHead .visitView {
+    width: 86px;
+  }
   & .visit + .visit > * {
     border-top: 1px solid var(--line-soft);
   }
@@ -1755,7 +1760,7 @@ body:has(.spaAdmin dialog[open]) {
   & .visit .visitStatus .tag {
     margin-inline: auto;
   }
-  & .visit .viewVisit {
+  & .visit :is(.viewVisit, .extraVisit) {
     color: var(--sub);
     height: 31px;
     min-height: 31px;
@@ -1763,10 +1768,47 @@ body:has(.spaAdmin dialog[open]) {
     background: transparent;
     border-color: transparent;
   }
-  & .visit .viewVisit:is(:hover, :focus-visible) {
+  & .visit .extraVisit {
+    position: relative;
+    margin-inline-start: 2px;
+  }
+  /* A dot marks a visit that already has an extra charge. */
+  & .visit .extraVisit.added {
+    color: var(--accent);
+  }
+  & .visit .extraVisit.added::after {
+    content: "";
+    position: absolute;
+    top: 3px;
+    right: 3px;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--gold);
+    box-shadow: 0 0 0 2px var(--panel);
+  }
+  & .visit :is(.viewVisit, .extraVisit):is(:hover, :focus-visible) {
     background: var(--tint);
     border-color: color-mix(in srgb, var(--accent) 45%, transparent);
     color: var(--accent);
+  }
+}
+
+/* The narrowest full table has no width to spare for a second button, so the
+   two stack and the name keeps its room. */
+@container (min-width:980px) and (max-width:1059px) {
+  .spaAdmin {
+    & .visitTable:has(.extraVisit) .visitHead .visitView {
+      width: 4.4%;
+    }
+    & .visit .visitView:has(.extraVisit) {
+      padding-block: 4px;
+    }
+    & .visit .visitView:has(.extraVisit) > .iconBtn {
+      height: 28px;
+      min-height: 28px;
+      margin: 0;
+    }
   }
 }
 
@@ -1794,6 +1836,11 @@ body:has(.spaAdmin dialog[open]) {
       padding: 11px var(--row-inset);
       align-items: center;
       row-gap: 9px;
+    }
+    & .visitTable .visit:has(.extraVisit) {
+      grid-template-areas:
+        "name name name name phone phone phone date date date status status view view"
+        "start start finish finish room method method method cash cash upi upi amount amount";
     }
     & .visitTable .visit > :is(th, td) {
       border: 0;
@@ -1891,12 +1938,22 @@ body:has(.spaAdmin dialog[open]) {
       row-gap: 10px;
       padding-block: 13px;
     }
-    & .visit .viewVisit {
+    & .visitTable .visit:has(.extraVisit) {
+      grid-template-areas:
+        "name name name name status status status status view view view view"
+        "phone phone phone phone phone phone date date date date date date"
+        "start start start finish finish finish room room method method method method"
+        "cash cash cash cash upi upi upi upi amount amount amount amount";
+    }
+    & .visit :is(.viewVisit, .extraVisit) {
       width: 36px;
       height: 36px;
       min-height: 36px;
       background: var(--panel-2);
       border-color: var(--line-soft);
+    }
+    & .visit .extraVisit {
+      margin-inline-start: 4px;
     }
     & .visitTable .visit > .visitPhone,
     .visitTable .visit > .visitDate {
@@ -2403,8 +2460,9 @@ body:has(.spaAdmin dialog[open]) {
     width: fit-content;
     max-width: 100%;
   }
-  & .filters a {
+  & .filters :is(a, button) {
     border: 1px solid transparent;
+    background: none;
     text-transform: capitalize;
     padding: 5px 11px;
     min-height: 28px;
@@ -2413,11 +2471,11 @@ body:has(.spaAdmin dialog[open]) {
     color: var(--sub);
     border-radius: var(--r-xs);
   }
-  & .filters a:hover {
+  & .filters :is(a, button):hover {
     color: var(--ink);
     background: var(--panel);
   }
-  & .filters [aria-current="page"] {
+  & .filters :is([aria-current="page"], [aria-pressed="true"]) {
     background: var(--panel);
     color: var(--accent);
     border-color: var(--line);
@@ -2927,7 +2985,7 @@ body:has(.spaAdmin dialog[open]) {
     .recordActions > button {
       min-height: 38px;
     }
-    & .filters a {
+    & .filters :is(a, button) {
       min-height: 34px;
     }
     & .miniAction {
@@ -3014,5 +3072,395 @@ body:has(.spaAdmin dialog[open]) {
 @media (max-width: 350px) {
   .spaAdmin .visitTimes {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* 13. Extra charges ------------------------------------------------------ */
+.spaAdmin {
+  & .hideExtras {
+    color: var(--accent);
+    background: var(--tint);
+    border-color: color-mix(in srgb, var(--accent) 40%, transparent);
+  }
+
+  /* These two popups can outgrow the screen; their title stays whole. */
+  & dialog:has(.extraTotal, .extraFoot) .dialogBody > .bar:first-child {
+    top: 0;
+  }
+
+  /* One visit: what is on it, a form for one more, and the sum. */
+  & .visitIdentity > .recordCode {
+    flex: none;
+  }
+  & .extraList,
+  .extraEntries {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    border: 1px solid var(--line-soft);
+    border-radius: var(--r-md);
+    overflow: hidden;
+  }
+  & :is(.extraList, .extraEntries) li + li {
+    border-top: 1px solid var(--line-soft);
+  }
+  & .extraList li {
+    display: flex;
+    align-items: center;
+    gap: 4px 10px;
+    padding: 7px 8px 7px 13px;
+    background: var(--panel-2);
+  }
+  & .extraList li.editing {
+    background: var(--accent-soft);
+  }
+  & .extraList strong {
+    font-size: 14px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+  & .extraList li > span {
+    flex: 1;
+    min-width: 0;
+    font-size: 12.5px;
+    color: var(--sub);
+  }
+  & .extraList .miniAction + .miniAction {
+    margin-inline-start: -6px;
+  }
+  & .extraRemove {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    padding: 4px 5px 4px 0;
+    font-size: 13px;
+  }
+  & .extraRemove > :is(span, p) {
+    flex: 1 1 170px;
+    margin: 0;
+  }
+  & .extraRemove > p {
+    flex-basis: 100%;
+  }
+  & .extraRemove button {
+    min-height: 32px;
+    padding: 5px 12px;
+  }
+  & .extraForm .bar {
+    min-height: 20px;
+  }
+  & .extraForm .bar strong {
+    font-size: 13.5px;
+    font-weight: 650;
+  }
+  & .dialogBody .extraAmounts.pair {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  & .extraForm .actions > .primary {
+    flex: 1;
+    min-height: 40px;
+  }
+  & .extraForm .actions > .outlineBtn {
+    min-height: 40px;
+  }
+
+  /* Cash, UPI or both: three choices on show instead of a closed list. */
+  & .choice {
+    display: grid;
+    gap: 6px;
+    border: 0;
+    margin: 0;
+    padding: 0;
+    min-inline-size: 0;
+  }
+  & .choice legend {
+    padding: 0;
+    margin-bottom: 6px;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--sub);
+  }
+  & .choice > div {
+    position: relative;
+    display: grid;
+    grid-template-columns: 1fr 1fr 1.35fr;
+    gap: 8px;
+  }
+  & .choice label {
+    display: grid;
+    place-items: center;
+    min-height: var(--field);
+    padding: 6px 8px;
+    border: 1px solid var(--line);
+    border-radius: var(--r-md);
+    background: var(--base);
+    color: var(--ink);
+    font-size: 13px;
+    text-align: center;
+    cursor: pointer;
+    transition:
+      background 0.15s ease,
+      border-color 0.15s ease;
+  }
+  & .choice label:hover {
+    border-color: color-mix(in srgb, var(--sub) 40%, var(--line));
+  }
+  & .choice label:has(:checked) {
+    background: var(--tint);
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  & .choice label:has(:focus-visible) {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  & .choice input[type="radio"] {
+    position: absolute;
+    bottom: 4px;
+    width: 1px;
+    height: 1px;
+    min-height: 0;
+    padding: 0;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  & .extraTotal {
+    display: grid;
+    gap: 8px;
+    margin: 0;
+    padding: 13px 14px;
+    border: 1px solid var(--line-soft);
+    border-radius: var(--r-md);
+    background: var(--panel-2);
+    font-size: 13px;
+  }
+  & .extraTotal div {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  & .extraTotal dt {
+    color: var(--sub);
+  }
+  & .extraTotal dd {
+    margin: 0;
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
+  }
+  & .extraTotal div:last-child {
+    align-items: baseline;
+    padding-top: 9px;
+    border-top: 1px solid var(--line);
+  }
+  & .extraTotal div:last-child dt {
+    color: var(--ink);
+    font-weight: 650;
+  }
+  & .extraTotal div:last-child dd {
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--accent);
+  }
+  & .extraRetry {
+    display: grid;
+    justify-items: center;
+    gap: 12px;
+    padding: 18px 0;
+    text-align: center;
+  }
+  & .extraRetry p {
+    margin: 0;
+  }
+
+  /* The mini dashboard hangs from one spot, so the period buttons stay under
+     the pointer while the list below them grows and shrinks. */
+  & dialog.extraDialog {
+    width: min(620px, calc(100vw - 24px));
+    max-height: min(700px, calc(100dvh - 32px));
+    margin-top: max(16px, calc(50dvh - 350px));
+  }
+  & .extraPeriods {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px 14px;
+  }
+  & .extraPeriods .filters button {
+    min-width: 62px;
+  }
+  & .extraBoard {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+    transition: opacity 0.15s ease;
+  }
+  & .extraBoard[aria-busy="true"] {
+    opacity: 0.45;
+  }
+  & .extraHero {
+    display: grid;
+    gap: 2px;
+    padding: 16px 18px;
+    border: 1px solid color-mix(in srgb, var(--accent) 26%, transparent);
+    border-radius: var(--r-lg);
+    background: linear-gradient(
+      128deg,
+      color-mix(in srgb, var(--accent) 20%, var(--panel)),
+      var(--panel-2) 72%
+    );
+  }
+  & .extraHero > strong {
+    font-size: 40px;
+    font-weight: 700;
+    line-height: 1.12;
+    letter-spacing: -0.04em;
+  }
+  & .extraHero .mixBar {
+    height: 10px;
+    margin: 14px 0 0;
+  }
+  & .extraHero .mixKeys {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px 24px;
+    padding: 12px 0 0;
+  }
+  & .extraHero .mixKeys b {
+    font-size: 14px;
+  }
+  & .extraBars {
+    display: flex;
+    align-items: flex-end;
+    gap: 2px;
+    height: 118px;
+    margin-top: 6px;
+    padding-top: 20px;
+    border-bottom: 1px solid var(--line);
+  }
+  & .extraBars > span {
+    position: relative;
+    flex: 1;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    height: 100%;
+    border-radius: 4px 4px 0 0;
+  }
+  & .extraBars i {
+    display: block;
+    width: 100%;
+    max-width: 24px;
+    border-radius: 4px 4px 0 0;
+    background: var(--accent);
+  }
+  & .extraBars b {
+    position: absolute;
+    bottom: calc(100% + 5px);
+    z-index: 1;
+    padding: 0 3px;
+    font-size: 11px;
+    font-weight: 650;
+    line-height: 1.2;
+    white-space: nowrap;
+    color: var(--ink);
+    background: var(--panel);
+    border-radius: 4px;
+    font-variant-numeric: tabular-nums;
+    visibility: hidden;
+  }
+  /* The highest day carries its figure. Pointing at another day shows that
+     one instead, so two figures never sit on top of each other. */
+  & .extraBars .best b,
+  .extraBars > span:hover b {
+    visibility: visible;
+  }
+  & .extraBars:has(> span:hover) .best:not(:hover) b {
+    visibility: hidden;
+  }
+  & .extraBars > span:hover {
+    background: var(--hover);
+  }
+  & .extraNames {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 7px;
+  }
+  & .extraNames time {
+    font-size: 11px;
+  }
+  & .extraNames.week time {
+    flex: 1;
+    text-align: center;
+  }
+  & .extraEntries li {
+    display: flex;
+    align-items: start;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 10px 13px;
+  }
+  & .extraEntries li:hover {
+    background: var(--hover);
+  }
+  & .extraEntries .guest small {
+    font-size: 12px;
+  }
+  & .extraEntries .guest:last-child {
+    flex: none;
+    max-width: 52%;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+  /* Cancel stays in reach however long the list grows. */
+  & .extraFoot {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin: 0 -18px -18px;
+    padding: 12px 18px;
+    background: var(--panel);
+    border-top: 1px solid var(--line-soft);
+  }
+  & .extraFoot button {
+    flex: none;
+    margin-inline-start: auto;
+  }
+}
+@media (max-width: 760px) {
+  .spaAdmin {
+    & .extraFoot {
+      margin: 0 -15px -15px;
+      padding: 11px 15px;
+    }
+    & .extraHero {
+      padding: 14px 15px;
+    }
+    & .extraHero > strong {
+      font-size: 34px;
+    }
+  }
+}
+@media (max-width: 420px) {
+  .spaAdmin {
+    & .extraPeriods .filters {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      width: 100%;
+    }
+    & .extraPeriods .filters button {
+      min-width: 0;
+      padding-inline: 4px;
+    }
+    & .extraHero .mixKeys {
+      grid-template-columns: minmax(0, 1fr);
+    }
   }
 }
