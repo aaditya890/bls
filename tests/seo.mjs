@@ -6,6 +6,73 @@ const base = process.env.TEST_CANONICAL_ORIGIN;
 const robots = await (await fetch(origin + "/robots.txt")).text();
 const xml = await (await fetch(origin + "/sitemap.xml")).text();
 const urls = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
+// Search results, installs and the iOS home screen all need the brand mark.
+async function icons(page) {
+  await page.goto(origin);
+  const svg = await page.locator("link[rel=icon]").getAttribute("href");
+  const touch = await page
+    .locator("link[rel=apple-touch-icon]")
+    .getAttribute("href");
+  const manifestHref = await page
+    .locator("link[rel=manifest]")
+    .getAttribute("href");
+  for (const href of [svg, touch, manifestHref]) {
+    assert(href, "Missing icon or manifest link");
+    assert.equal(
+      (await fetch(origin + href, { method: "HEAD" })).status,
+      200,
+      href,
+    );
+  }
+  const manifest = await (await fetch(origin + manifestHref)).json();
+  assert.equal(manifest.start_url, "/");
+  assert(manifest.name.includes("Raipur"));
+  assert(manifest.icons.some((icon) => icon.purpose === "maskable"));
+  for (const icon of manifest.icons)
+    assert.equal(
+      (await fetch(origin + icon.src, { method: "HEAD" })).status,
+      200,
+      icon.src,
+    );
+}
+
+// The questions a visitor reads are the questions search engines are given.
+async function questions(page, graph, url) {
+  const faq = graph.find((n) => n["@type"] === "FAQPage");
+  assert(faq, url);
+  assert.equal(faq["@id"], url + "#faq");
+  const copy = await page.locator("#faq").innerText();
+  for (const entry of faq.mainEntity) {
+    assert(copy.includes(entry.name), entry.name);
+    assert(entry.acceptedAnswer.text.length > 10);
+  }
+}
+
+// A mistyped address answers 404 and names the spa without being indexed. The
+// page itself streams to the browser, so tests/pages.mjs checks what it says.
+async function missingPage(page) {
+  for (const path of ["/no-such-page", "/services/no-such-treatment", "/a/b"]) {
+    const response = await page.goto(origin + path);
+    assert.equal(response.status(), 404, path);
+    assert.match(
+      await page.locator("meta[name=robots]").getAttribute("content"),
+      /noindex/,
+      path,
+    );
+    assert.match(await page.title(), /Page not found \| Bliss Spa Raipur/, path);
+    assert.equal(await page.locator("link[rel=canonical]").count(), 0, path);
+    assert(!urls.includes(base + new URL(path, base).pathname), path);
+  }
+}
+
+// Returning visitors should not fetch the photography again.
+async function mediaCache() {
+  const header = (
+    await fetch(origin + "/bliss/flow.jpg", { method: "HEAD" })
+  ).headers.get("cache-control");
+  assert.match(header, /max-age=(\d{6,})/);
+}
+
 const browser = await chromium.launch({ channel: "chrome" });
 try {
   const page = await browser.newPage({ javaScriptEnabled: false });
@@ -35,11 +102,25 @@ try {
       /noindex/,
     );
     assert.equal(await page.locator("link[rel=canonical]").count(), 0);
+    await icons(page);
     console.log("Preview is excluded from indexing.");
   } else {
     assert(robots.includes("Sitemap: " + base + "/sitemap.xml"));
     assert(robots.includes("Disallow: /admin"));
+    assert(robots.includes("Disallow: /api/"));
     assert.equal(new Set(urls).size, urls.length);
+    // Every entry carries one build date and a crawl hint.
+    const stamps = new Set(
+      [...xml.matchAll(/<lastmod>([^<]+)<\/lastmod>/g)].map((m) => m[1]),
+    );
+    assert.equal(stamps.size, 1, "Sitemap dates must come from one build");
+    assert(!Number.isNaN(Date.parse([...stamps][0])));
+    assert.equal(
+      [...xml.matchAll(/<changefreq>/g)].length,
+      urls.length,
+      "Every URL needs a change frequency",
+    );
+    await icons(page);
     const fixed = [
       "",
       "about",
@@ -95,6 +176,10 @@ try {
         );
         assert.equal(spa.openingHoursSpecification.dayOfWeek.length, 7);
         assert.equal(spa.aggregateRating, undefined);
+        assert.match(spa.priceRange, /^₹[\d,]+(–₹[\d,]+)?$/);
+        assert.equal(spa.areaServed.name, "Raipur");
+        assert.equal(spa.currenciesAccepted, "INR");
+        await questions(page, graph, base + "/");
         assert.equal(await page.locator("#maintenance-title").count(), 0);
       } else if (!fixed.includes(url)) {
         const photo = await page
@@ -124,8 +209,47 @@ try {
             ),
           );
         }
+      } else {
+        const section = new URL(url).pathname.slice(1);
+        const trail = graph.find((n) => n["@type"] === "BreadcrumbList");
+        assert(trail, url);
+        assert.equal(trail.itemListElement.at(0).item, base + "/");
+        assert.equal(trail.itemListElement.at(-1).item, url);
+        const spa = graph.find((n) => n["@type"] === "DaySpa");
+        assert.equal(spa["@id"], base + "/#spa", url);
+        if (section === "services") {
+          const catalogue = graph.find((n) => n["@type"] === "CollectionPage")
+            .mainEntity.itemListElement;
+          assert.equal(
+            catalogue.length,
+            urls.length - fixed.length,
+            "One offer per published treatment",
+          );
+          for (const offer of catalogue) assert(urls.includes(offer.url));
+        }
+        if (section === "gallery") {
+          const photos = graph.find((n) => n["@type"] === "ImageGallery").image;
+          assert(photos.length >= 12);
+          for (const photo of photos)
+            assert(
+              xml.includes("<image:loc>" + photo.contentUrl + "</image:loc>"),
+              photo.contentUrl,
+            );
+        }
+        if (section === "contact") await questions(page, graph, url);
       }
+      // Local directories that never parse JSON-LD still find the address.
+      assert.equal(
+        await page.locator('meta[name="geo.region"]').getAttribute("content"),
+        "IN-CT",
+      );
+      assert.match(
+        await page.locator('meta[name="ICBM"]').getAttribute("content"),
+        /^21\.\d+, 81\.\d+$/,
+      );
     }
+    await missingPage(page);
+    await mediaCache();
     if (process.env.TEST_PRINTED_MENU === "true") assert.equal(offers, 25);
     console.log(
       "Live SEO checks passed for",
