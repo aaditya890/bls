@@ -11,6 +11,7 @@ import { workspace, access } from "./owner";
 import { guestContact, visitTime } from "../../lib/appointments";
 import { categories, grants, methods, toPaise, uuid, jobTitles } from "./model";
 import { avatarKey } from "./avatars";
+import { adminPath } from "./path";
 
 class InputError extends Error {}
 function check(
@@ -576,6 +577,6 @@ export async function manage(form: FormData) {
     revalidatePath("/", "layout");
     if (type === "service") revalidatePath("/sitemap.xml");
   }
-  revalidatePath("/admin");
+  revalidatePath(adminPath);
   return null;
 }

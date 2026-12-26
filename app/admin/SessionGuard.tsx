@@ -1,6 +1,7 @@
 "use client";
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
+import { adminPath } from "./path";
 
 export function SessionGuard() {
   useEffect(() => {
@@ -10,12 +11,12 @@ export function SessionGuard() {
       if (document.hidden || checking || disposed) return;
       checking = true;
       try {
-        const res = await fetch("/admin/session", {
+        const res = await fetch(adminPath + "/session", {
           cache: "no-store",
           signal: AbortSignal.timeout(8000),
         });
         if (!disposed && res.status === 401)
-          window.location.replace("/admin?error=expired");
+          window.location.replace(adminPath + "?error=expired");
       } catch {
         // Temporary network loss. Every data request still checks the session.
       } finally {

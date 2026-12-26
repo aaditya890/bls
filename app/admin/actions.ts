@@ -21,6 +21,7 @@ import {
   hasVisitDetails,
   completedStart,
 } from "./visitDetails";
+import { adminPath } from "./path";
 import { searchTerm, href, type Guest, uuid, methods } from "./model";
 
 function deviceName(ua: string) {
@@ -66,7 +67,7 @@ function sessionOf(token: string) {
 }
 
 export async function login(form: FormData) {
-  if (!canSignIn()) redirect("/admin");
+  if (!canSignIn()) redirect(adminPath);
   const email = String(form.get("email") ?? "")
     .trim()
     .toLowerCase();
@@ -79,11 +80,11 @@ export async function login(form: FormData) {
     !password ||
     password.length > 512
   )
-    redirect("/admin?error=login");
+    redirect(adminPath + "?error=login");
 
   const { data, error } = await db.auth.signInWithPassword({ email, password });
-  if (error?.status === 429) redirect("/admin?error=wait");
-  if (error || !data.session) redirect("/admin?error=login");
+  if (error?.status === 429) redirect(adminPath + "?error=wait");
+  if (error || !data.session) redirect(adminPath + "?error=login");
   const token = data.session.access_token;
   const ua = (await headers()).get("user-agent") ?? "";
   const registered = await client(token)!.rpc("register_owner_device", {
@@ -92,7 +93,7 @@ export async function login(form: FormData) {
   });
   if (registered.error || registered.data !== true) {
     await db.auth.signOut({ scope: "local" });
-    redirect("/admin?error=login");
+    redirect(adminPath + "?error=login");
   }
   const profile = await client(token)!.rpc("panel_access");
   if (
@@ -101,7 +102,7 @@ export async function login(form: FormData) {
     (profile.data.role === "admin" && email !== ownerEmail)
   ) {
     await db.auth.signOut({ scope: "local" });
-    redirect("/admin?error=login");
+    redirect(adminPath + "?error=login");
   }
   const jar = await cookies();
   // This sign-in replaces the browser's only copy of the old token, so the
@@ -115,7 +116,7 @@ export async function login(form: FormData) {
     maxAge: Math.min(sessionHours * 3600, data.session.expires_in),
   });
   jar.set(key + "-challenge", "", { ...cookieOptions, maxAge: 0 });
-  redirect("/admin");
+  redirect(adminPath);
 }
 
 export async function changePassword(form: FormData) {
@@ -127,25 +128,25 @@ export async function changePassword(form: FormData) {
     password === current ||
     password !== form.get("repeat")
   )
-    redirect("/admin?tab=settings&error=mismatch#security");
+    redirect(adminPath + "?tab=settings&error=mismatch#security");
   const owner = await ownerClient();
   const auth = client();
   const me = await access();
-  if (!owner || !auth || !me) redirect("/admin?error=expired");
+  if (!owner || !auth || !me) redirect(adminPath + "?error=expired");
   if (!current || current.length > 512)
-    redirect("/admin?tab=settings&error=current#security");
+    redirect(adminPath + "?tab=settings&error=current#security");
   // Use a fresh password session for this operation only. It cannot open the CRM.
   const check = await auth.auth.signInWithPassword({
     email: me.email,
     password: current,
   });
   if (check.error?.status === 429)
-    redirect("/admin?tab=settings&error=wait#security");
+    redirect(adminPath + "?tab=settings&error=wait#security");
   if (check.error || !check.data.session)
-    redirect("/admin?tab=settings&error=current#security");
+    redirect(adminPath + "?tab=settings&error=current#security");
   if (!(await owner.rpc("panel_access")).data) {
     await auth.auth.signOut({ scope: "local" });
-    redirect("/admin?error=expired");
+    redirect(adminPath + "?error=expired");
   }
   const { error } = await auth.auth.updateUser({
     password,
@@ -153,11 +154,13 @@ export async function changePassword(form: FormData) {
   });
   if (error) {
     await auth.auth.signOut({ scope: "local" });
-    redirect("/admin?tab=settings&error=change#security");
+    redirect(adminPath + "?tab=settings&error=change#security");
   }
   const result = await auth.auth.signOut({ scope: "global" });
   (await cookies()).set(key, "", { ...cookieOptions, maxAge: 0 });
-  redirect(result.error ? "/admin?error=changed" : "/admin?changed=1");
+  redirect(
+    result.error ? adminPath + "?error=changed" : adminPath + "?changed=1",
+  );
 }
 
 export async function revoke(form: FormData) {
@@ -187,7 +190,7 @@ export async function revoke(form: FormData) {
     redirect(list({ error: "session" }));
   if (device.current_device) {
     (await cookies()).set(key, "", { ...cookieOptions, maxAge: 0 });
-    redirect("/admin");
+    redirect(adminPath);
   }
   redirect(list({ removed: "1" }));
 }
@@ -329,7 +332,7 @@ export async function bookAppointment(form: FormData) {
     return {
       error: "Booking could not be verified. Refresh before trying again.",
     };
-  revalidatePath("/admin");
+  revalidatePath(adminPath);
   return { error: null };
 }
 

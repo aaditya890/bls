@@ -16,6 +16,7 @@ import { XIcon } from "@phosphor-icons/react/dist/csr/X";
 import { useExtraCharges } from "./ExtraCharges";
 import { href } from "./model";
 import { PanelLink } from "./Navigation";
+import { adminPath } from "./path";
 
 export function DirectoryToolbar({
   tab,
@@ -87,7 +88,7 @@ export function DirectoryToolbar({
           role="search"
           className="look"
           method="get"
-          action="/admin"
+          action={adminPath}
           aria-busy={searching}
           onSubmit={(e) => {
             e.preventDefault();

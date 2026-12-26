@@ -1,5 +1,5 @@
 import { cookies } from "next/headers";
-import { ownerClient, key, cookieOptions } from "../owner";
+import { ownerClient, key, cookieOptions } from "../../admin/owner";
 
 export async function GET() {
   const db = await ownerClient();

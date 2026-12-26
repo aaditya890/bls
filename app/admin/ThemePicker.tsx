@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { CheckIcon } from "@phosphor-icons/react/dist/csr/Check";
+import { adminPath } from "./path";
 import { adminThemes, themeCookie, type AdminTheme } from "./themes";
 
 export function ThemePicker({ initial }: { initial: AdminTheme }) {
@@ -28,7 +29,9 @@ export function ThemePicker({ initial }: { initial: AdminTheme }) {
                 themeCookie +
                 "=" +
                 id +
-                "; Path=/admin; Max-Age=31536000; SameSite=Lax" +
+                "; Path=" +
+                adminPath +
+                "; Max-Age=31536000; SameSite=Lax" +
                 (location.protocol === "https:" ? "; Secure" : "");
               router.refresh();
             }}

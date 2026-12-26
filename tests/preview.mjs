@@ -1,5 +1,11 @@
 import { chromium } from "playwright-core";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const [, adminPath] = readFileSync(
+  new URL("../app/admin/path.ts", import.meta.url),
+  "utf8",
+).match(/adminPath = "([^"]+)"/);
 const browser = await chromium.launch({ channel: "chrome" });
 try {
   for (const width of [390, 1440]) {
@@ -14,7 +20,7 @@ try {
       "/services/aromatherapy": "Choose a scent",
       "/gallery": "Gallery",
       "/contact": "Contact",
-      "/admin": "Workspace sign in",
+      [adminPath]: "Workspace sign in",
     })) {
       const response = await page.goto(
         (process.env.TEST_ORIGIN || "http://127.0.0.1:3478") + path,
@@ -45,7 +51,7 @@ try {
         );
       }
       const text = (await page.locator("body").innerText()).toLowerCase();
-      if (path !== "/admin" && process.env.MAINTENANCE_MODE === "true") {
+      if (path !== adminPath && process.env.MAINTENANCE_MODE === "true") {
         assert.equal(new URL(page.url()).pathname, "/");
         assert(text.includes("maintenance"), path);
       } else assert(text.includes(expected.toLowerCase()), path);
@@ -63,7 +69,7 @@ try {
             .getAttribute("content")
         ).includes("noindex"),
       );
-      if (path === "/admin")
+      if (path === adminPath)
         assert(response.headers()["cache-control"].includes("no-store"));
       console.log(width, path);
     }
