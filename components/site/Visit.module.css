@@ -306,6 +306,20 @@
 .faq .title {
   margin: 10px 0 clamp(20px, 1.9vw, 36px);
 }
+/* With no reviews beside them, the questions take both columns. */
+@media (min-width: 821px) {
+  .grid > .faq:only-child {
+    grid-column: 1/-1;
+    display: grid;
+    grid-template-columns: subgrid;
+    align-items: center;
+  }
+  .grid > .faq:only-child .title {
+    margin-bottom: 0;
+    font-size: clamp(45px, 6.4vw, 116px);
+    line-height: 1;
+  }
+}
 .faq details {
   border-top: 1px solid var(--rule);
 }

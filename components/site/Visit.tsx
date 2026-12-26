@@ -18,19 +18,23 @@ import s from "./Visit.module.css";
 export function Questions() {
   return (
     <div id="faq" className={s.faq} data-reveal="title">
-      <div className={s.label}>FAQs</div>
-      <h2 id="faq-title" className={s.title}>
-        Before <em>you arrive</em>
-      </h2>
-      {visitQuestions.map(([question, answer], index) => (
-        <details key={question} name="visit-questions" open={index === 0}>
-          <summary>
-            {question}
-            <span aria-hidden="true" />
-          </summary>
-          <p>{answer}</p>
-        </details>
-      ))}
+      <div>
+        <div className={s.label}>FAQs</div>
+        <h2 id="faq-title" className={s.title}>
+          Before <em>you arrive</em>
+        </h2>
+      </div>
+      <div>
+        {visitQuestions.map(([question, answer], index) => (
+          <details key={question} name="visit-questions" open={index === 0}>
+            <summary>
+              {question}
+              <span aria-hidden="true" />
+            </summary>
+            <p>{answer}</p>
+          </details>
+        ))}
+      </div>
     </div>
   );
 }
