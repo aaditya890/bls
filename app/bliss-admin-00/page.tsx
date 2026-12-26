@@ -1,23 +1,41 @@
 import { Suspense } from "react";
 import { cookies } from "next/headers";
-import { ThemePicker } from "./ThemePicker";
+import { ThemePicker } from "../admin/ThemePicker";
 import {
   adminTheme,
   defaultTheme,
   themeCookie,
   type AdminTheme,
-} from "./themes";
+} from "../admin/themes";
 import localFont from "next/font/local";
-import { Schedule, Customers, Dashboard } from "./Schedule";
-import { Expenses, Services, StaffList, Permissions, Website } from "./Records";
-import { PanelLink } from "./Navigation";
-import { Modal, Toast } from "./Controls";
-import { day, href, pageNumber, upperDayPeriod, type Query } from "./model";
-import { OwnerPasswordFields } from "./OwnerPasswordFields";
-import { OwnerSubmit, OwnerForm } from "./OwnerSubmit";
-import { SessionGuard, LiveSessions } from "./SessionGuard";
-import { changePassword, login, revoke } from "./actions";
-import { access, allowed, canSignIn, sessions, sessionHours } from "./owner";
+import { Schedule, Customers, Dashboard } from "../admin/Schedule";
+import {
+  Expenses,
+  Services,
+  StaffList,
+  Permissions,
+  Website,
+} from "../admin/Records";
+import { PanelLink } from "../admin/Navigation";
+import { Modal, Toast } from "../admin/Controls";
+import {
+  day,
+  href,
+  pageNumber,
+  upperDayPeriod,
+  type Query,
+} from "../admin/model";
+import { OwnerPasswordFields } from "../admin/OwnerPasswordFields";
+import { OwnerSubmit, OwnerForm } from "../admin/OwnerSubmit";
+import { SessionGuard, LiveSessions } from "../admin/SessionGuard";
+import { changePassword, login, revoke } from "../admin/actions";
+import {
+  access,
+  allowed,
+  canSignIn,
+  sessions,
+  sessionHours,
+} from "../admin/owner";
 import { SquaresFourIcon } from "@phosphor-icons/react/dist/ssr/SquaresFour";
 import { CalendarCheckIcon } from "@phosphor-icons/react/dist/ssr/CalendarCheck";
 import { UsersIcon } from "@phosphor-icons/react/dist/ssr/Users";
@@ -29,7 +47,7 @@ import { GearSixIcon } from "@phosphor-icons/react/dist/ssr/GearSix";
 import { FlowerLotusIcon } from "@phosphor-icons/react/dist/ssr/FlowerLotus";
 
 import { ArrowSquareOutIcon } from "@phosphor-icons/react/dist/ssr/ArrowSquareOut";
-import "./admin.css";
+import "../admin/admin.css";
 const font = localFont({
   src: "../(public)/fonts/modern.woff2",
   weight: "200 800",

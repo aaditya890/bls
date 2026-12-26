@@ -106,7 +106,9 @@ try {
     console.log("Preview is excluded from indexing.");
   } else {
     assert(robots.includes("Sitemap: " + base + "/sitemap.xml"));
-    assert(robots.includes("Disallow: /admin"));
+    // The workspace stays out of search by its own headers. Naming it here or in
+    // the sitemap would publish its address.
+    assert(!/admin/i.test(robots));
     assert(robots.includes("Disallow: /api/"));
     assert.equal(new Set(urls).size, urls.length);
     // Every entry carries one build date and a crawl hint.
@@ -136,7 +138,7 @@ try {
       descriptions = new Set();
     let offers = 0;
     for (const url of urls) {
-      assert(url.startsWith(base + "/") && !url.includes("/admin"), url);
+      assert(url.startsWith(base + "/") && !/admin/i.test(url), url);
       const response = await page.goto(origin + new URL(url).pathname);
       assert.equal(response.status(), 200, url);
       const title = await page.title();

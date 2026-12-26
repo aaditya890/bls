@@ -4,6 +4,7 @@ import { workspace } from "./owner";
 import { splitAmounts } from "./visitDetails";
 import { listSize } from "./paging";
 import { toPaise, uuid } from "./model";
+import { adminPath } from "./path";
 
 // Extra charges belong to the owner alone. Every action here asks for the
 // owner's login again, and the database refuses anyone else as well.
@@ -138,7 +139,7 @@ export async function saveCharge(
   // holds that one charge, so bring it up to date instead of adding another.
   if (!id && saved.error?.code === "23505") saved = await change(requestId);
   if (saved.error) return { issue: reason(saved.error, true) };
-  revalidatePath("/admin");
+  revalidatePath(adminPath);
   return { charge: charge(saved.data as Row) };
 }
 
@@ -162,7 +163,7 @@ export async function removeCharge(
     .eq("id", id)
     .eq("appointment_id", visit);
   if (error) return { issue: reason(error) };
-  revalidatePath("/admin");
+  revalidatePath(adminPath);
   return {};
 }
 

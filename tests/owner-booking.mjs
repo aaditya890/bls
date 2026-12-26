@@ -13,6 +13,12 @@ const [, buttonsKey, summaryKey] = readFileSync(
   "utf8",
 ).match(/extraKeys = \{ buttons: "([^"]+)", summary: "([^"]+)" \}/);
 
+// The panel's address, also set in one place.
+const [, adminPath] = readFileSync(
+  new URL("../app/admin/path.ts", import.meta.url),
+  "utf8",
+).match(/adminPath = "([^"]+)"/);
+
 const customer = {
   id: "a1012e13-6444-4e01-8849-48b39eca1ac4",
   name: "Fixture Guest",
@@ -793,19 +799,48 @@ try {
   for (let i = 0; i < 50; i++) {
     assert.equal(app.exitCode, null);
     try {
-      if ((await fetch(origin + "/admin")).ok) break;
+      if ((await fetch(origin + adminPath)).ok) break;
     } catch {}
     await wait(150);
   }
-  const retired = await fetch(origin + "/admin/setup");
-  assert.equal(retired.url, origin + "/admin");
+  const retired = await fetch(origin + adminPath + "/setup");
+  assert.equal(retired.url, origin + adminPath);
   assert.doesNotMatch(await retired.text(), /authenticator|setup QR/i);
+  // next.config.mjs repeats the address, so its headers have to follow a move.
+  assert.match(retired.headers.get("cache-control"), /no-store/);
+  assert.match(retired.headers.get("x-robots-tag"), /noindex/);
+  assert.equal(retired.headers.get("x-frame-options"), "DENY");
+  // The panel's first address is gone. Neither that nor the public site gives
+  // the present one away, not even in the data Next sends along with a page.
+  for (const [path, expected] of Object.entries({
+    "/admin": 404,
+    "/admin/setup": 404,
+    "/admin/session": 404,
+    "/": 200,
+    "/about": 200,
+    [`/services/${service.slug}`]: 200,
+    "/robots.txt": 200,
+    "/sitemap.xml": 200,
+  })) {
+    const open = await fetch(origin + path, { redirect: "manual" });
+    assert.equal(open.status, expected, path);
+    assert(!(await open.text()).includes(adminPath.slice(1)), path);
+  }
+  // The themes' artwork is addressed from the stylesheet and moves along.
+  const css = readFileSync(
+    new URL("../app/admin/admin.css", import.meta.url),
+    "utf8",
+  );
+  const art = [...css.matchAll(/url\("(\/[^"]+)"\)/g)].map((m) => m[1]);
+  assert(art.length);
+  for (const path of art)
+    assert.equal((await fetch(origin + path)).status, 200, path);
   browser = await chromium.launch({ channel: "chrome" });
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
   page.setDefaultTimeout(7000);
   await page.route("https://**/*", (r) => r.abort());
   const button = (name) => page.getByRole("button", { name, exact: true });
-  const url = origin + "/admin";
+  const url = origin + adminPath;
   const go = async (p, password, email = "owner@example.test") => {
     await p.goto(url);
     assert.equal(await p.locator("input:visible").count(), 2);
@@ -1793,7 +1828,7 @@ try {
   await Promise.all([
     page.waitForResponse(
       (res) =>
-        res.request().method() === "POST" && res.url().includes("/admin"),
+        res.request().method() === "POST" && res.url().includes(adminPath),
     ),
     button("Save contact details").click(),
   ]);

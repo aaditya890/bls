@@ -7,8 +7,10 @@ export default function robots(): MetadataRoute.Robots {
         rules: {
           userAgent: "*",
           allow: "/",
-          // The workspace and the booking endpoints hold no public content.
-          disallow: ["/admin", "/api/"],
+          // The booking endpoints hold no public content. The workspace asks not
+          // to be indexed in its own headers, and naming it here would publish
+          // its address.
+          disallow: "/api/",
         },
         sitemap: base + "/sitemap.xml",
         host: base,

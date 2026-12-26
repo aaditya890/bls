@@ -1,4 +1,6 @@
 "use client";
+import { adminPath } from "../admin/path";
+
 export default function ErrorView({ reset }: { reset: () => void }) {
   return (
     <main className="spaAdmin">
@@ -9,7 +11,7 @@ export default function ErrorView({ reset }: { reset: () => void }) {
           <button className="primary" onClick={() => reset()}>
             Try again
           </button>
-          <a className="textLink" href="/admin">
+          <a className="textLink" href={adminPath}>
             Back to the dashboard
           </a>
         </div>

@@ -5,6 +5,9 @@ export default {
     imageSizes: [32, 48, 64, 96, 128, 160, 256, 384],
   },
   devIndicators: false,
+  // Left on, every page under app/(public)/[section] carries the names of the
+  // folders beside it, and one of them is the workspace's address.
+  experimental: { optimisticRouting: false },
   async redirects() {
     const aliases = [
       "blisssparaipur.in",
@@ -50,7 +53,7 @@ export default {
         ],
       },
       {
-        source: "/admin/:path*",
+        source: "/bliss-admin-00/:path*",
         headers: [
           { key: "Cache-Control", value: "private, no-store" },
           { key: "X-Robots-Tag", value: "noindex, nofollow" },

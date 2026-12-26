@@ -1,3 +1,5 @@
+import { adminPath } from "./path";
+
 export const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
 export const rooms = Array.from({ length: 10 }, (_, i) =>
   String(i + 1).padStart(2, "0"),
@@ -114,7 +116,7 @@ export function href(
   const query = new URLSearchParams({ tab });
   for (const [key, value] of Object.entries(params))
     if (value) query.set(key, value);
-  return "/admin?" + query;
+  return adminPath + "?" + query;
 }
 
 export function recordCode(

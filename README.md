@@ -6,7 +6,7 @@ Use Node.js 22, run `npm ci`, copy `.env.example` to `.env.local` and start `npm
 
 Next.js builds public HTML and the sitemap ahead of time. The first request after 60 seconds serves the existing page and triggers a background refresh. If the database is unavailable during refresh, the last successful page stays available. Newly published treatment URLs can render on demand. Set publishing, domain and Supabase configuration before building. Rebuild if these settings change. The homepage is in `app/(public)/page.tsx`. Film, audio, booking and drawer controls live in `components/site` and `app/(public)/Navbar.tsx`. Static media goes in `public/bliss`. See [credits](CREDITS.md) for source details.
 
-Edit the public phone, street address and email in **Website Management**. The local or hosting environment provides defaults until you save an override. `config/site.ts` validates them and derives WhatsApp, call links and the display address. `CONTACT_EMAIL` is the spa inbox for enquiries and structured data. Set `WEB_THEME` to `ivory` or `espresso` and `ADMIN_THEME` to `light` or `dark`. Under **Settings & Permissions → Admin theme**, choose Ivory, Espresso, Forest, Sage or Midnight. The browser remembers that choice separately for `/admin`.
+Edit the public phone, street address and email in **Website Management**. The local or hosting environment provides defaults until you save an override. `config/site.ts` validates them and derives WhatsApp, call links and the display address. `CONTACT_EMAIL` is the spa inbox for enquiries and structured data. Set `WEB_THEME` to `ivory` or `espresso` and `ADMIN_THEME` to `light` or `dark`. Under **Settings & Permissions → Admin theme**, choose Ivory, Espresso, Forest, Sage or Midnight. The browser remembers that choice for the workspace alone.
 
 Page descriptions and the preview of the printed treatment menu live in `config/content.ts`. Preview includes active navigation and blocks search indexing. Maintenance mode keeps the main navigation disabled. When configured, Supabase is the source of published services, ordered by `display_order`. The public menu has a 60-second cache. Visitors can see earlier prices until the background refresh completes. Booking forms start with the rendered menu and refresh the names and slugs from `/api/service-options` on opening or focus. The database checks the selected service at submission. The admin workspace and appointment requests remain dynamic. Without database credentials the printed menu is used only for local preview or explicit offline tests. Keep credentials in ignored environment files, separate from deployment settings.
 
@@ -16,7 +16,7 @@ Set `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` on the server. For an empty pr
 
 ### Owner sign-in
 
-The owner signs in at `/admin` with an email and password. Keep public signups disabled. Use a confirmed email-only user in Supabase Auth and keep `ADMIN_EMAIL` separate from the public `CONTACT_EMAIL`. Supabase Auth manages the password. Replace the temporary password in **Change password** before exposing the site publicly.
+The owner signs in to the workspace with an email and password. Its address is `adminPath` in `app/admin/path.ts`. To move it, change that line and rename the folder of the same name in `app/` and in `public/`, the path in `next.config.mjs` and the artwork in `app/admin/admin.css`. The rest of the code and the tests read it from there. The public site never links to it and `robots.txt` does not name it, but this repository does, so the login is what protects it. Keep public signups disabled. Use a confirmed email-only user in Supabase Auth and keep `ADMIN_EMAIL` separate from the public `CONTACT_EMAIL`. Supabase Auth manages the password. Replace the temporary password in **Change password** before exposing the site publicly.
 
 Apply [006_owner_password.sql](supabase/006_owner_password.sql) after 005. This retires the old email challenge functions and adds private device registration. For a new project, generate a random 32-byte server secret, encode it as hex and store that value only in `ADMIN_SESSION_KEY`. Configure the same secret on the servers that share this owner registration. A fresh installation fails closed until a matching owner is provisioned.
 
@@ -32,7 +32,7 @@ An active, registered password session is required to access the workspace. Admi
 
 ### Shared appointments
 
-The website and `/admin` use `public.appointments`. Public visitors provide a name, mobile number, date and time in India. They can also choose a service. Its slug is stored on the same appointment record and preselected for the owner to confirm or change. The `request_appointment` function creates a pending row with source `website`. It grants no read access to the table. Repeat requests for the same active phone and start time do not create additional rows. Each number can submit up to three new website requests per hour.
+The website and the workspace use `public.appointments`. Public visitors provide a name, mobile number, date and time in India. They can also choose a service. Its slug is stored on the same appointment record and preselected for the owner to confirm or change. The `request_appointment` function creates a pending row with source `website`. It grants no read access to the table. Repeat requests for the same active phone and start time do not create additional rows. Each number can submit up to three new website requests per hour.
 
 Choose **Review and confirm** for a pending request. Select a treatment and duration, check the time and link the matching customer. The `panel_book` function updates the existing appointment and retains the **User created** badge. **Add appointment** creates a booked row with source `admin` and an **Admin created** badge. Both paths link a customer and store the treatment, menu duration, agreed amount and visit times. Prices are stored in paise. Staff allocation and availability checks remain manual.
 
@@ -41,7 +41,7 @@ Check the supplied room photos, review excerpts and Google profile details. Veri
 
 Use the server Supabase settings for the launch menu. For optional Google integration, set `GOOGLE_SITE_VERIFICATION` to the URL-prefix property's HTML verification token and `GA4_MEASUREMENT_ID` to the real G- ID. Both integrations stay off in preview and maintenance. DNS verification is separate for a domain property. Confirm domain ownership and submit `https://blisssparaipur.com/sitemap.xml` after launch.
 
-`robots.txt` allows everything except `/admin` and `/api/`, names the canonical host and points at the sitemap. The production sitemap includes the five main pages, privacy and booking terms, and one URL per published treatment. The gallery entry lists the fifteen full-size WebP photographs. All photos appear inline on the gallery page. Each has a smaller `-preview.webp` file for phones up to 540px wide. Keep the images in `public/bliss/gallery` and the `spaces` list in `config/content.ts` in sync. The first three entries are the reception, hallway and suite. Set `wide` for landscape photos. Keep the homepage tour separate. Service links share their treatment photo. Check that the published catalogue matches the menu before launch. The initial catalogue has 17 services and 25 duration and price combinations.
+`robots.txt` allows everything except `/api/`, names the canonical host and points at the sitemap. The production sitemap includes the five main pages, privacy and booking terms, and one URL per published treatment. The gallery entry lists the fifteen full-size WebP photographs. All photos appear inline on the gallery page. Each has a smaller `-preview.webp` file for phones up to 540px wide. Keep the images in `public/bliss/gallery` and the `spaces` list in `config/content.ts` in sync. The first three entries are the reception, hallway and suite. Set `wide` for landscape photos. Keep the homepage tour separate. Service links share their treatment photo. Check that the published catalogue matches the menu before launch. The initial catalogue has 17 services and 25 duration and price combinations.
 
 Every entry carries the date of the running build and a crawl hint. The date comes from the build, not the request, because search engines ignore a `lastmod` that moves every time they look.
 
@@ -63,13 +63,13 @@ A mistyped address answers HTTP 404 with `noindex`. Single-segment addresses and
 
 ### Caching and headers
 
-Files under `/bliss` are served with a thirty-day cache and a year of `stale-while-revalidate`, so returning visitors re-download no photography, film or audio. Their names stay the same across releases, so rename a file when a replacement has to reach everyone at once. Every response carries `X-Content-Type-Options: nosniff` and `Referrer-Policy: strict-origin-when-cross-origin`; `/admin` keeps its stricter set. Set HSTS at the host, not here, and only once all four domain names serve valid TLS.
+Files under `/bliss` are served with a thirty-day cache and a year of `stale-while-revalidate`, so returning visitors re-download no photography, film or audio. Their names stay the same across releases, so rename a file when a replacement has to reach everyone at once. Every response carries `X-Content-Type-Options: nosniff` and `Referrer-Policy: strict-origin-when-cross-origin`; the workspace keeps its stricter set. Set HSTS at the host, not here, and only once all four domain names serve valid TLS.
 
 The home page asks for `/bliss/flow.jpg` up front. It is the poster of the first hero film and the largest thing painted above the fold, and a video poster is not found by the browser's preload scanner.
 
 ## Admin panel scope
 
-Sign in at `/admin`. The dashboard uses Raipur local time. Total appointments counts all records. Today’s appointments and the chart exclude cancellations and missed visits. **Completed today** opens the visits scheduled today with Completed status. Pending requests cover all dates.
+Sign in to the workspace. The dashboard uses Raipur local time. Total appointments counts all records. Today’s appointments and the chart exclude cancellations and missed visits. **Completed today** opens the visits scheduled today with Completed status. Pending requests cover all dates.
 
 | Module | Scope |
 | --- | --- |

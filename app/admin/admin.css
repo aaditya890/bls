@@ -113,8 +113,8 @@
   --alert: #ab2240;
   --warn: #fff0d8;
   --soft: #f3effa;
-  --art-rail: url("/admin/spa-rail-lavender.webp");
-  --art-head: url("/admin/spa-head-lavender.webp");
+  --art-rail: url("/bliss-admin-00/spa-rail-lavender.webp");
+  --art-head: url("/bliss-admin-00/spa-head-lavender.webp");
   --art-blend: multiply;
   --wash-page:
     radial-gradient(900px 520px at 90% -4%, #e4d6fb 0%, transparent 58%),
@@ -143,8 +143,8 @@
   --alert: #9d1f2d;
   --warn: #fff0d8;
   --soft: #faeeed;
-  --art-rail: url("/admin/spa-rail-blush.webp");
-  --art-head: url("/admin/spa-head-blush.webp");
+  --art-rail: url("/bliss-admin-00/spa-rail-blush.webp");
+  --art-head: url("/bliss-admin-00/spa-head-blush.webp");
   --art-blend: multiply;
   --wash-page:
     radial-gradient(900px 520px at 90% -4%, #fbdbe1 0%, transparent 58%),
@@ -173,8 +173,8 @@
   --alert: #ffadbd;
   --warn: #4a3524;
   --soft: #272036;
-  --art-rail: url("/admin/spa-rail-amethyst.webp");
-  --art-head: url("/admin/spa-head-amethyst.webp");
+  --art-rail: url("/bliss-admin-00/spa-rail-amethyst.webp");
+  --art-head: url("/bliss-admin-00/spa-head-amethyst.webp");
   --art-blend: lighten;
   --wash-page:
     radial-gradient(920px 540px at 90% -6%, #332260 0%, transparent 60%),
