@@ -496,9 +496,11 @@ const weekday = new Intl.DateTimeFormat("en-IN", {
   timeZone: tz,
 });
 
-// The owner's mini dashboard: every extra charge in the chosen period.
+// The owner's mini dashboard: every extra charge in the chosen period. It opens
+// on all of them. A charge counts on the day of its visit, so one just added to
+// an older visit is not under Today, and opening there showed ₹0.
 function Board() {
-  const [period, setPeriod] = useState<ChargePeriod>("today");
+  const [period, setPeriod] = useState<ChargePeriod>("all");
   const [view, setView] = useState<ChargeSummary & { period: ChargePeriod }>();
   const [issue, setIssue] = useState("");
   const [adding, setAdding] = useState(false);
@@ -529,7 +531,7 @@ function Board() {
     });
   }
   useEffect(() => {
-    open("today");
+    open("all");
   }, []);
 
   const waiting = !issue && view?.period !== period;
@@ -614,7 +616,10 @@ function Board() {
       )}
       <div className="extraFoot">
         {view && !issue && (
-          <small>Already counted in your main dashboard totals.</small>
+          <small>
+            Counted on the day of the visit, and already in your main dashboard
+            totals.
+          </small>
         )}
         <button
           type="button"

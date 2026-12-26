@@ -1355,11 +1355,14 @@ try {
   const ownerRequest = await asked;
   const entries = popup.locator(".extraEntries li");
   const settled = popup.locator('.extraBoard[aria-busy="false"]');
-  await popup
-    .locator(".extraHero")
-    .getByText("₹400", { exact: true })
-    .waitFor();
+  // It opens on all of them, so a charge on an older visit is never missing.
+  const figure = (text) =>
+    popup.locator(".extraHero").getByText(text, { exact: true }).waitFor();
+  await figure("₹4,800");
+  assert.equal(await inside(popup, "All").getAttribute("aria-pressed"), "true");
   assert.equal(await extras.count(), 0);
+  await inside(popup, "Today").click();
+  await figure("₹400");
   for (const [name, bars] of [
     ["Week", 7],
     ["Month", 30],
@@ -1381,7 +1384,7 @@ try {
   await entries.nth(44).waitFor();
   assert.equal(await entries.count(), 45);
   assert.equal(await popup.getByText(/^Show more/).count(), 0);
-  assert.deepEqual([...new Set(chargePeriods)], [1, 7, 30, null]);
+  assert.deepEqual([...new Set(chargePeriods)], [null, 1, 7, 30]);
   await inside(popup, "Cancel").click();
   assert.equal(await popup.count(), 0);
   assert.equal(new URL(page.url()).search, "?tab=appointments");
