@@ -215,7 +215,7 @@ export async function lookupGuests(term: string) {
 }
 
 export async function bookAppointment(form: FormData) {
-  const db = await workspace("visits");
+  const db = await workspace("visits_edit");
   if (!db) return { error: "Sign in again to manage appointments." };
   const id = (k: string) => String(form.get(k) || "") || null;
   const details = await hasVisitDetails();

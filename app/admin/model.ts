@@ -17,12 +17,39 @@ export function toPaise(value: string) {
     : null;
 }
 
-export const grants = {
-  visits: "Appointments & customers",
+// What an admin can allow a staff login. The three for appointments are apart
+// because seeing, changing and deleting are given one by one.
+export const visitGrants = {
+  visits: {
+    label: "View appointments",
+    hint: "See appointments, customers and payments.",
+  },
+  visits_edit: {
+    label: "Edit appointments",
+    hint: "Add, change or cancel appointments, record payments and edit customers.",
+  },
+  visits_delete: {
+    label: "Delete appointments",
+    hint: "Permanently delete an appointment that has no payment.",
+  },
+};
+export const areaGrants = {
   services: "Services & packages",
   expenses: "Expenses",
   website: "Website management",
 };
+export const grants: string[] = [
+  ...Object.keys(visitGrants),
+  ...Object.keys(areaGrants),
+];
+// Nobody can change or delete what they cannot see. The database refuses one
+// without the other as well.
+export function withView(given: string[]) {
+  return given.some((key) => key !== "visits" && key in visitGrants) &&
+    !given.includes("visits")
+    ? ["visits", ...given]
+    : given;
+}
 export const categories = ["Body massage", "Special therapies", "Packages"];
 export type Guest = {
   code?: number;

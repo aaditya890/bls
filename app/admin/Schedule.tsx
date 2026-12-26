@@ -1,5 +1,5 @@
 import { hasVisitDetails } from "./visitDetails";
-import { access, workspace } from "./owner";
+import { access, allowed, workspace } from "./owner";
 import { sessionOptions } from "./options";
 import {
   AppointmentForm,
@@ -89,14 +89,16 @@ function bounds() {
   ];
 }
 async function choices(): Promise<Options> {
-  const [options, team] = await Promise.all([
+  const [options, team, person] = await Promise.all([
     sessionOptions(),
     loadTherapists(0),
+    access(),
   ]);
   return {
     today: localDay(),
     details: await hasVisitDetails(),
-    admin: (await access())?.role === "admin",
+    admin: person?.role === "admin",
+    canEdit: !!person && allowed(person, "visits_edit"),
     options,
     staff: team.slice(0, size),
     hasMoreStaff: team.length > size,
@@ -164,16 +166,18 @@ async function PaymentActions({
 function Price({
   row,
   admin,
+  canEdit,
   paid,
 }: {
   row: Row;
   admin: boolean;
+  canEdit: boolean;
   paid: number;
 }) {
   if (row.amount_paise == null) return <strong>Not set</strong>;
   const due = Math.max(0, row.amount_paise - paid);
   const payable = ["booked", "completed", "in_progress"].includes(row.status);
-  const collectible = due > 0 && payable;
+  const collectible = canEdit && due > 0 && payable;
   const correctable = admin && payable && paid >= 2 && row.payments.length <= 2;
   const cash = row.payments.find((p) => p.method === "cash")?.amount_paise;
   const upi = row.payments.find((p) => p.method === "upi")?.amount_paise;
@@ -258,6 +262,7 @@ function Visit({
     phone = r.guest_phone ?? r.customers?.phone ?? "";
   const booked = r.status === "booked",
     pending = r.status === "pending";
+  const { canEdit } = options;
   const therapist = options.staff.find((t) => t.id === r.staff_id);
   const start = new Date(r.starts_at);
   const service =
@@ -414,11 +419,16 @@ function Visit({
               </div>
               <div className="paymentFact">
                 <span className="factLabel">Payment</span>
-                <Price row={r} admin={options.admin} paid={paid} />
+                <Price
+                  row={r}
+                  admin={options.admin}
+                  canEdit={canEdit}
+                  paid={paid}
+                />
               </div>
             </div>
             <div className="actions">
-              {pending && (
+              {pending && canEdit && (
                 <Modal
                   label="Review and confirm"
                   title={"Confirm · " + name}
@@ -442,6 +452,7 @@ function Visit({
                 </Modal>
               )}
               {(booked || pending) &&
+                canEdit &&
                 change(
                   "move",
                   "Reschedule",
@@ -452,6 +463,7 @@ function Visit({
                   />,
                 )}
               {booked &&
+                canEdit &&
                 !r.therapist_name &&
                 !!options.staff.length &&
                 change(
@@ -463,7 +475,9 @@ function Visit({
                     initial={r.staff_id ?? undefined}
                   />,
                 )}
-              {(booked || pending) && change("cancelled", "Cancel appointment")}
+              {(booked || pending) &&
+                canEdit &&
+                change("cancelled", "Cancel appointment")}
               <div className="recordActions">
                 {r.customer_id && !history && (
                   <PanelLink
@@ -481,33 +495,35 @@ function Visit({
                   <PhoneIcon size={16} aria-hidden />
                   Call
                 </a>
-                <VisitEditor
-                  id={r.id}
-                  revision={r.revision}
-                  name={name}
-                  phone={phone}
-                  linked={!!r.customer_id}
-                  current={
-                    title +
-                    (r.amount_paise != null
-                      ? " · " + rupees(r.amount_paise)
-                      : "")
-                  }
-                  date={localDay(start)}
-                  time={localTime(r.starts_at)}
-                  movable={booked || pending}
-                  outTime={r.ends_at ? localTime(r.ends_at) : undefined}
-                  amount={r.amount_paise}
-                  room={r.room_no}
-                  receipt={
-                    r.payments.length === 1 &&
-                    r.payments[0].amount_paise === r.amount_paise
-                      ? r.payments[0].id
-                      : undefined
-                  }
-                  staffId={r.staff_id}
-                  choices={options}
-                />
+                {canEdit && (
+                  <VisitEditor
+                    id={r.id}
+                    revision={r.revision}
+                    name={name}
+                    phone={phone}
+                    linked={!!r.customer_id}
+                    current={
+                      title +
+                      (r.amount_paise != null
+                        ? " · " + rupees(r.amount_paise)
+                        : "")
+                    }
+                    date={localDay(start)}
+                    time={localTime(r.starts_at)}
+                    movable={booked || pending}
+                    outTime={r.ends_at ? localTime(r.ends_at) : undefined}
+                    amount={r.amount_paise}
+                    room={r.room_no}
+                    receipt={
+                      r.payments.length === 1 &&
+                      r.payments[0].amount_paise === r.amount_paise
+                        ? r.payments[0].id
+                        : undefined
+                    }
+                    staffId={r.staff_id}
+                    choices={options}
+                  />
+                )}
                 <DeleteRecord
                   kind="visit"
                   id={r.id}
@@ -679,7 +695,7 @@ export async function Schedule({ query }: { query: Query }) {
         last_visit: null,
       } as Guest)
     : undefined;
-  const addVisit = (
+  const addVisit = options.canEdit && (
     <Modal
       primary
       label={guest ? "Add revisit" : "Add appointment"}
@@ -711,7 +727,7 @@ export async function Schedule({ query }: { query: Query }) {
             </p>
           </div>
           <div className="actions">
-            <CustomerActions guest={guest} history />
+            {options.canEdit && <CustomerActions guest={guest} history />}
             {addVisit}
           </div>
         </div>
@@ -836,9 +852,11 @@ export async function Customers({ query }: { query: Query }) {
   return (
     <>
       <DirectoryToolbar tab="customers" q={query.q}>
-        <Modal primary label="Add customer & visit" shortLabel="+ Add">
-          <AppointmentForm {...options} completed />
-        </Modal>
+        {options.canEdit && (
+          <Modal primary label="Add customer & visit" shortLabel="+ Add">
+            <AppointmentForm {...options} completed />
+          </Modal>
+        )}
       </DirectoryToolbar>
       <section className="panel">
         <div className="panelTitle">
@@ -891,10 +909,14 @@ export async function Customers({ query }: { query: Query }) {
                 >
                   History
                 </PanelLink>
-                <Modal label="Add revisit">
-                  <AppointmentForm {...options} guest={g} completed />
-                </Modal>
-                <CustomerActions guest={g} />
+                {options.canEdit && (
+                  <>
+                    <Modal label="Add revisit">
+                      <AppointmentForm {...options} guest={g} completed />
+                    </Modal>
+                    <CustomerActions guest={g} />
+                  </>
+                )}
               </div>
             </div>
           </details>

@@ -1,10 +1,10 @@
 import { DeleteRecord, Toggle, Empty, Failed, Money, Pager } from "./Shared";
 import { Avatar, AvatarField } from "./avatars";
 import { Modal, Edit } from "./Controls";
+import { GrantFields } from "./GrantFields";
 import {
   categories,
   day,
-  grants,
   jobTitles,
   href,
   localDay,
@@ -401,17 +401,7 @@ export async function Permissions({ query }: { query: Query }) {
                     Staff can manage their own password and sessions. Select
                     additional access below.
                   </small>
-                  {Object.entries(grants).map(([key, label]) => (
-                    <label key={key} className="check">
-                      <input
-                        type="checkbox"
-                        name="grant"
-                        value={key}
-                        defaultChecked={account?.permissions?.includes(key)}
-                      />
-                      {label}
-                    </label>
-                  ))}
+                  <GrantFields given={account?.permissions ?? []} />
                 </Edit>
               </Modal>
             )}

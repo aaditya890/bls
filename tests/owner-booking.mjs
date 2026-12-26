@@ -42,6 +42,8 @@ const records = {
 let restricted = false,
   enhanced = true;
 let staffAreas = ["expenses"];
+// Requests the owner's own page sent, kept to be sent again by a staff login.
+const ownerSent = new Map();
 const extraCharges = [];
 const chargePeriods = [];
 let dropChargeReply = false;
@@ -380,6 +382,14 @@ const api = createServer(async (req, res) => {
   if (path === "/rest/v1/rpc/staff_access_list") return json([]);
   if (path === "/rest/v1/rpc/permission_page")
     return json(records.staff.slice(data.skip_rows, data.skip_rows + 21));
+  if (path === "/rest/v1/rpc/set_staff_access") {
+    assert(!restricted);
+    const person = records.staff.find((s) => s.id === data.person);
+    person.login_email = data.login;
+    person.permissions = data.areas;
+    person.enabled = data.allow_login;
+    return json(true);
+  }
   if (path === "/rest/v1/rpc/panel_customers")
     return json([{ ...customer, code: 1000, created_at: ticks }]);
   if (path === "/rest/v1/rpc/customer_page") return json([customer]);
@@ -388,7 +398,9 @@ const api = createServer(async (req, res) => {
     json({ code: "23503", message: "Still referenced" }, 409);
   if (path === "/rest/v1/rpc/delete_panel_record") {
     const { kind, record_key, expected } = data;
-    assert(!restricted);
+    assert(
+      !restricted || (kind === "visit" && staffAreas.includes("visits_delete")),
+    );
     if (kind === "announcement") {
       assert.equal(expected, settings.announcement);
       settings.enabled = false;
@@ -855,6 +867,17 @@ try {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
   page.setDefaultTimeout(7000);
   await page.route("https://**/*", (r) => r.abort());
+  page.on("request", (r) => {
+    if (restricted || !r.headers()["next-action"]) return;
+    const body = r.postDataBuffer()?.toString() ?? "";
+    const field = (name) =>
+      body.match(new RegExp(`name="[^"]*_${name}"\\r\\n\\r\\n([^\\r]*)`))?.[1];
+    if (field("kind") === "visit")
+      ownerSent.set(field("intent") ?? field("operation"), r);
+    else if (field("kind") === "customer" && !field("intent"))
+      ownerSent.set("customer", r);
+    else if (field("session") && !field("kind")) ownerSent.set("add", r);
+  });
   const button = (name) => page.getByRole("button", { name, exact: true });
   const url = origin + adminPath;
   const go = async (p, password, email = "owner@example.test") => {
@@ -2233,7 +2256,7 @@ try {
   assert.equal(await button("Delete expense").count(), 0);
   // Staff who look after appointments get no button and no summary, the keys
   // are ordinary searches for them, and the owner's own request is refused.
-  staffAreas = ["visits", "services", "expenses", "website"];
+  staffAreas = ["visits", "visits_edit", "services", "expenses", "website"];
   enhanced = true;
   await open("appointments");
   for (const key of [buttonsKey, summaryKey]) {
@@ -2250,7 +2273,127 @@ try {
     data: ownerRequest.postDataBuffer(),
   });
   assert.match(await replay.text(), /Access unavailable/);
+  // Seeing, changing and deleting an appointment are given one by one. The
+  // page offers what was given, and the owner's own requests, sent again by a
+  // staff login, are refused for the rest before they reach the database.
+  appointments.unshift({
+    ...appointment,
+    id: testId(301),
+    customer_id: customer.id,
+    status: "booked",
+    source: "admin",
+    guest_name: "Unpaid Guest",
+    guest_phone: "9000000061",
+    amount_paise: 169900,
+    ends_at: "2099-03-21T10:45:00Z",
+    payments: [],
+  });
+  const unpaid = page.locator("tr.visit").filter({ hasText: "Unpaid Guest" });
+  const changes = [
+    "Record payment",
+    "Reschedule",
+    "Cancel appointment",
+    "Edit appointment",
+  ];
+  const offered = async (names) => {
+    await open("appointments");
+    assert.equal(
+      await button("Add appointment").count(),
+      names.includes("Edit appointment") ? 1 : 0,
+    );
+    await view(unpaid);
+    const found = [];
+    for (const name of [...changes, "Delete appointment"])
+      if (await inside(unpaid, name).count()) found.push(name);
+    assert.deepEqual(found, names);
+    await unpaid.getByRole("link", { name: /^Call/ }).waitFor();
+  };
+  const refused = async (names) => {
+    const before = JSON.stringify([...postCounts]);
+    for (const name of names) {
+      const asked = ownerSent.get(name);
+      assert(asked, "the owner never sent " + name);
+      const { cookie: _, ...sent } = asked.headers();
+      const answer = await page.request.post(asked.url(), {
+        headers: sent,
+        data: asked.postDataBuffer(),
+      });
+      assert.match(
+        await answer.text(),
+        /Access unavailable|Sign in again to manage/,
+        name + " was not refused",
+      );
+    }
+    assert.equal(JSON.stringify([...postCounts]), before);
+  };
+  const writes = ["add", "edit", "move", "pay", "cancelled", "customer"];
+  staffAreas = ["visits"];
+  await offered([]);
+  if (process.env.ADMIN_QA)
+    await page.screenshot({ path: ".next/qa-staff-view.png" });
+  await refused([...writes, "delete"]);
+  await open("customers");
+  assert.equal(await button("Add customer & visit").count(), 0);
+  await page.locator(".customerFold summary").first().click();
+  await page.getByRole("link", { name: "History", exact: true }).waitFor();
+  for (const name of ["Add revisit", "Edit customer", "Delete customer"])
+    assert.equal(await button(name).count(), 0, name);
+  staffAreas = ["visits", "visits_edit"];
+  await offered(changes);
+  await refused(["delete"]);
+  await open("customers");
+  await page.locator(".customerFold summary").first().click();
+  await button("Edit customer").waitFor();
+  assert.equal(await button("Delete customer").count(), 0);
+  staffAreas = ["visits", "visits_delete"];
+  await offered(["Delete appointment"]);
+  await refused(writes);
+  const kept = appointments.length;
+  await inside(unpaid, "Delete appointment").click();
+  await burst("delete_panel_record");
+  await unpaid.waitFor({ state: "hidden" });
+  assert.equal(appointments.length, kept - 1);
   restricted = false;
+  // The owner decides it with three boxes. Edit and Delete bring View along,
+  // and nothing in the dialog is about extra charges or their keys.
+  records.staff.push({
+    id: testId(302),
+    name: "Desk Staff",
+    phone: "9000000062",
+    email: "desk@example.test",
+    job_title: "Receptionist",
+    active: true,
+  });
+  await open("settings");
+  const member = page.locator(".entry").filter({ hasText: "Desk Staff" });
+  await inside(member, "Permissions").click();
+  const box = (name) => popup.getByRole("checkbox", { name });
+  const ticked = () =>
+    popup
+      .locator("[name=grant]:checked")
+      .evaluateAll((all) => all.map((el) => el.value));
+  assert.deepEqual(await ticked(), []);
+  await box(/^Edit appointments/).check();
+  assert.deepEqual(await ticked(), ["visits", "visits_edit"]);
+  await box(/^Delete appointments/).check();
+  await box(/^View appointments/).uncheck();
+  assert.deepEqual(await ticked(), []);
+  await box("Expenses").check();
+  await box(/^Delete appointments/).check();
+  await box("Allow sign-in").check();
+  assert.doesNotMatch(await popup.innerText(), /charge/i);
+  assert(!(await popup.innerText()).includes(buttonsKey.slice(1)));
+  if (process.env.ADMIN_QA)
+    await page.screenshot({ path: ".next/qa-permissions.png" });
+  await inside(popup, "Save permissions").click();
+  await popup.waitFor({ state: "hidden" });
+  const desk = records.staff.at(-1);
+  assert.deepEqual(desk.permissions.slice().sort(), [
+    "expenses",
+    "visits",
+    "visits_delete",
+  ]);
+  assert(desk.enabled && desk.login_email === "desk@example.test");
   if (process.env.ADMIN_QA) {
     await open("appointments");
     await page.screenshot({ path: ".next/qa-desktop.png" });

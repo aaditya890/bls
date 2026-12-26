@@ -1,7 +1,7 @@
 import { href, pageNumber, type Query } from "./model";
 import { listSize } from "./paging";
 import { PanelLink } from "./Navigation";
-import { access } from "./owner";
+import { access, allowed } from "./owner";
 import { Edit, Modal } from "./Controls";
 export function Pager({
   query,
@@ -153,7 +153,9 @@ export async function DeleteRecord({
   back?: string;
   visit?: string;
 }) {
-  if ((await access())?.role !== "admin") return null;
+  const person = await access();
+  if (!person || !allowed(person, kind === "visit" ? "visits_delete" : "admin"))
+    return null;
   const item = recordLabels[kind],
     label = "Delete " + item;
   return (

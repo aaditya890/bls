@@ -9,7 +9,15 @@ import {
 } from "./visitDetails";
 import { workspace, access } from "./owner";
 import { guestContact, visitTime } from "../../lib/appointments";
-import { categories, grants, methods, toPaise, uuid, jobTitles } from "./model";
+import {
+  categories,
+  grants,
+  methods,
+  toPaise,
+  uuid,
+  jobTitles,
+  withView,
+} from "./model";
 import { avatarKey } from "./avatars";
 import { adminPath } from "./path";
 
@@ -21,8 +29,8 @@ function check(
   if (!value) throw new InputError(message);
 }
 const areas: Record<string, string> = {
-  visit: "visits",
-  customer: "visits",
+  visit: "visits_edit",
+  customer: "visits_edit",
   payment: "admin",
   service: "services",
   staff: "admin",
@@ -74,9 +82,13 @@ export async function manage(form: FormData) {
     type = str("kind");
   if (!Object.hasOwn(areas, type)) return "Unknown action.";
   const removing = str("intent") === "delete";
-  const db = await workspace(removing ? "admin" : areas[type]);
+  // An appointment is the one record a staff login can be allowed to delete.
+  const db = await workspace(
+    !removing ? areas[type] : type === "visit" ? "visits_delete" : "admin",
+  );
   if (!db)
     return "Access unavailable. Check your permissions or sign in again.";
+  const admin = removing && (await access())?.role === "admin";
   function saved(result: {
     error: { message: string; code: string } | null;
     data: unknown;
@@ -107,8 +119,9 @@ export async function manage(form: FormData) {
       };
       if (result.error.code === "23503") {
         const linked: Record<string, string> = {
-          visit:
-            "This appointment has payments or extra charges. Cancel it to preserve the payment history.",
+          visit: admin
+            ? "This appointment has payments or extra charges. Cancel it to preserve the payment history."
+            : "This appointment has linked records and cannot be deleted. Cancel it instead, or ask your admin.",
           customer:
             "This customer has visit history. The profile must stay linked to those visits.",
           service:
@@ -439,8 +452,8 @@ export async function manage(form: FormData) {
         }
         case "permissions": {
           check(uuid.test(id));
-          const permissions = form.getAll("grant").map(String);
-          check(permissions.every((g) => Object.hasOwn(grants, g)));
+          const permissions = withView(form.getAll("grant").map(String));
+          check(permissions.every((g) => grants.includes(g)));
           saved(
             await db.rpc("set_staff_access", {
               person: id,
