@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { done, useSave } from "./Controls";
 import { manage } from "./manage";
-import { actions, grantKey, tabGrants, withView } from "./model";
+import { actions, grantKey, tabGrants, withoutView, withView } from "./model";
 
 // Four groups without the letters and digits that get misread, because this
 // one is read out or copied by hand for somebody else.
@@ -27,9 +27,9 @@ function GrantTable({ given }: { given: string[] }) {
     setOn((now) =>
       checked
         ? withView([...now, key])
-        : now.filter((k) =>
-            key === area ? k.split("_")[0] !== area : k !== key,
-          ),
+        : key === area
+          ? withoutView(now, area)
+          : now.filter((k) => k !== key),
     );
   return (
     <table className="grantTable">
@@ -227,8 +227,9 @@ export function StaffAccess({
       <GrantTable given={given} />
       <small>
         On Appointments, Edit includes cancelling and recording payments. On
-        Staff, View includes salaries. Everyone can change their own password
-        under Settings.
+        Staff, View includes salaries. Visit Plus means the extra charges on
+        visits and their totals. Everyone can change their own password under
+        Settings.
       </small>
       {error && <p role="alert">{error}</p>}
       <button className="primary" disabled={busy}>

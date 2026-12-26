@@ -565,13 +565,18 @@ const api = createServer(async (req, res) => {
     return json(true);
   }
   if (path.includes("/extra_charge")) {
-    // A staff login must be turned away before a request is ever sent.
-    assert(!restricted, "staff reached the extra charges");
+    // A staff login is turned away before a request it may not make is sent.
+    const need = { POST: "_add", PATCH: "_edit", DELETE: "_delete" };
+    const right =
+      "charges" + (path.includes("/rpc/") ? "" : (need[req.method] ?? ""));
+    assert(!restricted || staffAreas.includes(right), "staff without " + right);
     if (!enhanced)
       return json({ code: "PGRST205", message: "Not in the schema" }, 404);
   }
   if (path === "/rest/v1/extra_charges") {
     const params = new URL(req.url, "http://localhost").searchParams;
+    if (req.method === "GET" && params.has("id"))
+      return json(extraCharges.find((c) => params.get("id") === "eq." + c.id));
     if (req.method === "GET") {
       const visits = params.get("appointment_id").slice(4, -1).split(",");
       assert(visits.length <= 10);
@@ -1410,6 +1415,18 @@ try {
   await wait(500);
   assert.equal(new URL(page.url()).search, "?tab=appointments");
   assert.equal(await keyBox.inputValue(), part);
+  // One of each thing the owner asks the server for here, under the permission
+  // a staff login needs for it, to send again later.
+  const chargeSent = new Map();
+  const keepSent = (r) => {
+    if (!r.headers()["next-action"]) return;
+    const body = r.postDataBuffer()?.toString() ?? "";
+    if (body.includes('_paid_by"'))
+      chargeSent.set(/\d_id"/.test(body) ? "charges_edit" : "charges_add", r);
+    else if (/^\["[0-9a-f]{8}-/.test(body)) chargeSent.set("charges_delete", r);
+    else chargeSent.set(body.startsWith("[[") ? "charges" : "charges sum", r);
+  };
+  page.on("request", keepSent);
   await keyBox.fill(buttonsKey);
   await extras.first().waitFor();
   assert.equal(await extras.count(), await page.locator("tr.visit").count());
@@ -1461,15 +1478,21 @@ try {
   await button("Hide extra charges").click();
   assert.equal(await extras.count(), 0);
   assert.equal(await button("Hide extra charges").count(), 0);
-  const asked = page.waitForRequest((r) => !!r.headers()["next-action"]);
   await keyBox.fill(summaryKey);
-  const ownerRequest = await asked;
   const entries = popup.locator(".extraEntries li");
   const settled = popup.locator('.extraBoard[aria-busy="false"]');
   // It opens on all of them, so a charge on an older visit is never missing.
   const figure = (text) =>
     popup.locator(".extraHero").getByText(text, { exact: true }).waitFor();
   await figure("₹4,800");
+  page.off("request", keepSent);
+  assert.deepEqual([...chargeSent.keys()].sort(), [
+    "charges",
+    "charges sum",
+    "charges_add",
+    "charges_delete",
+    "charges_edit",
+  ]);
   assert.equal(await inside(popup, "All").getAttribute("aria-pressed"), "true");
   assert.equal(await extras.count(), 0);
   await inside(popup, "Today").click();
@@ -2311,12 +2334,103 @@ try {
     assert.equal(await popup.count(), 0);
   }
   assert.doesNotMatch(await page.content(), /extra.?charge/i);
-  const { cookie: _, ...sent } = ownerRequest.headers();
-  const replay = await page.request.post(ownerRequest.url(), {
-    headers: sent,
-    data: ownerRequest.postDataBuffer(),
-  });
-  assert.match(await replay.text(), /Access unavailable/);
+  const chargesBefore = JSON.stringify(extraCharges);
+  const chargeRights = ["charges", "charges_add", "charges_edit"].concat(
+    "charges_delete",
+  );
+  const refusedCharge = async (name) => {
+    const asked = chargeSent.get(name);
+    const { cookie: _, ...sent } = asked.headers();
+    const replay = await page.request.post(asked.url(), {
+      headers: sent,
+      data: asked.postDataBuffer(),
+    });
+    assert.match(await replay.text(), /Access unavailable/, name);
+    assert.equal(JSON.stringify(extraCharges), chargesBefore, name);
+  };
+  for (const name of chargeSent.keys()) await refusedCharge(name);
+  // Visit Plus gives them in four parts. The same keys bring them out, each
+  // part shows its own button and nothing else, and a request for a part that
+  // was not given is refused.
+  for (const given of chargeRights) {
+    staffAreas = [...new Set(["visits", "charges", given])];
+    await open("appointments");
+    assert.equal(await extras.count(), 0);
+    await keyBox.fill(buttonsKey);
+    await extras.first().waitFor();
+    assert.equal(await extras.count(), await page.locator("tr.visit").count());
+    await charged.click();
+    await popup.getByText("₹400", { exact: true }).first().waitFor();
+    for (const [part, name] of [
+      ["charges_add", "Add extra charge"],
+      ["charges_edit", "Edit ₹400"],
+      ["charges_delete", "Delete ₹400"],
+    ])
+      assert.equal(
+        await inside(popup, name).count(),
+        part === given ? 1 : 0,
+        given + ": " + name,
+      );
+    if (process.env.ADMIN_QA)
+      await page.screenshot({ path: `.next/qa-plus-${given}.png` });
+    if (given === "charges_edit") {
+      await inside(popup, "Edit ₹400").click();
+      await inside(popup, "Save changes").click();
+      await popup.getByText("Extra charge updated").waitFor();
+      assert.equal(await inside(popup, "Add extra charge").count(), 0);
+    }
+    await inside(popup, "Close").click();
+    if (given === "charges_add") {
+      // An answer lost on the way is found again without changing anything.
+      dropChargeReply = true;
+      await charged.click();
+      await popup.getByLabel("Extra amount (₹)").fill("60");
+      await pick("UPI");
+      await inside(popup, "Add ₹60").click();
+      await popup.getByText(/will not be added twice/).waitFor();
+      await inside(popup, "Add ₹60").click();
+      await popup.getByText("Extra charge added").waitFor();
+      assert.deepEqual(await sums(), ["₹2,500", "₹460", "₹2,960"]);
+      await inside(popup, "Close").click();
+      assert.equal(extraCharges.length, 2);
+      extraCharges.pop();
+    }
+    if (given === "charges") {
+      await keyBox.fill(summaryKey);
+      await figure("₹4,800");
+      await inside(popup, "Cancel").click();
+    }
+    for (const name of [
+      "Add appointment",
+      "Edit appointment",
+      "Record payment",
+    ])
+      assert.equal(
+        await page
+          .getByRole("button", { name, exact: true, includeHidden: true })
+          .count(),
+        0,
+      );
+    assert.equal(JSON.stringify(extraCharges), chargesBefore);
+  }
+  for (const name of chargeRights) {
+    staffAreas = ["visits", "visits_edit", ...chargeRights].filter((right) =>
+      name === "charges" ? !right.startsWith(name) : right !== name,
+    );
+    await refusedCharge(name);
+  }
+  // The last part given alone: deleting one says so and leaves no form behind.
+  staffAreas = ["visits", "charges", "charges_delete"];
+  await open("appointments");
+  await keyBox.fill(buttonsKey);
+  await charged.click();
+  await inside(popup, "Delete ₹400").click();
+  await inside(popup, "Delete").click();
+  await popup.getByText("Extra charge deleted").waitFor();
+  assert.equal(await popup.locator(".extraForm").count(), 0);
+  await inside(popup, "Close").click();
+  assert.equal(extraCharges.length, 0);
+  extraCharges.push(...JSON.parse(chargesBefore));
   // Every tab is given in four parts. The page offers what was given, and the
   // owner's own requests, sent again by a staff login, are refused for the
   // rest before they reach the database.
@@ -2476,7 +2590,8 @@ try {
   assert.equal(appointments.length, kept - 1);
   restricted = false;
   // The owner makes the login here, email, password and all, and sees the
-  // password once. Nothing in the dialog is about extra charges or their keys.
+  // password once. Visit Plus is off to begin with, needs Appointments, and is
+  // said in plain words without the keys.
   await open("settings");
   const member = page.locator(".entry").filter({ hasText: "Desk Staff" });
   await inside(member, "Permissions").click();
@@ -2485,18 +2600,37 @@ try {
     popup
       .locator("[name=grant]:checked")
       .evaluateAll((all) => all.map((el) => el.value));
-  assert.equal(await popup.locator("[name=grant]").count(), 25);
+  assert.equal(await popup.locator("[name=grant]").count(), 29);
   assert.deepEqual(await ticked(), []);
   await box("Appointments · Edit").check();
   assert.deepEqual(await ticked(), ["visits", "visits_edit"]);
   await box("Appointments · Delete").check();
   await box("Appointments · View").uncheck();
   assert.deepEqual(await ticked(), []);
+  await box("Visit Plus · Add").check();
+  assert.deepEqual(await ticked(), ["visits", "charges", "charges_add"]);
+  await box("Visit Plus · View").uncheck();
+  assert.deepEqual(await ticked(), ["visits"]);
+  await box("Visit Plus · Delete").check();
+  await box("Appointments · View").uncheck();
+  assert.deepEqual(await ticked(), []);
+  assert.deepEqual(
+    await popup.locator(".grantTable tbody th").allInnerTexts(),
+    [
+      ...["Dashboard", "Appointments", "Customers", "Services & packages"],
+      ...["Staff", "Expenses", "Visit Plus", "Website"],
+    ],
+  );
   await box("Dashboard · View").check();
   await box("Appointments · Add").check();
   await box("Expenses · Delete").check();
-  assert.doesNotMatch(await popup.innerText(), /charge|supabase/i);
-  assert(!(await popup.innerText()).includes(buttonsKey.slice(1)));
+  assert.match(
+    await popup.innerText(),
+    /Visit Plus means the extra charges on visits/,
+  );
+  assert.doesNotMatch(await popup.innerText(), /supabase/i);
+  for (const key of [buttonsKey, summaryKey])
+    assert(!(await popup.innerText()).includes(key.slice(1)));
   const secretBox = popup.getByLabel("Password", { exact: false });
   await inside(popup, "Create login").click();
   assert.equal(staffSecrets.length, 0, "a new login needs a password");
@@ -2576,7 +2710,7 @@ try {
     false,
   );
   console.log(
-    "Passed owner password login, session revocation, website confirmation, manual booking, payment methods, revisit, expenses, staff access, service and website changes, extra charges for the owner alone, password change and logout.",
+    "Passed owner password login, session revocation, website confirmation, manual booking, payment methods, revisit, expenses, staff access, service and website changes, extra charges for the owner and whoever has Visit Plus, password change and logout.",
   );
 } finally {
   await browser?.close();

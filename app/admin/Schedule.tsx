@@ -14,7 +14,11 @@ import {
 import { Edit, Modal } from "./Controls";
 import { Allow, DeleteRecord, Empty, Failed, Pager } from "./Shared";
 import { DirectoryToolbar } from "./DirectoryToolbar";
-import { ExtraCharges, ExtraChargeButton } from "./ExtraCharges";
+import {
+  ExtraCharges,
+  ExtraChargeButton,
+  type ChargeRights,
+} from "./ExtraCharges";
 import {
   href,
   day,
@@ -75,9 +79,9 @@ type Row = {
   services: { title: string } | null;
   payments: { id: string; amount_paise: number; method: string }[];
 };
-// Typed into the appointments search box by the owner. They only keep the
-// screen tidy. What protects an extra charge is the owner's own login, which
-// the server and the database both ask for.
+// Typed into the appointments search box. They only keep the screen tidy. What
+// protects an extra charge is the login: the owner's, or one that was given
+// Visit Plus. The server and the database both ask for it.
 const extraKeys = { buttons: "/@9085", summary: "/@7890" };
 const columns =
   "id,revision,created_at,source,customer_id,staff_id,service_title,service_slug,guest_name,guest_phone,starts_at,status,amount_paise,ends_at,customers(name,phone),services(title),payments(id,amount_paise,method)";
@@ -88,7 +92,7 @@ function bounds() {
     new Date(start.getTime() + 86400000).toISOString(),
   ];
 }
-type Choices = Options & { canEdit: boolean };
+type Choices = Options & { canEdit: boolean; charges: ChargeRights | null };
 async function choices(): Promise<Choices> {
   const [options, team, person] = await Promise.all([
     sessionOptions(),
@@ -100,6 +104,14 @@ async function choices(): Promise<Choices> {
     details: await hasVisitDetails(),
     admin: person?.role === "admin",
     canEdit: !!person && allowed(person, "visits_edit"),
+    charges:
+      person && allowed(person, "charges")
+        ? {
+            add: allowed(person, "charges_add"),
+            edit: allowed(person, "charges_edit"),
+            remove: allowed(person, "charges_delete"),
+          }
+        : null,
     options,
     staff: team.slice(0, size),
     hasMoreStaff: team.length > size,
@@ -544,7 +556,7 @@ function Visit({
             </div>
           </div>
         </Modal>
-        {options.admin && !history && (
+        {options.charges && !history && (
           <ExtraChargeButton
             visit={r.id}
             name={name}
@@ -827,9 +839,13 @@ export async function Schedule({ query }: { query: Query }) {
       </section>
     </>
   );
-  if (!options.admin || history) return page;
+  if (!options.charges || history) return page;
   return (
-    <ExtraCharges keys={extraKeys} visits={rows.map((r) => r.id)}>
+    <ExtraCharges
+      keys={extraKeys}
+      visits={rows.map((r) => r.id)}
+      can={options.charges}
+    >
       {page}
     </ExtraCharges>
   );

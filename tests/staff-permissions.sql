@@ -98,15 +98,16 @@ begin
       union all select 'review','{website_delete}',id::text,text from public.guest_reviews where name='Jay Sahu'
       union all select 'announcement','{website_delete}','','Closed on Monday'
     ) v(kind,needs,key,expected);
-  -- The admin's alone, whatever a staff login holds.
+  -- Payments once taken, and logins, are the admin's alone whatever a staff
+  -- login holds. Extra charges have four permissions of their own.
   insert into attempts
     select 'delete payment','{}'::text[],format('select public.correct_panel_payment(%L,%L,%L,null)',id,appointment_id,method) from public.payments
     union all select 'payment method','{}',format('select public.correct_panel_payment(%L,%L,%L,%L)',id,appointment_id,method,'upi') from public.payments
-    union all select 'read extra charge','{}','select id from public.extra_charges'
-    union all select 'add extra charge','{}',format('insert into public.extra_charges(appointment_id,cash_paise) values(%L,100) returning id',a.id)
-    union all select 'edit extra charge','{}','update public.extra_charges set cash_paise=1 returning id'
-    union all select 'delete extra charge','{}','delete from public.extra_charges returning id'
-    union all select 'extra charge summary','{}','select 1 where public.extra_charge_summary(null) is not null'
+    union all select 'read extra charge','{charges}','select id from public.extra_charges'
+    union all select 'add extra charge','{charges_add}',format('insert into public.extra_charges(appointment_id,cash_paise) values(%L,100) returning id',a.id)
+    union all select 'edit extra charge','{charges_edit}','update public.extra_charges set cash_paise=1 returning id'
+    union all select 'delete extra charge','{charges_delete}','delete from public.extra_charges returning id'
+    union all select 'extra charge summary','{charges}','select 1 where public.extra_charge_summary(null) is not null'
     union all select 'staff logins','{}','select id from public.permission_page(0)'
     union all select 'own access','{}',format('select public.set_staff_access(%L,%L,%L,true,null)',
       '00000000-0000-0000-0000-0000000000a2','owner@example.test','{dashboard}');
@@ -159,13 +160,21 @@ declare
   expected text[];
   allowed text[];
 begin
-  foreach given in array array['dashboard','visits','visits_add','visits_edit','visits_delete',
+  foreach given in array array['dashboard','visits','visits_add','visits_edit','visits_delete','charges','charges_add','charges_edit','charges_delete',
     'customers','customers_add','customers_edit','customers_delete','services','services_add','services_edit','services_delete',
     'staff','staff_add','staff_edit','staff_delete','expenses','expenses_add','expenses_edit','expenses_delete',
     'website','website_add','website_edit','website_delete','nothing','everything'] loop
     held:=case given when 'nothing' then '{}'
       when 'everything' then (select array_agg(distinct n) from attempts, unnest(needs) n)
       else array(select distinct unnest(array[split_part(given,'_',1),given])) end;
+    -- Extra charges sit on the visits and are not given without them.
+    if given like 'charges%' then
+      begin
+        update bls_private.owners set permissions=held;
+        raise exception 'Accepted % without the visits', given;
+      exception when check_violation then null; end;
+      held:=held||'visits'::text;
+    end if;
     -- Seeing is part of the bargain: nothing can be given without it.
     if given like '%\_%' then
       begin

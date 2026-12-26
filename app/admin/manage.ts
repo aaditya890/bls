@@ -7,7 +7,7 @@ import {
   visitDetails,
   hasVisitDetails,
 } from "./visitDetails";
-import { workspace, access } from "./owner";
+import { workspace, access, allowed } from "./owner";
 import { guestContact, visitTime } from "../../lib/appointments";
 import {
   categories,
@@ -80,7 +80,7 @@ export async function manage(form: FormData) {
   const db = await workspace(right);
   if (!db)
     return "Access unavailable. Check your permissions or sign in again.";
-  const admin = removing && (await access())?.role === "admin";
+  const person = removing ? await access() : null;
   function saved(result: {
     error: { message: string; code: string } | null;
     data: unknown;
@@ -112,15 +112,17 @@ export async function manage(form: FormData) {
           "This email or profile is already linked to another account.",
         "Inactive staff": "Select an active therapist.",
       };
-      if (result.error.code === "PGRST202" && type === "permissions")
-        throw new InputError(
-          "Staff logins are not switched on in the database yet.",
-        );
+      if (
+        type === "permissions" &&
+        ["PGRST202", "23514"].includes(result.error.code)
+      )
+        throw new InputError("This is not switched on in the database yet.");
       if (result.error.code === "23503") {
         const linked: Record<string, string> = {
-          visit: admin
-            ? "This appointment has payments or extra charges. Cancel it to preserve the payment history."
-            : "This appointment has linked records and cannot be deleted. Cancel it instead, or ask your admin.",
+          visit:
+            person && allowed(person, "charges")
+              ? "This appointment has payments or extra charges. Cancel it to preserve the payment history."
+              : "This appointment has linked records and cannot be deleted. Cancel it instead, or ask your admin.",
           customer:
             "This customer has visit history. The profile must stay linked to those visits.",
           service:

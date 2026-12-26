@@ -24,7 +24,10 @@ import { Dialog, useSave } from "./Controls";
 import { day, labels, recordCode, rupees, toPaise, tz } from "./model";
 
 type Known = Record<string, ExtraCharge[]>;
+// What this login may do with them beyond seeing them.
+export type ChargeRights = { add: boolean; edit: boolean; remove: boolean };
 const Scope = createContext<{
+  can: ChargeRights;
   shown: boolean;
   list: Known;
   issue: string;
@@ -57,16 +60,19 @@ async function answer<T extends { issue?: string }>(
   }
 }
 
-// Wraps the owner's appointment list. One key typed in the search box brings
-// out a button on every visit, the other opens the summary. The amounts are
-// not asked for until then, and hiding the buttons drops them again.
+// Wraps the appointment list for a login that may see them. One key typed in
+// the search box brings out a button on every visit, the other opens the
+// summary. The amounts are not asked for until then, and hiding the buttons
+// drops them again.
 export function ExtraCharges({
   keys,
   visits,
+  can,
   children,
 }: {
   keys: { buttons: string; summary: string };
   visits: string[];
+  can: ChargeRights;
   children: ReactNode;
 }) {
   const [shown, setShown] = useState(false);
@@ -88,6 +94,7 @@ export function ExtraCharges({
   return (
     <Scope
       value={{
+        can,
         shown,
         list,
         issue,
@@ -161,7 +168,7 @@ export function ExtraChargeButton(props: VisitProps) {
 }
 
 function VisitCharges({ visit, name, code, detail, amount }: VisitProps) {
-  const { list, issue, reload, keep } = useExtraCharges()!;
+  const { can, list, issue, reload, keep } = useExtraCharges()!;
   const charges = list[visit];
   const [editing, setEditing] = useState("");
   const [removing, setRemoving] = useState("");
@@ -169,6 +176,7 @@ function VisitCharges({ visit, name, code, detail, amount }: VisitProps) {
   // A saved form is replaced, so the next charge gets a request ID of its own.
   const [round, setRound] = useState(0);
   const extra = sum(charges);
+  const edited = charges?.find((c) => c.id === editing);
 
   function settle(next: ExtraCharge[], text: string) {
     keep(visit, next);
@@ -227,45 +235,55 @@ function VisitCharges({ visit, name, code, detail, amount }: VisitProps) {
                   >
                     <strong>{rupees(c.cash + c.upi)}</strong>
                     <span>{paidBy(c)}</span>
-                    <button
-                      type="button"
-                      className="iconBtn miniAction"
-                      aria-label={"Edit " + rupees(c.cash + c.upi)}
-                      title="Edit"
-                      onClick={() => choose(setEditing, c.id)}
-                    >
-                      <PencilSimpleIcon size={16} aria-hidden />
-                    </button>
-                    <button
-                      type="button"
-                      className="iconBtn miniAction danger"
-                      aria-label={"Delete " + rupees(c.cash + c.upi)}
-                      title="Delete"
-                      onClick={() => choose(setRemoving, c.id)}
-                    >
-                      <TrashIcon size={16} aria-hidden />
-                    </button>
+                    {can.edit && (
+                      <button
+                        type="button"
+                        className="iconBtn miniAction"
+                        aria-label={"Edit " + rupees(c.cash + c.upi)}
+                        title="Edit"
+                        onClick={() => choose(setEditing, c.id)}
+                      >
+                        <PencilSimpleIcon size={16} aria-hidden />
+                      </button>
+                    )}
+                    {can.remove && (
+                      <button
+                        type="button"
+                        className="iconBtn miniAction danger"
+                        aria-label={"Delete " + rupees(c.cash + c.upi)}
+                        title="Delete"
+                        onClick={() => choose(setRemoving, c.id)}
+                      >
+                        <TrashIcon size={16} aria-hidden />
+                      </button>
+                    )}
                   </li>
                 ),
               )}
             </ul>
           )}
-          <ChargeForm
-            key={editing || round}
-            visit={visit}
-            charge={charges.find((c) => c.id === editing)}
-            notice={notice}
-            onCancel={() => setEditing("")}
-            onLost={reload}
-            onSaved={(saved) =>
-              settle(
-                charges.some((c) => c.id === saved.id)
-                  ? charges.map((c) => (c.id === saved.id ? saved : c))
-                  : [...charges, saved],
-                editing ? "Extra charge updated" : "Extra charge added",
-              )
-            }
-          />
+          {edited || can.add ? (
+            <ChargeForm
+              key={editing || round}
+              visit={visit}
+              charge={edited}
+              notice={notice}
+              onCancel={() => setEditing("")}
+              onLost={reload}
+              onSaved={(saved) =>
+                settle(
+                  charges.some((c) => c.id === saved.id)
+                    ? charges.map((c) => (c.id === saved.id ? saved : c))
+                    : [...charges, saved],
+                  editing ? "Extra charge updated" : "Extra charge added",
+                )
+              }
+            />
+          ) : notice || !charges.length ? (
+            <p className={notice ? undefined : "empty"} role="status">
+              {notice || "No extra charges on this visit."}
+            </p>
+          ) : null}
           <dl className="extraTotal">
             <div>
               <dt>Service amount</dt>
@@ -496,7 +514,7 @@ const weekday = new Intl.DateTimeFormat("en-IN", {
   timeZone: tz,
 });
 
-// The owner's mini dashboard: every extra charge in the chosen period. It opens
+// A mini dashboard: every extra charge in the chosen period. It opens
 // on all of them. A charge counts on the day of its visit, so one just added to
 // an older visit is not under Today, and opening there showed ₹0.
 function Board() {

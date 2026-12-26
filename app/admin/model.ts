@@ -26,6 +26,8 @@ export const tabGrants: {
   area: string;
   label: string;
   can: readonly Action[];
+  // Extra charges sit on the visits, so they need that tab as well.
+  needs?: string;
 }[] = [
   { area: "dashboard", label: "Dashboard", can: ["view"] },
   { area: "visits", label: "Appointments", can: actions },
@@ -33,6 +35,7 @@ export const tabGrants: {
   { area: "services", label: "Services & packages", can: actions },
   { area: "staff", label: "Staff", can: actions },
   { area: "expenses", label: "Expenses", can: actions },
+  { area: "charges", label: "Visit Plus", can: actions, needs: "visits" },
   { area: "website", label: "Website", can: actions },
 ];
 export const grantKey = (area: string, action: Action) =>
@@ -43,7 +46,22 @@ export const grants = tabGrants.flatMap(({ area, can }) =>
 // Nobody can add to, change or delete from a tab they cannot see. The database
 // refuses the one without the other as well.
 export function withView(given: string[]) {
-  return [...new Set(given.flatMap((key) => [key.split("_")[0], key]))];
+  return [
+    ...new Set(
+      given.flatMap((key) => {
+        const area = key.split("_")[0];
+        const needs = tabGrants.find((tab) => tab.area === area)?.needs;
+        return needs ? [needs, area, key] : [area, key];
+      }),
+    ),
+  ];
+}
+// What goes when seeing a tab is taken away: all of it, and all that needs it.
+export function withoutView(given: string[], area: string) {
+  const gone = tabGrants
+    .filter((tab) => tab.area === area || tab.needs === area)
+    .map((tab) => tab.area);
+  return given.filter((key) => !gone.includes(key.split("_")[0]));
 }
 // Where each kind of record lives. "admin" is never given to a staff login.
 const recordAreas: Record<string, string> = {

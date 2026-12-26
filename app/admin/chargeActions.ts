@@ -1,13 +1,15 @@
 "use server";
 import { revalidatePath } from "next/cache";
-import { workspace } from "./owner";
+import { access, allowed, workspace } from "./owner";
 import { splitAmounts } from "./visitDetails";
 import { listSize } from "./paging";
 import { toPaise, uuid } from "./model";
 import { adminPath } from "./path";
 
-// Extra charges belong to the owner alone. Every action here asks for the
-// owner's login again, and the database refuses anyone else as well.
+// Extra charges are for the owner and for a staff login that was given them.
+// The permissions screen calls them Visit Plus and gives seeing, adding,
+// changing and deleting one by one. Every action here asks for its own, and so
+// does the database.
 export type ExtraCharge = { id: string; cash: number; upi: number };
 export type ChargeSummary = {
   since: string | null;
@@ -68,7 +70,7 @@ function reason(error: { code?: string }, saving = false) {
 export async function loadCharges(
   visits: string[],
 ): Promise<{ list?: Record<string, ExtraCharge[]>; issue?: string }> {
-  const db = await workspace("admin");
+  const db = await workspace("charges");
   if (!db) return { issue: denied };
   if (
     !Array.isArray(visits) ||
@@ -93,9 +95,9 @@ export async function loadCharges(
 export async function saveCharge(
   form: FormData,
 ): Promise<{ charge?: ExtraCharge; issue?: string }> {
-  const db = await workspace("admin");
-  if (!db) return { issue: denied };
   const value = (key: string) => String(form.get(key) ?? "").trim();
+  const db = await workspace(value("id") ? "charges_edit" : "charges_add");
+  if (!db) return { issue: denied };
   const id = value("id"),
     visit = value("visit"),
     requestId = value("requestId"),
@@ -136,8 +138,19 @@ export async function saveCharge(
         .select(fields)
         .single();
   // The first try was saved and only its answer got lost. The open form still
-  // holds that one charge, so bring it up to date instead of adding another.
-  if (!id && saved.error?.code === "23505") saved = await change(requestId);
+  // holds that one charge, so bring it up to date instead of adding another. A
+  // login that may add but not change gets back the one that was saved.
+  if (!id && saved.error?.code === "23505") {
+    const person = await access();
+    saved =
+      person && allowed(person, "charges_edit")
+        ? await change(requestId)
+        : await table
+            .select(fields)
+            .eq("id", requestId)
+            .eq("appointment_id", visit)
+            .single();
+  }
   if (saved.error) return { issue: reason(saved.error, true) };
   revalidatePath(adminPath);
   return { charge: charge(saved.data as Row) };
@@ -147,7 +160,7 @@ export async function removeCharge(
   visit: string,
   id: string,
 ): Promise<{ issue?: string }> {
-  const db = await workspace("admin");
+  const db = await workspace("charges_delete");
   if (!db) return { issue: denied };
   if (
     typeof visit !== "string" ||
@@ -177,7 +190,7 @@ export async function loadChargeSummary(
   period: ChargePeriod,
   skip = 0,
 ): Promise<{ summary?: ChargeSummary; issue?: string }> {
-  const db = await workspace("admin");
+  const db = await workspace("charges");
   if (!db) return { issue: denied };
   if (!Object.hasOwn(days, period) || !Number.isInteger(skip) || skip < 0)
     return { issue: "Refresh the page and try again." };

@@ -1,6 +1,6 @@
 -- Run by tests/schema.sh on its throwaway database, with the owner signed in.
--- Extra charges: the day they count on, the owner's totals, and a staff login
--- that must see none of it.
+-- Extra charges: the day they count on, the owner's totals, a staff login that
+-- must see none of it, and one that was given them.
 begin;
 set local role authenticated;
 do $test$
@@ -86,12 +86,14 @@ begin
   assert found and not exists(select from public.extra_charges where id=one);
 end $test$;
 
--- The same device, now a staff login holding every permission there is.
+-- The same device, now a staff login holding every permission but this one.
 reset role;
 insert into public.staff(id,name,phone,job_title) values
   ('00000000-0000-0000-0000-0000000000a1','Extra staff','9000000033','Receptionist');
 update bls_private.owners set staff_id='00000000-0000-0000-0000-0000000000a1',
-  permissions='{dashboard,visits,customers,services,staff,expenses,website}';
+  permissions='{dashboard,visits,visits_add,visits_edit,visits_delete,customers,customers_add,customers_edit,customers_delete,
+    services,services_add,services_edit,services_delete,staff,staff_add,staff_edit,staff_delete,
+    expenses,expenses_add,expenses_edit,expenses_delete,website,website_add,website_edit,website_delete}';
 set local role authenticated;
 do $test$
 declare visit uuid; touched integer;
@@ -115,6 +117,29 @@ end $test$;
 reset role;
 do $test$ begin
   assert (select count(*)=2 from public.extra_charges), 'the rows are still there';
+end $test$;
+
+-- And one that was given them, with nothing else but the visits and dashboard.
+update bls_private.owners set permissions='{dashboard,visits,charges,charges_add,charges_edit,charges_delete}';
+set local role authenticated;
+do $test$
+declare visit uuid; one uuid:=gen_random_uuid(); touched integer;
+begin
+  assert not public.active_owner() and not public.panel_can('visits_edit');
+  select id into visit from public.appointments where guest_name='Extra test';
+  assert (select count(*)=2 and sum(amount_paise)=60000 from public.extra_charges), 'reads them';
+  assert (public.extra_charge_summary(null)->>'charges')::int=2
+    and public.extra_charge_summary(null)->'rows'->0->>'service'='Potli massage', 'reads the summary';
+  assert (public.today_summary()->'methods'->>'cash')::int=180000
+    and (public.today_summary()->'methods'->>'upi')::int=40000, 'totals carry them, as the owner sees them';
+  insert into public.extra_charges(id,appointment_id,cash_paise) values(one,visit,100);
+  update public.extra_charges set cash_paise=200 where id=one; get diagnostics touched=row_count;
+  assert touched=1, 'changes one';
+  delete from public.extra_charges where id=one; get diagnostics touched=row_count;
+  assert touched=1, 'deletes one';
+end $test$;
+reset role;
+do $test$ begin
   assert not has_table_privilege('anon','public.extra_charges','SELECT');
 end $test$;
 rollback;
