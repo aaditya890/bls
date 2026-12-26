@@ -41,9 +41,11 @@ const records = {
 };
 let restricted = false,
   enhanced = true;
-let staffAreas = ["expenses"];
+let staffAreas = ["dashboard", "expenses", "expenses_add", "expenses_edit"];
 // Requests the owner's own page sent, kept to be sent again by a staff login.
 const ownerSent = new Map();
+const staffSecrets = [];
+const addedServices = [];
 const extraCharges = [];
 const chargePeriods = [];
 let dropChargeReply = false;
@@ -388,6 +390,7 @@ const api = createServer(async (req, res) => {
     person.login_email = data.login;
     person.permissions = data.areas;
     person.enabled = data.allow_login;
+    staffSecrets.push(data.secret);
     return json(true);
   }
   if (path === "/rest/v1/rpc/panel_customers")
@@ -398,6 +401,7 @@ const api = createServer(async (req, res) => {
     json({ code: "23503", message: "Still referenced" }, 409);
   if (path === "/rest/v1/rpc/delete_panel_record") {
     const { kind, record_key, expected } = data;
+    // The only delete a staff login gets as far as asking for here.
     assert(
       !restricted || (kind === "visit" && staffAreas.includes("visits_delete")),
     );
@@ -644,6 +648,10 @@ const api = createServer(async (req, res) => {
   }
   if (path === "/rest/v1/site_settings")
     return json(Object.assign(settings, data));
+  if (path === "/rest/v1/services" && req.method === "POST") {
+    addedServices.push(data);
+    return json(data);
+  }
   if (path === "/rest/v1/services") return json(Object.assign(service, data));
   const table = records[path.split("/").pop()];
   if (table) {
@@ -871,12 +879,30 @@ try {
     if (restricted || !r.headers()["next-action"]) return;
     const body = r.postDataBuffer()?.toString() ?? "";
     const field = (name) =>
-      body.match(new RegExp(`name="[^"]*_${name}"\\r\\n\\r\\n([^\\r]*)`))?.[1];
-    if (field("kind") === "visit")
-      ownerSent.set(field("intent") ?? field("operation"), r);
-    else if (field("kind") === "customer" && !field("intent"))
-      ownerSent.set("customer", r);
-    else if (field("session") && !field("kind")) ownerSent.set("add", r);
+      body.match(
+        new RegExp(`name="[^"]*\\d_${name}"\\r\\n\\r\\n([^\\r]*)`),
+      )?.[1];
+    const kind = field("kind");
+    const action =
+      field("intent") ??
+      (field("id") || ["announcement", "contact"].includes(kind)
+        ? "edit"
+        : "add");
+    // Taking a payment or cancelling is an edit of its own.
+    if (kind)
+      ownerSent.set(
+        [kind, action, field("operation")].filter(Boolean).join(" "),
+        r,
+      );
+    else if (field("session"))
+      ownerSent.set(
+        field("pendingId")
+          ? "visit edit confirm"
+          : field("entry")
+            ? "customer add"
+            : "visit add",
+        r,
+      );
   });
   const button = (name) => page.getByRole("button", { name, exact: true });
   const url = origin + adminPath;
@@ -1857,6 +1883,11 @@ try {
     "Customer and revisit completion, room options, staff roles and therapist selection passed.",
   );
   await open("staff");
+  await button("Edit profile").click();
+  await form.locator("[name=phone]").fill("9000000021");
+  await button("Save staff").click();
+  await form.waitFor({ state: "hidden" });
+  assert.equal(records.staff[0].phone, "9000000021");
   await button("Delete staff profile").click();
   await confirmDelete("Delete staff profile");
   assert.equal(records.staff.length, 0);
@@ -1867,6 +1898,16 @@ try {
   await form.locator("[name=price]").fill("1750");
   await button("Save service").click();
   await page.getByText(/1,750/).first().waitFor();
+  await button("Add service").click();
+  await form.locator("[name=title]").fill("Fixture Steam");
+  await form.locator("[name=description]").fill("Fixture only");
+  await form.locator("[name=price]").fill("900");
+  await button("Save service").click();
+  await form.waitFor({ state: "hidden" });
+  assert.deepEqual(
+    addedServices.map((added) => added.slug),
+    ["fixture-steam"],
+  );
   await button("Delete service").click();
   await inside(form, "Delete service").click();
   await form.getByText(/make it inactive/).waitFor();
@@ -2256,7 +2297,10 @@ try {
   assert.equal(await button("Delete expense").count(), 0);
   // Staff who look after appointments get no button and no summary, the keys
   // are ordinary searches for them, and the owner's own request is refused.
-  staffAreas = ["visits", "visits_edit", "services", "expenses", "website"];
+  staffAreas = [
+    ...["dashboard", "visits", "customers", "services", "staff"],
+    ...["expenses", "website", "visits_edit", "customers_edit"],
+  ];
   enhanced = true;
   await open("appointments");
   for (const key of [buttonsKey, summaryKey]) {
@@ -2273,9 +2317,9 @@ try {
     data: ownerRequest.postDataBuffer(),
   });
   assert.match(await replay.text(), /Access unavailable/);
-  // Seeing, changing and deleting an appointment are given one by one. The
-  // page offers what was given, and the owner's own requests, sent again by a
-  // staff login, are refused for the rest before they reach the database.
+  // Every tab is given in four parts. The page offers what was given, and the
+  // owner's own requests, sent again by a staff login, are refused for the
+  // rest before they reach the database.
   appointments.unshift({
     ...appointment,
     id: testId(301),
@@ -2288,74 +2332,6 @@ try {
     ends_at: "2099-03-21T10:45:00Z",
     payments: [],
   });
-  const unpaid = page.locator("tr.visit").filter({ hasText: "Unpaid Guest" });
-  const changes = [
-    "Record payment",
-    "Reschedule",
-    "Cancel appointment",
-    "Edit appointment",
-  ];
-  const offered = async (names) => {
-    await open("appointments");
-    assert.equal(
-      await button("Add appointment").count(),
-      names.includes("Edit appointment") ? 1 : 0,
-    );
-    await view(unpaid);
-    const found = [];
-    for (const name of [...changes, "Delete appointment"])
-      if (await inside(unpaid, name).count()) found.push(name);
-    assert.deepEqual(found, names);
-    await unpaid.getByRole("link", { name: /^Call/ }).waitFor();
-  };
-  const refused = async (names) => {
-    const before = JSON.stringify([...postCounts]);
-    for (const name of names) {
-      const asked = ownerSent.get(name);
-      assert(asked, "the owner never sent " + name);
-      const { cookie: _, ...sent } = asked.headers();
-      const answer = await page.request.post(asked.url(), {
-        headers: sent,
-        data: asked.postDataBuffer(),
-      });
-      assert.match(
-        await answer.text(),
-        /Access unavailable|Sign in again to manage/,
-        name + " was not refused",
-      );
-    }
-    assert.equal(JSON.stringify([...postCounts]), before);
-  };
-  const writes = ["add", "edit", "move", "pay", "cancelled", "customer"];
-  staffAreas = ["visits"];
-  await offered([]);
-  if (process.env.ADMIN_QA)
-    await page.screenshot({ path: ".next/qa-staff-view.png" });
-  await refused([...writes, "delete"]);
-  await open("customers");
-  assert.equal(await button("Add customer & visit").count(), 0);
-  await page.locator(".customerFold summary").first().click();
-  await page.getByRole("link", { name: "History", exact: true }).waitFor();
-  for (const name of ["Add revisit", "Edit customer", "Delete customer"])
-    assert.equal(await button(name).count(), 0, name);
-  staffAreas = ["visits", "visits_edit"];
-  await offered(changes);
-  await refused(["delete"]);
-  await open("customers");
-  await page.locator(".customerFold summary").first().click();
-  await button("Edit customer").waitFor();
-  assert.equal(await button("Delete customer").count(), 0);
-  staffAreas = ["visits", "visits_delete"];
-  await offered(["Delete appointment"]);
-  await refused(writes);
-  const kept = appointments.length;
-  await inside(unpaid, "Delete appointment").click();
-  await burst("delete_panel_record");
-  await unpaid.waitFor({ state: "hidden" });
-  assert.equal(appointments.length, kept - 1);
-  restricted = false;
-  // The owner decides it with three boxes. Edit and Delete bring View along,
-  // and nothing in the dialog is about extra charges or their keys.
   records.staff.push({
     id: testId(302),
     name: "Desk Staff",
@@ -2364,36 +2340,206 @@ try {
     job_title: "Receptionist",
     active: true,
   });
+  records.guest_reviews.push({
+    id: testId(303),
+    name: "Fixture Reviewer",
+    stars: 5,
+    text: "Fixture review",
+    published: true,
+  });
+  const groupOf = (name) => ({
+    id: testId(304),
+    code: 1,
+    name,
+    group_id: testId(304),
+  });
+  records.expense_groups.push(groupOf("Fixture group"));
+  records.expense_names.push(groupOf("Fixture name"));
+  const tabs = {
+    appointments: {
+      area: "visits",
+      add: ["Add appointment"],
+      edit: [
+        "Record payment",
+        "Reschedule",
+        "Cancel appointment",
+        "Edit appointment",
+      ],
+      delete: ["Delete appointment"],
+    },
+    customers: {
+      area: "customers",
+      add: ["Add customer & visit", "Add revisit"],
+      edit: ["Edit customer"],
+      delete: ["Delete customer"],
+    },
+    services: {
+      area: "services",
+      add: ["Add service"],
+      edit: ["Edit"],
+      delete: ["Delete service"],
+    },
+    staff: {
+      area: "staff",
+      add: ["Add staff"],
+      edit: ["Edit profile"],
+      delete: ["Delete staff profile"],
+    },
+    expenses: {
+      area: "expenses",
+      add: ["Create group", "Add expense name", "Add expense"],
+      edit: ["Edit group", "Edit expense name", "Edit expense"],
+      delete: ["Delete expense group", "Delete expense name", "Delete expense"],
+    },
+    website: {
+      area: "website",
+      add: ["Add review"],
+      edit: ["Save announcement", "Save contact details", "Edit review"],
+      delete: ["Delete review"],
+    },
+  };
+  const unpaid = page.locator("tr.visit").filter({ hasText: "Unpaid Guest" });
+  const parts = ["add", "edit", "delete"];
+  for (const [tab, { area, ...names }] of Object.entries(tabs))
+    for (const given of ["view", ...parts]) {
+      staffAreas = given === "view" ? [area] : [area, area + "_" + given];
+      await open(tab);
+      if (tab === "appointments") await view(unpaid);
+      assert.deepEqual(
+        await page.locator(".shell > aside nav a:not(.out)").allInnerTexts(),
+        [await page.locator("header h1").innerText(), "Settings & Permissions"],
+      );
+      for (const part of parts)
+        for (const name of names[part]) {
+          const found = await page
+            .getByRole("button", { name, exact: true, includeHidden: true })
+            .count();
+          assert.equal(found > 0, part === given, `${tab} ${given}: ${name}`);
+        }
+      if (process.env.ADMIN_QA && given === "view")
+        await page.screenshot({ path: `.next/qa-staff-${tab}.png` });
+    }
+  // The tabs a login was not given do not open from their address either.
+  staffAreas = ["services"];
+  for (const tab of ["dashboard", "customers", "staff", "expenses"]) {
+    await page.goto(url + "?tab=" + tab);
+    await page.getByRole("heading", { name: "Services & Packages" }).waitFor();
+  }
+  const areaOf = {
+    visit: "visits",
+    customer: "customers",
+    service: "services",
+    staff: "staff",
+    expense: "expenses",
+    expense_name: "expenses",
+    group: "expenses",
+    review: "website",
+    announcement: "website",
+    contact: "website",
+  };
+  const everyPart = Object.values(tabs).flatMap(({ area }) => [
+    area,
+    ...parts.map((part) => area + "_" + part),
+  ]);
+  const needed = (name) => {
+    const [kind, action] = name.split(" ");
+    return areaOf[kind] ? areaOf[kind] + "_" + action : null;
+  };
+  // The run above has to have sent one of each, or this proves nothing.
+  const missing = new Set(everyPart.filter((right) => right.includes("_")));
+  for (const name of ownerSent.keys()) missing.delete(needed(name));
+  assert.deepEqual([...missing], [], "never sent by the owner");
+  assert(ownerSent.has("payment edit") && ownerSent.has("payment delete"));
+  const writesBefore = JSON.stringify([...postCounts]);
+  for (const [name, asked] of ownerSent) {
+    // Everything there is to give, short of the one this needs.
+    staffAreas = everyPart.filter((right) => right !== needed(name));
+    const { cookie: _, ...sent } = asked.headers();
+    const answer = await page.request.post(asked.url(), {
+      headers: sent,
+      data: asked.postDataBuffer(),
+    });
+    assert.match(
+      await answer.text(),
+      /Access unavailable|Sign in again to manage/,
+      name + " was not refused",
+    );
+  }
+  assert.equal(JSON.stringify([...postCounts]), writesBefore);
+  staffAreas = ["visits", "visits_delete"];
+  await open("appointments");
+  await view(unpaid);
+  const kept = appointments.length;
+  await inside(unpaid, "Delete appointment").click();
+  await burst("delete_panel_record");
+  await unpaid.waitFor({ state: "hidden" });
+  assert.equal(appointments.length, kept - 1);
+  restricted = false;
+  // The owner makes the login here, email, password and all, and sees the
+  // password once. Nothing in the dialog is about extra charges or their keys.
   await open("settings");
   const member = page.locator(".entry").filter({ hasText: "Desk Staff" });
   await inside(member, "Permissions").click();
-  const box = (name) => popup.getByRole("checkbox", { name });
+  const box = (name) => popup.getByRole("checkbox", { name, exact: true });
   const ticked = () =>
     popup
       .locator("[name=grant]:checked")
       .evaluateAll((all) => all.map((el) => el.value));
+  assert.equal(await popup.locator("[name=grant]").count(), 25);
   assert.deepEqual(await ticked(), []);
-  await box(/^Edit appointments/).check();
+  await box("Appointments · Edit").check();
   assert.deepEqual(await ticked(), ["visits", "visits_edit"]);
-  await box(/^Delete appointments/).check();
-  await box(/^View appointments/).uncheck();
+  await box("Appointments · Delete").check();
+  await box("Appointments · View").uncheck();
   assert.deepEqual(await ticked(), []);
-  await box("Expenses").check();
-  await box(/^Delete appointments/).check();
-  await box("Allow sign-in").check();
-  assert.doesNotMatch(await popup.innerText(), /charge/i);
+  await box("Dashboard · View").check();
+  await box("Appointments · Add").check();
+  await box("Expenses · Delete").check();
+  assert.doesNotMatch(await popup.innerText(), /charge|supabase/i);
   assert(!(await popup.innerText()).includes(buttonsKey.slice(1)));
-  if (process.env.ADMIN_QA)
+  const secretBox = popup.getByLabel("Password", { exact: false });
+  await inside(popup, "Create login").click();
+  assert.equal(staffSecrets.length, 0, "a new login needs a password");
+  await inside(popup, "Generate password").click();
+  const generated = await secretBox.inputValue();
+  assert.match(generated, /^(?:[a-zA-Z2-9]{4}-){3}[a-zA-Z2-9]{4}$/);
+  if (process.env.ADMIN_QA) {
     await page.screenshot({ path: ".next/qa-permissions.png" });
-  await inside(popup, "Save permissions").click();
-  await popup.waitFor({ state: "hidden" });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.screenshot({ path: ".next/qa-permissions-mobile.png" });
+    await box("Website · Delete").scrollIntoViewIfNeeded();
+    await page.screenshot({ path: ".next/qa-permissions-mobile-end.png" });
+    await page.setViewportSize({ width: 1360, height: 820 });
+  }
+  await inside(popup, "Create login").click();
+  await popup.getByText(generated, { exact: true }).waitFor();
+  await popup.getByText("desk@example.test", { exact: true }).waitFor();
+  if (process.env.ADMIN_QA)
+    await page.screenshot({ path: ".next/qa-login-made.png" });
   const desk = records.staff.at(-1);
   assert.deepEqual(desk.permissions.slice().sort(), [
+    "dashboard",
     "expenses",
+    "expenses_delete",
     "visits",
-    "visits_delete",
+    "visits_add",
   ]);
   assert(desk.enabled && desk.login_email === "desk@example.test");
+  await inside(popup, "Done").click();
+  await page.getByText(generated).waitFor({ state: "detached" });
+  // Afterwards the password is not to be seen, only replaced or left alone.
+  await inside(member, "Permissions").click();
+  assert.equal(await secretBox.inputValue(), "");
+  assert.equal((await ticked()).length, 5);
+  assert(!(await page.content()).includes(generated));
+  await inside(popup, "Save permissions").click();
+  await popup.waitFor({ state: "hidden" });
+  await inside(member, "Permissions").click();
+  await secretBox.fill("  another password ");
+  await inside(popup, "Save permissions").click();
+  await popup.getByText("another password", { exact: true }).waitFor();
+  await inside(popup, "Done").click();
+  assert.deepEqual(staffSecrets, [generated, null, "another password"]);
   if (process.env.ADMIN_QA) {
     await open("appointments");
     await page.screenshot({ path: ".next/qa-desktop.png" });

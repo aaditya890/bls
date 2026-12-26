@@ -16,32 +16,23 @@ import {
   toPaise,
   uuid,
   jobTitles,
+  recordGrant,
   withView,
 } from "./model";
 import { avatarKey } from "./avatars";
 import { adminPath } from "./path";
 
 class InputError extends Error {}
+const passwordRule = "Use a password of 12 to 72 characters.";
 function check(
   value: unknown,
   message = "Check the highlighted details.",
 ): asserts value {
   if (!value) throw new InputError(message);
 }
-const areas: Record<string, string> = {
-  visit: "visits_edit",
-  customer: "visits_edit",
-  payment: "admin",
-  service: "services",
-  staff: "admin",
-  permissions: "admin",
-  expense: "expenses",
-  expense_name: "expenses",
-  group: "expenses",
-  review: "website",
-  announcement: "website",
-  contact: "website",
-};
+// There is one announcement and one set of contact details, always there
+// already, so saving either is a change and never an addition.
+const single = ["announcement", "contact"];
 export async function manage(form: FormData) {
   const str = (k: string) => String(form.get(k) ?? "").trim();
   const toggle = (k: string) => form.get(k) === "on";
@@ -80,12 +71,13 @@ export async function manage(form: FormData) {
   if (!uuid.test(requestId)) return "Please reopen the form and try again.";
   const id = str("id"),
     type = str("kind");
-  if (!Object.hasOwn(areas, type)) return "Unknown action.";
   const removing = str("intent") === "delete";
-  // An appointment is the one record a staff login can be allowed to delete.
-  const db = await workspace(
-    !removing ? areas[type] : type === "visit" ? "visits_delete" : "admin",
+  const right = recordGrant(
+    type,
+    removing ? "delete" : id || single.includes(type) ? "edit" : "add",
   );
+  if (!right) return "Unknown action.";
+  const db = await workspace(right);
   if (!db)
     return "Access unavailable. Check your permissions or sign in again.";
   const admin = removing && (await access())?.role === "admin";
@@ -112,11 +104,18 @@ export async function manage(form: FormData) {
         "Already paid": "Payment already recorded. Refresh to see it.",
         "Invalid amount": "Enter the amount taken, above zero.",
         "Verified account required":
-          "Use the email of a confirmed Supabase Auth account.",
+          "This email cannot be used for a staff login. Choose another one.",
+        "Invalid email": "Check the sign-in email.",
+        "Invalid password": passwordRule,
+        "Password needed": "Enter a password for this new login.",
         "Already linked":
           "This email or profile is already linked to another account.",
         "Inactive staff": "Select an active therapist.",
       };
+      if (result.error.code === "PGRST202" && type === "permissions")
+        throw new InputError(
+          "Staff logins are not switched on in the database yet.",
+        );
       if (result.error.code === "23503") {
         const linked: Record<string, string> = {
           visit: admin
@@ -454,12 +453,18 @@ export async function manage(form: FormData) {
           check(uuid.test(id));
           const permissions = withView(form.getAll("grant").map(String));
           check(permissions.every((g) => grants.includes(g)));
+          const secret = str("secret");
+          check(
+            !secret || (secret.length >= 12 && Buffer.byteLength(secret) <= 72),
+            passwordRule,
+          );
           saved(
             await db.rpc("set_staff_access", {
               person: id,
               login: str("email").toLowerCase(),
               areas: permissions,
               allow_login: toggle("enabled"),
+              secret: secret || null,
             }),
           );
           break;
@@ -585,7 +590,7 @@ export async function manage(form: FormData) {
       ? error.message
       : "Unable to confirm the change. Refresh before trying again.";
   }
-  if (areas[type] === "website" || type === "service") {
+  if (["service", "review", ...single].includes(type)) {
     updateTag(type === "service" ? "spa-services" : "spa-content");
     revalidatePath("/", "layout");
     if (type === "service") revalidatePath("/sitemap.xml");

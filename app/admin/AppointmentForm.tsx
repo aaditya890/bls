@@ -290,7 +290,6 @@ export type Options = {
   hasMoreStaff: boolean;
   details: boolean;
   admin: boolean;
-  canEdit: boolean;
 };
 export function AppointmentForm({
   options,

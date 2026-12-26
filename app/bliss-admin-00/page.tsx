@@ -86,11 +86,11 @@ const clock = new Intl.DateTimeFormat("en-IN", {
 });
 
 const sections = [
-  ["dashboard", "Dashboard", SquaresFourIcon, "account"],
+  ["dashboard", "Dashboard", SquaresFourIcon, "dashboard"],
   ["appointments", "Appointments", CalendarCheckIcon, "visits"],
-  ["customers", "Customers", UsersIcon, "visits"],
+  ["customers", "Customers", UsersIcon, "customers"],
   ["services", "Services & Packages", LeafIcon, "services"],
-  ["staff", "Staff Management", IdentificationCardIcon, "admin"],
+  ["staff", "Staff Management", IdentificationCardIcon, "staff"],
   ["expenses", "Expenses", WalletIcon, "expenses"],
   ["website", "Website Management", GlobeIcon, "website"],
   ["settings", "Settings & Permissions", GearSixIcon, "account"],

@@ -17,9 +17,17 @@ create role authenticated;
 create role service_role;
 create schema extensions;
 create extension if not exists pg_trgm with schema extensions;
+create extension if not exists pgcrypto with schema extensions;
 create schema auth;
-create table auth.users(id uuid primary key, email text, email_confirmed_at timestamptz,
-  banned_until timestamptz, phone text);
+create table auth.users(instance_id uuid, id uuid primary key, aud text, role text, email text unique,
+  encrypted_password text, email_confirmed_at timestamptz, confirmation_token text, recovery_token text,
+  email_change_token_new text, email_change text, raw_app_meta_data jsonb, raw_user_meta_data jsonb,
+  created_at timestamptz, updated_at timestamptz, phone text, banned_until timestamptz,
+  is_sso_user boolean not null default false, deleted_at timestamptz);
+create table auth.identities(id uuid primary key default gen_random_uuid(), provider_id text not null,
+  user_id uuid not null references auth.users(id) on delete cascade, identity_data jsonb not null,
+  provider text not null, last_sign_in_at timestamptz, created_at timestamptz, updated_at timestamptz,
+  email text generated always as (lower(identity_data->>'email')) stored, unique(provider_id,provider));
 create table auth.sessions(id uuid primary key, user_id uuid, created_at timestamptz,
   not_after timestamptz);
 create function auth.uid() returns uuid language sql stable as
@@ -58,7 +66,7 @@ check '12 hours 1 minute' false 0
 run -c "update bls_private.owner_devices set started=now()"
 run -f tests/extra-charges.sql >/dev/null
 run -f tests/close-due-visits.sql >/dev/null
-run -f tests/visit-permissions.sql >/dev/null
+run -f tests/staff-permissions.sql >/dev/null
 
 # Removing a device ends its access at once, whatever the window says.
 run -c "set role authenticated; select public.end_session('00000000-0000-0000-0000-000000000002')" >/dev/null
@@ -66,4 +74,4 @@ run -c "do \$\$begin
   assert public.panel_access() is null, 'revoked device still has access';
   assert (select count(*) from public.list_owner_devices()) = 0, 'revoked device still listed';
 end\$\$"
-echo "Passed the full migration run, the twelve-hour window, extra charges, visits closing at their out time, staff permissions for appointments and device revocation."
+echo "Passed the full migration run, the twelve-hour window, extra charges, visits closing at their out time, every staff permission, staff logins and device revocation."

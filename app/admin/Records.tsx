@@ -1,7 +1,15 @@
-import { DeleteRecord, Toggle, Empty, Failed, Money, Pager } from "./Shared";
+import {
+  Allow,
+  DeleteRecord,
+  Toggle,
+  Empty,
+  Failed,
+  Money,
+  Pager,
+} from "./Shared";
 import { Avatar, AvatarField } from "./avatars";
 import { Modal, Edit } from "./Controls";
-import { GrantFields } from "./GrantFields";
+import { StaffAccess } from "./StaffAccess";
 import {
   categories,
   day,
@@ -17,7 +25,7 @@ import {
 import { ExpenseSelect, ExpenseDate } from "./ExpenseSelect";
 import { costOptions, type CostPage, type CostOption } from "./costOptions";
 import { hasVisitDetails } from "./visitDetails";
-import { workspace } from "./owner";
+import { access, allowed, workspace } from "./owner";
 import { range, size, listSize, windowFor } from "./paging";
 import { PanelLink, ExpenseGroupSelect } from "./Navigation";
 import { site } from "../../config/site";
@@ -34,82 +42,84 @@ type Service = {
 };
 function TreatmentEditor({ item }: { item?: Service }) {
   return (
-    <Modal
-      action={item ? "edit" : undefined}
-      label={item ? "Edit" : "Add service"}
-      primary={!item}
-      title={item ? "Edit " + item.title : "New service or package"}
-    >
-      <Edit kind="service" id={item?.slug} submit="Save service">
-        <label>
-          Title
-          <input
-            name="title"
-            required
-            minLength={2}
-            maxLength={90}
-            defaultValue={item?.title}
-          />
-        </label>
-        <label>
-          Category
-          <select
-            name="category"
-            defaultValue={item?.category ?? categories[0]}
-          >
-            {categories.map((c) => (
-              <option key={c}>{c}</option>
-            ))}
-          </select>
-        </label>
-        <label>
-          Description
-          <textarea
-            name="description"
-            rows={3}
-            maxLength={800}
-            required
-            defaultValue={item?.description}
-          />
-        </label>
-        <div className="pair">
+    <Allow to={item ? "services_edit" : "services_add"}>
+      <Modal
+        action={item ? "edit" : undefined}
+        label={item ? "Edit" : "Add service"}
+        primary={!item}
+        title={item ? "Edit " + item.title : "New service or package"}
+      >
+        <Edit kind="service" id={item?.slug} submit="Save service">
           <label>
-            Minutes
+            Title
             <input
-              name="minutes"
+              name="title"
               required
-              type="number"
-              min="1"
-              max="660"
-              defaultValue={item?.minutes ?? 60}
+              minLength={2}
+              maxLength={90}
+              defaultValue={item?.title}
             />
           </label>
-          <Money name="price" label="Price" required value={item?.price} />
-        </div>
-        <div className="pair">
           <label>
-            Extra option (min)
-            <input
-              name="extended_minutes"
-              type="number"
-              min="2"
-              max="660"
-              defaultValue={item?.extended_minutes ?? ""}
+            Category
+            <select
+              name="category"
+              defaultValue={item?.category ?? categories[0]}
+            >
+              {categories.map((c) => (
+                <option key={c}>{c}</option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Description
+            <textarea
+              name="description"
+              rows={3}
+              maxLength={800}
+              required
+              defaultValue={item?.description}
             />
           </label>
-          <Money
-            name="extended_price"
-            label="Extra option"
-            value={item?.extended_price}
+          <div className="pair">
+            <label>
+              Minutes
+              <input
+                name="minutes"
+                required
+                type="number"
+                min="1"
+                max="660"
+                defaultValue={item?.minutes ?? 60}
+              />
+            </label>
+            <Money name="price" label="Price" required value={item?.price} />
+          </div>
+          <div className="pair">
+            <label>
+              Extra option (min)
+              <input
+                name="extended_minutes"
+                type="number"
+                min="2"
+                max="660"
+                defaultValue={item?.extended_minutes ?? ""}
+              />
+            </label>
+            <Money
+              name="extended_price"
+              label="Extra option"
+              value={item?.extended_price}
+            />
+          </div>
+          <Toggle
+            name="published"
+            label="Active on the website and booking menu"
+            on={item?.published ?? true}
           />
-        </div>
-        <Toggle
-          name="published"
-          label="Active on the website and booking menu"
-          on={item?.published ?? true}
-        />
-      </Edit>
-    </Modal>
+        </Edit>
+      </Modal>
+    </Allow>
   );
 }
 export async function Services({ query }: { query: Query }) {
@@ -192,92 +202,98 @@ type Staff = {
 };
 function StaffForm({ person: s }: { person?: Staff }) {
   return (
-    <Modal
-      action={s ? "edit" : undefined}
-      label={s ? "Edit profile" : "Add staff"}
-      primary={!s}
-      title={s ? s.name : "Add staff"}
-    >
-      <Edit kind="staff" id={s?.id} submit="Save staff">
-        <div className="pair">
+    <Allow to={s ? "staff_edit" : "staff_add"}>
+      <Modal
+        action={s ? "edit" : undefined}
+        label={s ? "Edit profile" : "Add staff"}
+        primary={!s}
+        title={s ? s.name : "Add staff"}
+      >
+        <Edit kind="staff" id={s?.id} submit="Save staff">
+          <div className="pair">
+            <label>
+              Name
+              <input
+                name="name"
+                required
+                minLength={2}
+                maxLength={80}
+                defaultValue={s?.name}
+              />
+            </label>
+            <label>
+              Phone
+              <input
+                name="phone"
+                type="tel"
+                maxLength={18}
+                required
+                defaultValue={s?.phone}
+              />
+            </label>
+          </div>
           <label>
-            Name
-            <input
-              name="name"
-              required
-              minLength={2}
-              maxLength={80}
-              defaultValue={s?.name}
+            Email (optional)
+            <input type="email" name="email" defaultValue={s?.email ?? ""} />
+          </label>
+          <AvatarField value={s?.avatar} />
+          <div className="pair">
+            <label>
+              Job title
+              <select
+                name="job_title"
+                required
+                defaultValue={s?.job_title ?? ""}
+              >
+                <option value="" disabled>
+                  Select role
+                </option>
+                {jobTitles.map((title) => (
+                  <option key={title}>{title}</option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Joining date
+              <input
+                name="joined_on"
+                type="date"
+                defaultValue={s?.joined_on ?? ""}
+                required
+              />
+            </label>
+          </div>
+          <div className="pair">
+            <Money
+              name="salary"
+              label="Salary (optional)"
+              decimal
+              value={s?.salary_paise == null ? undefined : s.salary_paise / 100}
             />
-          </label>
-          <label>
-            Phone
-            <input
-              name="phone"
-              type="tel"
-              maxLength={18}
-              required
-              defaultValue={s?.phone}
-            />
-          </label>
-        </div>
-        <label>
-          Email (optional)
-          <input type="email" name="email" defaultValue={s?.email ?? ""} />
-        </label>
-        <AvatarField value={s?.avatar} />
-        <div className="pair">
-          <label>
-            Job title
-            <select name="job_title" required defaultValue={s?.job_title ?? ""}>
-              <option value="" disabled>
-                Select role
-              </option>
-              {jobTitles.map((title) => (
-                <option key={title}>{title}</option>
-              ))}
-            </select>
-          </label>
-          <label>
-            Joining date
-            <input
-              name="joined_on"
-              type="date"
-              defaultValue={s?.joined_on ?? ""}
-              required
-            />
-          </label>
-        </div>
-        <div className="pair">
-          <Money
-            name="salary"
-            label="Salary (optional)"
-            decimal
-            value={s?.salary_paise == null ? undefined : s.salary_paise / 100}
+            <label>
+              Salary date
+              <input
+                name="salary_date"
+                type="date"
+                defaultValue={s?.salary_date ?? ""}
+              />
+            </label>
+          </div>
+          <Toggle
+            name="active"
+            label="Active staff member"
+            on={s?.active ?? true}
           />
-          <label>
-            Salary date
-            <input
-              name="salary_date"
-              type="date"
-              defaultValue={s?.salary_date ?? ""}
-            />
-          </label>
-        </div>
-        <Toggle
-          name="active"
-          label="Active staff member"
-          on={s?.active ?? true}
-        />
-        {s && (
-          <small>Deactivating this profile also disables panel access.</small>
-        )}
-      </Edit>
-    </Modal>
+          {s && (
+            <small>Deactivating this profile also disables panel access.</small>
+          )}
+        </Edit>
+      </Modal>
+    </Allow>
   );
 }
 export async function StaffList({ query }: { query: Query }) {
-  const db = await workspace("admin");
+  const db = await workspace("staff");
   if (!db) return <Failed />;
   const { data, error } = await db
     .from("staff")
@@ -291,9 +307,11 @@ export async function StaffList({ query }: { query: Query }) {
   return (
     <>
       <div className="bar">
-        <PanelLink className="textLink" href={href("settings")}>
-          Manage sign-in permissions →
-        </PanelLink>
+        <Allow to="admin">
+          <PanelLink className="textLink" href={href("settings")}>
+            Manage sign-in permissions →
+          </PanelLink>
+        </Allow>
         <StaffForm />
       </div>
       <section className="panel">
@@ -378,31 +396,13 @@ export async function Permissions({ query }: { query: Query }) {
             </div>
             {s.active && (
               <Modal label="Permissions" title={s.name + " · Staff"}>
-                <Edit kind="permissions" id={s.id} submit="Save permissions">
-                  <p>
-                    Link a confirmed Supabase Auth user. Saving permissions
-                    signs this staff member out.
-                  </p>
-                  <label>
-                    Sign-in email
-                    <input
-                      type="email"
-                      name="email"
-                      defaultValue={account?.login_email ?? s.email ?? ""}
-                      readOnly={!!account}
-                    />
-                  </label>
-                  <Toggle
-                    name="enabled"
-                    label="Allow sign-in"
-                    on={account?.enabled ?? false}
-                  />
-                  <small>
-                    Staff can manage their own password and sessions. Select
-                    additional access below.
-                  </small>
-                  <GrantFields given={account?.permissions ?? []} />
-                </Edit>
+                <StaffAccess
+                  id={s.id}
+                  email={account?.login_email ?? s.email ?? ""}
+                  linked={!!account}
+                  enabled={account?.enabled ?? true}
+                  given={account?.permissions ?? []}
+                />
               </Modal>
             )}
           </div>
@@ -430,24 +430,26 @@ type Expense = {
 };
 function GroupForm({ item, primary }: { item?: Group; primary?: boolean }) {
   return (
-    <Modal
-      label={item ? "Edit group" : "Create group"}
-      primary={primary}
-      action={item ? "edit" : undefined}
-    >
-      <Edit kind="group" id={item?.id} submit="Save group">
-        <label>
-          Group name
-          <input
-            required
-            name="name"
-            maxLength={70}
-            defaultValue={item?.name}
-            placeholder="e.g. Supplies"
-          />
-        </label>
-      </Edit>
-    </Modal>
+    <Allow to={item ? "expenses_edit" : "expenses_add"}>
+      <Modal
+        label={item ? "Edit group" : "Create group"}
+        primary={primary}
+        action={item ? "edit" : undefined}
+      >
+        <Edit kind="group" id={item?.id} submit="Save group">
+          <label>
+            Group name
+            <input
+              required
+              name="name"
+              maxLength={70}
+              defaultValue={item?.name}
+              placeholder="e.g. Supplies"
+            />
+          </label>
+        </Edit>
+      </Modal>
+    </Allow>
   );
 }
 function ExpenseForm({
@@ -465,81 +467,33 @@ function ExpenseForm({
 }) {
   const selected = item?.group_id ?? group ?? "";
   return (
-    <Modal
-      primary={!item}
-      label={item ? "Edit expense" : "Add expense"}
-      action={item ? "edit" : undefined}
-    >
-      <Edit
-        kind="expense"
-        id={item?.id}
-        submit="Save expense"
-        notice={item ? "Expense updated" : "Expense added"}
-        back={back}
+    <Allow to={item ? "expenses_edit" : "expenses_add"}>
+      <Modal
+        primary={!item}
+        label={item ? "Edit expense" : "Add expense"}
+        action={item ? "edit" : undefined}
       >
-        {names ? (
-          <>
-            <ExpenseSelect
-              kind="expense_name"
-              initial={names}
-              current={
-                item?.expense_names
-                  ? {
-                      ...item.expense_names,
-                      expense_groups: item.expense_groups,
-                    }
-                  : undefined
-              }
-            />
-            <Money
-              name="amount"
-              label="Amount"
-              required
-              decimal
-              value={item ? item.amount_paise / 100 : undefined}
-            />
-            <label>
-              Remark
-              <textarea
-                name="remark"
-                rows={2}
-                maxLength={300}
-                defaultValue={item?.remark ?? ""}
-                placeholder="Optional"
+        <Edit
+          kind="expense"
+          id={item?.id}
+          submit="Save expense"
+          notice={item ? "Expense updated" : "Expense added"}
+          back={back}
+        >
+          {names ? (
+            <>
+              <ExpenseSelect
+                kind="expense_name"
+                initial={names}
+                current={
+                  item?.expense_names
+                    ? {
+                        ...item.expense_names,
+                        expense_groups: item.expense_groups,
+                      }
+                    : undefined
+                }
               />
-            </label>
-            <ExpenseDate spent={item?.spent_at} />
-          </>
-        ) : (
-          <>
-            <label>
-              Group
-              <select name="group" required defaultValue={selected}>
-                <option value="" disabled>
-                  Select a group
-                </option>
-                {selected && !groups.some((g) => g.id === selected) && (
-                  <option value={selected}>
-                    {item?.expense_groups?.name ?? "Current group"}
-                  </option>
-                )}
-                {groups.map((g) => (
-                  <option key={g.id} value={g.id}>
-                    {g.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              Description
-              <input
-                name="description"
-                required
-                maxLength={160}
-                defaultValue={item?.label}
-              />
-            </label>
-            <div className="pair">
               <Money
                 name="amount"
                 label="Amount"
@@ -548,21 +502,71 @@ function ExpenseForm({
                 value={item ? item.amount_paise / 100 : undefined}
               />
               <label>
-                Date
-                <input
-                  name="date"
-                  type="date"
-                  required
-                  defaultValue={
-                    item ? localDay(new Date(item.spent_at)) : localDay()
-                  }
+                Remark
+                <textarea
+                  name="remark"
+                  rows={2}
+                  maxLength={300}
+                  defaultValue={item?.remark ?? ""}
+                  placeholder="Optional"
                 />
               </label>
-            </div>
-          </>
-        )}
-      </Edit>
-    </Modal>
+              <ExpenseDate spent={item?.spent_at} />
+            </>
+          ) : (
+            <>
+              <label>
+                Group
+                <select name="group" required defaultValue={selected}>
+                  <option value="" disabled>
+                    Select a group
+                  </option>
+                  {selected && !groups.some((g) => g.id === selected) && (
+                    <option value={selected}>
+                      {item?.expense_groups?.name ?? "Current group"}
+                    </option>
+                  )}
+                  {groups.map((g) => (
+                    <option key={g.id} value={g.id}>
+                      {g.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                Description
+                <input
+                  name="description"
+                  required
+                  maxLength={160}
+                  defaultValue={item?.label}
+                />
+              </label>
+              <div className="pair">
+                <Money
+                  name="amount"
+                  label="Amount"
+                  required
+                  decimal
+                  value={item ? item.amount_paise / 100 : undefined}
+                />
+                <label>
+                  Date
+                  <input
+                    name="date"
+                    type="date"
+                    required
+                    defaultValue={
+                      item ? localDay(new Date(item.spent_at)) : localDay()
+                    }
+                  />
+                </label>
+              </div>
+            </>
+          )}
+        </Edit>
+      </Modal>
+    </Allow>
   );
 }
 function ExpenseNameForm({
@@ -580,27 +584,29 @@ function ExpenseNameForm({
       })
     : undefined;
   return (
-    <Modal
-      label={item ? "Edit expense name" : "Add expense name"}
-      action={item ? "edit" : undefined}
-    >
-      <Edit kind="expense_name" id={item?.id} submit="Save expense name">
-        <ExpenseSelect kind="group" initial={groups} current={current} />
-        <label>
-          Expense name
-          <input
-            required
-            name="name"
-            defaultValue={item?.name}
-            maxLength={160}
-            placeholder="e.g. Towel cleaning"
-          />
-        </label>
-        {item && (
-          <small>Changes apply to all entries using this expense name.</small>
-        )}
-      </Edit>
-    </Modal>
+    <Allow to={item ? "expenses_edit" : "expenses_add"}>
+      <Modal
+        label={item ? "Edit expense name" : "Add expense name"}
+        action={item ? "edit" : undefined}
+      >
+        <Edit kind="expense_name" id={item?.id} submit="Save expense name">
+          <ExpenseSelect kind="group" initial={groups} current={current} />
+          <label>
+            Expense name
+            <input
+              required
+              name="name"
+              defaultValue={item?.name}
+              maxLength={160}
+              placeholder="e.g. Towel cleaning"
+            />
+          </label>
+          {item && (
+            <small>Changes apply to all entries using this expense name.</small>
+          )}
+        </Edit>
+      </Modal>
+    </Allow>
   );
 }
 
@@ -943,41 +949,43 @@ type Review = {
 };
 function ReviewForm({ review: r }: { review?: Review }) {
   return (
-    <Modal
-      action={r ? "edit" : undefined}
-      label={r ? "Edit review" : "Add review"}
-      title={r ? "Edit review" : "Add review"}
-      primary={!r}
-    >
-      <Edit kind="review" id={r?.id} submit="Save review">
-        <small>Use the guest’s original Google review and rating.</small>
-        <label>
-          Reviewer
-          <input required name="name" maxLength={80} defaultValue={r?.name} />
-        </label>
-        <label>
-          Rating
-          <select name="stars" defaultValue={r?.stars ?? 5}>
-            {[5, 4, 3, 2, 1].map((n) => (
-              <option value={n} key={n}>
-                {n} / 5
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          Review
-          <textarea
-            required
-            name="text"
-            rows={4}
-            maxLength={600}
-            defaultValue={r?.text}
-          />
-        </label>
-        <Toggle name="published" label="Show on website" on={r?.published} />
-      </Edit>
-    </Modal>
+    <Allow to={r ? "website_edit" : "website_add"}>
+      <Modal
+        action={r ? "edit" : undefined}
+        label={r ? "Edit review" : "Add review"}
+        title={r ? "Edit review" : "Add review"}
+        primary={!r}
+      >
+        <Edit kind="review" id={r?.id} submit="Save review">
+          <small>Use the guest’s original Google review and rating.</small>
+          <label>
+            Reviewer
+            <input required name="name" maxLength={80} defaultValue={r?.name} />
+          </label>
+          <label>
+            Rating
+            <select name="stars" defaultValue={r?.stars ?? 5}>
+              {[5, 4, 3, 2, 1].map((n) => (
+                <option value={n} key={n}>
+                  {n} / 5
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Review
+            <textarea
+              required
+              name="text"
+              rows={4}
+              maxLength={600}
+              defaultValue={r?.text}
+            />
+          </label>
+          <Toggle name="published" label="Show on website" on={r?.published} />
+        </Edit>
+      </Modal>
+    </Allow>
   );
 }
 
@@ -999,6 +1007,8 @@ export async function Website({ query }: { query: Query }) {
   ]);
   if (settings.error || reviews.error) return <Failed />;
   const s = settings.data;
+  const person = await access();
+  const canEdit = !!person && allowed(person, "website_edit");
   return (
     <>
       <div className="pair topAlign">
@@ -1013,60 +1023,76 @@ export async function Website({ query }: { query: Query }) {
               />
             )}
           </div>
-          <Edit
-            key={JSON.stringify([s.announcement, s.enabled])}
-            kind="announcement"
-            submit="Save announcement"
-          >
-            <label>
-              Message
-              <textarea
-                rows={3}
-                name="announcement"
-                maxLength={160}
-                defaultValue={s.announcement ?? ""}
+          {!canEdit && (
+            <p>
+              {s.announcement || "No announcement"}{" "}
+              <span className="tag">{s.enabled ? "Visible" : "Hidden"}</span>
+            </p>
+          )}
+          <Allow to="website_edit">
+            <Edit
+              key={JSON.stringify([s.announcement, s.enabled])}
+              kind="announcement"
+              submit="Save announcement"
+            >
+              <label>
+                Message
+                <textarea
+                  rows={3}
+                  name="announcement"
+                  maxLength={160}
+                  defaultValue={s.announcement ?? ""}
+                />
+              </label>
+              <Toggle
+                name="enabled"
+                label="Show above website navigation"
+                on={s.enabled}
               />
-            </label>
-            <Toggle
-              name="enabled"
-              label="Show above website navigation"
-              on={s.enabled}
-            />
-          </Edit>
+            </Edit>
+          </Allow>
         </section>
         <section className="panel inset">
           <h2>Contact details</h2>
-          <Edit kind="contact" submit="Save contact details">
-            <label>
-              Phone & WhatsApp
-              <input
-                required
-                type="tel"
-                name="phone"
-                defaultValue={s.phone || site.phone}
-              />
-            </label>
-            <label>
-              Public email
-              <input
-                required
-                name="email"
-                type="email"
-                defaultValue={s.email || site.email}
-              />
-            </label>
-            <label>
-              Street address
-              <textarea
-                required
-                name="street"
-                maxLength={300}
-                rows={2}
-                defaultValue={s.street || site.street}
-              />
-            </label>
-            <small>City and state · {site.location}</small>
-          </Edit>
+          {!canEdit &&
+            [
+              s.phone || site.phone,
+              s.email || site.email,
+              s.street || site.street,
+            ].map((line) => <p key={line}>{line}</p>)}
+          <Allow to="website_edit">
+            <Edit kind="contact" submit="Save contact details">
+              <label>
+                Phone & WhatsApp
+                <input
+                  required
+                  type="tel"
+                  name="phone"
+                  defaultValue={s.phone || site.phone}
+                />
+              </label>
+              <label>
+                Public email
+                <input
+                  required
+                  name="email"
+                  type="email"
+                  defaultValue={s.email || site.email}
+                />
+              </label>
+              <label>
+                Street address
+                <textarea
+                  required
+                  name="street"
+                  maxLength={300}
+                  rows={2}
+                  defaultValue={s.street || site.street}
+                />
+              </label>
+              <small>City and state · {site.location}</small>
+            </Edit>
+          </Allow>
         </section>
       </div>
       <section className="panel">

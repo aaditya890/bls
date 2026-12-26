@@ -94,15 +94,17 @@ export const access = cache(async (): Promise<Access | null> => {
   if (data.role === "admin" && data.email !== ownerEmail) return null;
   return data;
 });
-export function allowed(person: Access, area: string) {
-  return (
-    person.role === "admin" ||
-    area === "account" ||
-    (area !== "admin" && person.permissions.includes(area))
+// Any one of the permissions named is enough.
+export function allowed(person: Access, ...areas: string[]) {
+  return areas.some(
+    (area) =>
+      person.role === "admin" ||
+      area === "account" ||
+      (area !== "admin" && person.permissions.includes(area)),
   );
 }
-export async function workspace(area: string) {
+export async function workspace(...areas: string[]) {
   const person = await access();
-  if (!person || !allowed(person, area)) return null;
+  if (!person || !allowed(person, ...areas)) return null;
   return ownerClient();
 }

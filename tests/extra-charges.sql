@@ -91,7 +91,7 @@ reset role;
 insert into public.staff(id,name,phone,job_title) values
   ('00000000-0000-0000-0000-0000000000a1','Extra staff','9000000033','Receptionist');
 update bls_private.owners set staff_id='00000000-0000-0000-0000-0000000000a1',
-  permissions='{visits,services,expenses,website}';
+  permissions='{dashboard,visits,customers,services,staff,expenses,website}';
 set local role authenticated;
 do $test$
 declare visit uuid; touched integer;

@@ -1064,24 +1064,60 @@
     font-weight: 550;
     font-size: 13px;
   }
-  /* What a staff login may do, in the permissions dialog. */
-  & .grantSet {
-    display: grid;
-    gap: 8px;
-    border: 0;
-    margin: 0;
-    padding: 0;
-    min-inline-size: 0;
+  /* A staff login: a row for each tab, a box for each thing it may do there. */
+  & .grantTable {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
   }
-  & .grantSet legend {
+  & .grantTable th {
     padding: 0;
-    margin-bottom: 8px;
-    font-size: 12.5px;
+    text-align: left;
+    font-weight: 550;
+    color: var(--ink);
+  }
+  & .grantTable thead th {
+    padding-bottom: 6px;
+    font-size: 12px;
     font-weight: 600;
     color: var(--sub);
   }
-  & .grantSet .hint {
-    margin-top: 2px;
+  & .grantTable tbody tr {
+    border-top: 1px solid var(--line-soft);
+  }
+  & .grantTable :is(td, thead th + th) {
+    width: 52px;
+    padding-inline: 0;
+    text-align: center;
+  }
+  & .grantTable label {
+    display: grid;
+    place-items: center;
+    min-height: 40px;
+    cursor: pointer;
+  }
+  & .grantTable tbody th {
+    height: 40px;
+  }
+  & .loginCard {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 8px 16px;
+    margin: 0;
+    padding: 14px;
+    border: 1px solid var(--line);
+    border-radius: var(--r-md);
+    background: var(--base);
+  }
+  & .loginCard dt {
+    color: var(--sub);
+    font-size: 12.5px;
+  }
+  & .loginCard dd {
+    margin: 0;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+    user-select: all;
   }
   & .pair {
     display: grid;
@@ -2094,6 +2130,11 @@ body:has(.spaAdmin dialog[open]) {
     margin: 0;
     padding-top: 10px;
     border-top: 1px solid var(--line-soft);
+  }
+  /* With nothing above them there is no second line to draw. */
+  & .visit .visitDetails .recordActions:first-child {
+    border-top: 0;
+    padding-top: 0;
   }
   & .visit .recordActions > a:last-of-type {
     margin-right: auto;

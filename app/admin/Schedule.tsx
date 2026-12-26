@@ -12,7 +12,7 @@ import {
   type Options,
 } from "./AppointmentForm";
 import { Edit, Modal } from "./Controls";
-import { DeleteRecord, Empty, Failed, Pager } from "./Shared";
+import { Allow, DeleteRecord, Empty, Failed, Pager } from "./Shared";
 import { DirectoryToolbar } from "./DirectoryToolbar";
 import { ExtraCharges, ExtraChargeButton } from "./ExtraCharges";
 import {
@@ -88,7 +88,8 @@ function bounds() {
     new Date(start.getTime() + 86400000).toISOString(),
   ];
 }
-async function choices(): Promise<Options> {
+type Choices = Options & { canEdit: boolean };
+async function choices(): Promise<Choices> {
   const [options, team, person] = await Promise.all([
     sessionOptions(),
     loadTherapists(0),
@@ -255,7 +256,7 @@ function Visit({
   history = false,
 }: {
   row: Row;
-  options: Options;
+  options: Choices;
   history?: boolean;
 }) {
   const name = r.guest_name ?? r.customers?.name ?? "Guest",
@@ -480,13 +481,15 @@ function Visit({
                 change("cancelled", "Cancel appointment")}
               <div className="recordActions">
                 {r.customer_id && !history && (
-                  <PanelLink
-                    className="quickLink"
-                    href={href("customers", { customer: r.customer_id })}
-                  >
-                    <ClockCounterClockwiseIcon size={16} aria-hidden />
-                    History {r.customers?.code && "#" + r.customers.code}
-                  </PanelLink>
+                  <Allow to="customers">
+                    <PanelLink
+                      className="quickLink"
+                      href={href("customers", { customer: r.customer_id })}
+                    >
+                      <ClockCounterClockwiseIcon size={16} aria-hidden />
+                      History {r.customers?.code && "#" + r.customers.code}
+                    </PanelLink>
+                  </Allow>
                 )}
                 <a
                   className="quickLink"
@@ -564,18 +567,20 @@ function CustomerActions({
 }) {
   return (
     <div className="recordActions">
-      <Modal label="Edit customer" title="Edit customer" action="edit">
-        <Edit
-          kind="customer"
-          id={g.id}
-          submit="Save customer"
-          notice="Customer updated"
-        >
-          <input type="hidden" name="old_name" value={g.name} />
-          <input type="hidden" name="old_phone" value={g.phone} />
-          <ContactFields name={g.name} phone={g.phone} />
-        </Edit>
-      </Modal>
+      <Allow to="customers_edit">
+        <Modal label="Edit customer" title="Edit customer" action="edit">
+          <Edit
+            kind="customer"
+            id={g.id}
+            submit="Save customer"
+            notice="Customer updated"
+          >
+            <input type="hidden" name="old_name" value={g.name} />
+            <input type="hidden" name="old_phone" value={g.phone} />
+            <ContactFields name={g.name} phone={g.phone} />
+          </Edit>
+        </Modal>
+      </Allow>
       <DeleteRecord
         kind="customer"
         id={g.id}
@@ -588,12 +593,12 @@ function CustomerActions({
   );
 }
 export async function Schedule({ query }: { query: Query }) {
-  const db = await workspace("visits");
-  if (!db) return <Failed />;
   const history =
     query.tab === "customers" && query.customer && uuid.test(query.customer)
       ? query.customer
       : null;
+  const db = await workspace(history ? "customers" : "visits");
+  if (!db) return <Failed />;
   const filters = [
     "all",
     "today",
@@ -695,19 +700,21 @@ export async function Schedule({ query }: { query: Query }) {
         last_visit: null,
       } as Guest)
     : undefined;
-  const addVisit = options.canEdit && (
-    <Modal
-      primary
-      label={guest ? "Add revisit" : "Add appointment"}
-      shortLabel={guest ? undefined : "+ Add"}
-    >
-      <AppointmentForm
-        {...options}
-        guest={guest}
-        completed={!!guest}
-        goToList={!history && (filter !== "all" || !!view.edge || !!query.q)}
-      />
-    </Modal>
+  const addVisit = (
+    <Allow to={guest ? "customers_add" : "visits_add"}>
+      <Modal
+        primary
+        label={guest ? "Add revisit" : "Add appointment"}
+        shortLabel={guest ? undefined : "+ Add"}
+      >
+        <AppointmentForm
+          {...options}
+          guest={guest}
+          completed={!!guest}
+          goToList={!history && (filter !== "all" || !!view.edge || !!query.q)}
+        />
+      </Modal>
+    </Allow>
   );
   const page = (
     <>
@@ -727,7 +734,7 @@ export async function Schedule({ query }: { query: Query }) {
             </p>
           </div>
           <div className="actions">
-            {options.canEdit && <CustomerActions guest={guest} history />}
+            <CustomerActions guest={guest} history />
             {addVisit}
           </div>
         </div>
@@ -831,7 +838,7 @@ export async function Schedule({ query }: { query: Query }) {
 export async function Customers({ query }: { query: Query }) {
   if (query.customer && uuid.test(query.customer))
     return <Schedule query={query} />;
-  const db = await workspace("visits");
+  const db = await workspace("customers");
   if (!db) return <Failed />;
   const view = windowFor(query, "created_at");
   const [result, options] = await Promise.all([
@@ -852,11 +859,11 @@ export async function Customers({ query }: { query: Query }) {
   return (
     <>
       <DirectoryToolbar tab="customers" q={query.q}>
-        {options.canEdit && (
+        <Allow to="customers_add">
           <Modal primary label="Add customer & visit" shortLabel="+ Add">
             <AppointmentForm {...options} completed />
           </Modal>
-        )}
+        </Allow>
       </DirectoryToolbar>
       <section className="panel">
         <div className="panelTitle">
@@ -909,14 +916,12 @@ export async function Customers({ query }: { query: Query }) {
                 >
                   History
                 </PanelLink>
-                {options.canEdit && (
-                  <>
-                    <Modal label="Add revisit">
-                      <AppointmentForm {...options} guest={g} completed />
-                    </Modal>
-                    <CustomerActions guest={g} />
-                  </>
-                )}
+                <Allow to="customers_add">
+                  <Modal label="Add revisit">
+                    <AppointmentForm {...options} guest={g} completed />
+                  </Modal>
+                </Allow>
+                <CustomerActions guest={g} />
               </div>
             </div>
           </details>
@@ -941,7 +946,7 @@ export async function Dashboard({
   visits: boolean;
   expenses: boolean;
 }) {
-  const db = await workspace("account");
+  const db = await workspace("dashboard");
   if (!db) return <Failed />;
   const [lo, hi] = bounds();
   const details = await hasVisitDetails();

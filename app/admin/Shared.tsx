@@ -1,4 +1,4 @@
-import { href, pageNumber, type Query } from "./model";
+import { href, pageNumber, recordGrant, type Query } from "./model";
 import { listSize } from "./paging";
 import { PanelLink } from "./Navigation";
 import { access, allowed } from "./owner";
@@ -71,6 +71,18 @@ export function Pager({
 export const Failed = () => (
   <p role="alert">Could not load this section. Refresh or check your access.</p>
 );
+// Shows its children only to a login that may do what they are for. The save
+// behind them asks again.
+export async function Allow({
+  to,
+  children,
+}: {
+  to: string;
+  children: React.ReactNode;
+}) {
+  const person = await access();
+  return person && allowed(person, to) ? children : null;
+}
 export function Empty({ children }: { children: React.ReactNode }) {
   return (
     <p className="empty" role="status">
@@ -154,7 +166,7 @@ export async function DeleteRecord({
   visit?: string;
 }) {
   const person = await access();
-  if (!person || !allowed(person, kind === "visit" ? "visits_delete" : "admin"))
+  if (!person || !allowed(person, recordGrant(kind, "delete") ?? "admin"))
     return null;
   const item = recordLabels[kind],
     label = "Delete " + item;

@@ -17,38 +17,53 @@ export function toPaise(value: string) {
     : null;
 }
 
-// What an admin can allow a staff login. The three for appointments are apart
-// because seeing, changing and deleting are given one by one.
-export const visitGrants = {
-  visits: {
-    label: "View appointments",
-    hint: "See appointments, customers and payments.",
-  },
-  visits_edit: {
-    label: "Edit appointments",
-    hint: "Add, change or cancel appointments, record payments and edit customers.",
-  },
-  visits_delete: {
-    label: "Delete appointments",
-    hint: "Permanently delete an appointment that has no payment.",
-  },
-};
-export const areaGrants = {
-  services: "Services & packages",
-  expenses: "Expenses",
-  website: "Website management",
-};
-export const grants: string[] = [
-  ...Object.keys(visitGrants),
-  ...Object.keys(areaGrants),
+// What the admin can allow a staff login, tab by tab. Seeing a tab goes by the
+// tab's own name, "visits", and the rest by "visits_add", "visits_edit" and
+// "visits_delete".
+export const actions = ["view", "add", "edit", "delete"] as const;
+export type Action = (typeof actions)[number];
+export const tabGrants: {
+  area: string;
+  label: string;
+  can: readonly Action[];
+}[] = [
+  { area: "dashboard", label: "Dashboard", can: ["view"] },
+  { area: "visits", label: "Appointments", can: actions },
+  { area: "customers", label: "Customers", can: actions },
+  { area: "services", label: "Services & packages", can: actions },
+  { area: "staff", label: "Staff", can: actions },
+  { area: "expenses", label: "Expenses", can: actions },
+  { area: "website", label: "Website", can: actions },
 ];
-// Nobody can change or delete what they cannot see. The database refuses one
-// without the other as well.
+export const grantKey = (area: string, action: Action) =>
+  action === "view" ? area : area + "_" + action;
+export const grants = tabGrants.flatMap(({ area, can }) =>
+  can.map((action) => grantKey(area, action)),
+);
+// Nobody can add to, change or delete from a tab they cannot see. The database
+// refuses the one without the other as well.
 export function withView(given: string[]) {
-  return given.some((key) => key !== "visits" && key in visitGrants) &&
-    !given.includes("visits")
-    ? ["visits", ...given]
-    : given;
+  return [...new Set(given.flatMap((key) => [key.split("_")[0], key]))];
+}
+// Where each kind of record lives. "admin" is never given to a staff login.
+const recordAreas: Record<string, string> = {
+  visit: "visits",
+  customer: "customers",
+  payment: "admin",
+  service: "services",
+  staff: "staff",
+  permissions: "admin",
+  expense: "expenses",
+  expense_name: "expenses",
+  group: "expenses",
+  review: "website",
+  announcement: "website",
+  contact: "website",
+};
+export function recordGrant(kind: string, action: Exclude<Action, "view">) {
+  if (!Object.hasOwn(recordAreas, kind)) return null;
+  const area = recordAreas[kind];
+  return area === "admin" ? area : grantKey(area, action);
 }
 export const categories = ["Body massage", "Special therapies", "Packages"];
 export type Guest = {

@@ -198,7 +198,7 @@ export async function revoke(form: FormData) {
 export async function lookupGuests(term: string) {
   if (typeof term !== "string" || term.trim().length < 2 || term.length > 80)
     return [];
-  const db = await workspace("visits");
+  const db = await workspace("visits", "customers");
   if (!db) return [];
   const { data, error } = await db.rpc(
     (await hasVisitDetails()) ? "panel_customers" : "customer_page",
@@ -215,7 +215,15 @@ export async function lookupGuests(term: string) {
 }
 
 export async function bookAppointment(form: FormData) {
-  const db = await workspace("visits_edit");
+  // Confirming a website request changes a visit that is already there. A visit
+  // written down from Customers is an addition to that tab.
+  const db = await workspace(
+    String(form.get("pendingId") ?? "")
+      ? "visits_edit"
+      : form.get("entry") === "customer"
+        ? "customers_add"
+        : "visits_add",
+  );
   if (!db) return { error: "Sign in again to manage appointments." };
   const id = (k: string) => String(form.get(k) || "") || null;
   const details = await hasVisitDetails();
@@ -339,7 +347,7 @@ export async function bookAppointment(form: FormData) {
 export async function loadTherapists(start: number) {
   if (!Number.isInteger(start) || start < 0 || start > 100000)
     throw Error("Invalid range");
-  const db = await workspace("visits");
+  const db = await workspace("visits", "customers");
   if (!db) throw Error("Access unavailable");
   const result = await db
     .rpc("staff_directory")
