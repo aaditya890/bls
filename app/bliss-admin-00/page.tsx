@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { after } from "next/server";
 import { cookies } from "next/headers";
 import { ThemePicker } from "../admin/ThemePicker";
 import {
@@ -33,6 +34,7 @@ import {
   access,
   allowed,
   canSignIn,
+  dueVisitSweep,
   sessions,
   sessionHours,
 } from "../admin/owner";
@@ -272,6 +274,7 @@ export default async function Admin({
         <SignIn query={query} />
       </main>
     );
+  after(await dueVisitSweep());
   const items = sections.filter((s) => allowed(me, s[3]));
   const current = items.find((s) => s[0] === query.tab) ?? items[0];
   const nav = (

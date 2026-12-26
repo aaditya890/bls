@@ -283,11 +283,7 @@ function Visit({
         : "Unpaid");
   const paid = [...totals.values()].reduce((sum, value) => sum + value, 0);
   const change = (op: string, label: string, fields?: React.ReactNode) => (
-    <Modal
-      label={label}
-      title={label + " · " + name}
-      primary={op === "completed"}
-    >
+    <Modal label={label} title={label + " · " + name}>
       <Edit
         kind="visit"
         id={r.id}
@@ -445,8 +441,6 @@ function Visit({
                   />
                 </Modal>
               )}
-              {(booked || r.status === "in_progress") &&
-                change("completed", "Mark completed")}
               {(booked || pending) &&
                 change(
                   "move",

@@ -515,6 +515,21 @@ const api = createServer(async (req, res) => {
     }
     return json(true);
   }
+  if (path === "/rest/v1/rpc/close_due_visits") {
+    let closed = 0;
+    for (const a of appointments)
+      if (
+        ["booked", "in_progress"].includes(a.status) &&
+        Date.parse(a.ends_at) < Date.now()
+      ) {
+        a.status = "completed";
+        closed++;
+      }
+    customer.visits = appointments.filter(
+      (a) => a.customer_id === customer.id && a.status === "completed",
+    ).length;
+    return json(closed);
+  }
   if (path === "/rest/v1/rpc/change_visit") {
     const row = appointments.find((a) => a.id === data.visit);
     if (data.operation === "pay")
@@ -790,6 +805,7 @@ try {
     MAINTENANCE_MODE: "false",
     PUBLISH_SITE: "false",
     MENU_SOURCE: "supabase",
+    ADMIN_SWEEP_MS: "250",
     SUPABASE_URL: "http://127.0.0.1:" + api.address().port,
     SUPABASE_PUBLISHABLE_KEY: "offline-test-only",
     ADMIN_SESSION_KEY: testKey,
@@ -1172,8 +1188,18 @@ try {
   assert.equal(appointment.payments.length, 1);
   assert.equal(appointment.payments[0].amount_paise, 90000);
   assert.equal(appointment.amount_paise, 90000);
-  await online.getByRole("button", { name: "Mark completed" }).click();
-  await form.getByRole("button", { name: "Mark completed" }).click();
+  // Nothing marks a visit finished by hand now. Put its out time behind us
+  // and the next load of the panel closes it.
+  await closeView(online);
+  appointment.ends_at = new Date(Date.now() - 60_000).toISOString();
+  // The panel sweeps after it has answered, and not on every render, so the
+  // load that starts the sweep still shows the visit open and the one after
+  // it is where the guest has gone home. Walk in through the tab the way
+  // every other step does, rather than reloading underneath the page.
+  await page.waitForTimeout(300);
+  await open("appointments");
+  await open("appointments");
+  await view(online);
   await online
     .locator(".visitIdentity")
     .getByText(/^completed$/i)
@@ -1258,6 +1284,7 @@ try {
     .waitFor();
   await view(page.locator("tr.visit").first());
   assert.equal(await button("Mark completed").count(), 0);
+  assert.equal(await button("Mark complete").count(), 0);
   await button("Edit appointment").first().click();
   await form
     .locator("[name=session]")

@@ -47,6 +47,30 @@ export async function sessions(start = 0): Promise<Device[]> {
   return data;
 }
 
+// A visit is over when its out time has passed, whether or not anybody said
+// so. The panel settles the ones whose time is up, so the lists, the
+// dashboard counts and the charts all agree with the clock.
+//
+// The cookie is read here and the round trip left for after the page has
+// gone out: settling visits is housekeeping, and the owner should not wait
+// on it. A visit closes on the minute at worst, so sweeping once every half
+// minute is as sharp as the thing being measured, and the sweep changes
+// nothing when it runs twice. Each instance keeps its own clock, which costs
+// at most one extra sweep apiece.
+let sweptAt = 0;
+// The tests put a visit's out time behind them and reload, so they shorten
+// the wait rather than sit through it.
+const sweepEvery = Number(process.env.ADMIN_SWEEP_MS ?? 30_000);
+export async function dueVisitSweep() {
+  const db = await ownerClient();
+  return async () => {
+    if (!db || Date.now() - sweptAt < sweepEvery) return;
+    sweptAt = Date.now();
+    // The counts being a minute stale must never cost the owner the panel.
+    await db.rpc("close_due_visits");
+  };
+}
+
 export type Access = {
   role: "admin" | "staff";
   permissions: string[];

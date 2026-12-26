@@ -57,6 +57,7 @@ check '12 hours 1 minute' false 0
 
 run -c "update bls_private.owner_devices set started=now()"
 run -f tests/extra-charges.sql >/dev/null
+run -f tests/close-due-visits.sql >/dev/null
 
 # Removing a device ends its access at once, whatever the window says.
 run -c "set role authenticated; select public.end_session('00000000-0000-0000-0000-000000000002')" >/dev/null
@@ -64,4 +65,4 @@ run -c "do \$\$begin
   assert public.panel_access() is null, 'revoked device still has access';
   assert (select count(*) from public.list_owner_devices()) = 0, 'revoked device still listed';
 end\$\$"
-echo "Passed the full migration run, the twelve-hour window, extra charges and device revocation."
+echo "Passed the full migration run, the twelve-hour window, extra charges, visits closing at their out time and device revocation."
