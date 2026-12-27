@@ -8,7 +8,7 @@ import {
   hasVisitDetails,
 } from "./visitDetails";
 import { workspace, access, allowed } from "./owner";
-import { guestContact, visitTime } from "../../lib/appointments";
+import { contactError, guestContact, visitTime } from "../../lib/appointments";
 import {
   categories,
   grants,
@@ -203,15 +203,12 @@ export async function manage(form: FormData) {
         }
         case "customer": {
           const contact = guestContact(form);
-          check(
-            uuid.test(id) && contact,
-            "Enter a name and a 10-digit Indian mobile number.",
-          );
+          check(uuid.test(id) && contact, contactError);
           saved(
             await db.rpc("edit_panel_customer", {
               person: id,
               old_name: String(form.get("old_name") ?? ""),
-              old_phone: str("old_phone"),
+              old_phone: str("old_phone") || null,
               ...contact,
             }),
           );
@@ -261,10 +258,16 @@ export async function manage(form: FormData) {
             break;
           }
           if (op === "edit") {
-            const contact = form.has("phone") ? guestContact(form) : null;
+            // Only a visit already linked to a customer names a session.
+            const linked = form.has("session");
+            const contact = form.has("phone")
+              ? guestContact(form, !linked)
+              : null;
             check(
               !form.has("phone") || contact,
-              "Enter a name and a 10-digit Indian mobile number.",
+              linked
+                ? contactError
+                : "Enter a name and a 10-digit Indian mobile number.",
             );
             const revision = str("revision");
             check(
@@ -276,7 +279,6 @@ export async function manage(form: FormData) {
               form.has("date") &&
               str("date") + "T" + str("time") !== str("previous_slot");
             const details = await hasVisitDetails();
-            const linked = form.has("session");
             const extra = details && linked ? visitDetails(form) : null;
             if (extra?.error) throw new InputError(extra.error);
             check(

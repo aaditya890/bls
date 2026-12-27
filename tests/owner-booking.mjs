@@ -784,7 +784,9 @@ const api = createServer(async (req, res) => {
       ends_at: new Date(end).toISOString(),
       service_slug: data.service,
       services: { title: service.title },
-      customer_id: data.customer ?? (data.pending_id ? customer.id : null),
+      // A new guest gets a customer of their own, as in the database.
+      customer_id:
+        data.customer ?? (data.pending_id ? customer.id : crypto.randomUUID()),
       payments: split
         ? splitReceipts(data.agreed_paise)
         : data.paid_by
@@ -809,7 +811,7 @@ const api = createServer(async (req, res) => {
         id: crypto.randomUUID(),
         source: "admin",
         guest_name: data.guest ?? customer.name,
-        guest_phone: data.mobile ?? customer.phone,
+        guest_phone: data.customer ? customer.phone : data.mobile,
       };
       appointments.unshift(manual);
       return json(manual.id);
@@ -1139,6 +1141,15 @@ try {
   assert.equal(await choice.inputValue(), "potli-massage/60");
   await choice.selectOption("potli-massage/90");
   await review.locator("[name=time]").fill("22:00");
+  // The guest has not come in yet, so this is the one place a visit may be
+  // saved as unpaid. It still has to be said.
+  assert.equal(
+    await review.evaluate((el) => !el.querySelector("form:invalid")),
+    false,
+  );
+  await review
+    .locator("[name=paid_by]")
+    .selectOption({ label: "Not paid yet" });
   if (process.env.ADMIN_QA)
     await page.screenshot({ path: ".next/qa-modal.png" });
   await burst("save_panel_visit");
@@ -1148,6 +1159,7 @@ try {
     .waitFor();
   await online.getByText("User created", { exact: true }).waitFor();
   assert.equal(confirmed.pending_id, appointment.id);
+  assert.equal(confirmed.paid_by, null);
   assert.equal(confirmed.service, service.slug);
   assert.equal(confirmed.duration_minutes, 90);
   assert.equal(confirmed.slot, "2099-03-21T22:00:00+05:30");
@@ -1204,7 +1216,29 @@ try {
     await form.locator("[name=therapist] option[value=other]").count(),
     0,
   );
-  await form.locator("[name=paid_by]").selectOption("upi");
+  // Nothing is chosen for the counter, and the form waits until it is.
+  const payment = form.locator("[name=paid_by]");
+  assert.equal(await payment.inputValue(), "");
+  assert.deepEqual(await payment.locator("option").allTextContents(), [
+    "Choose type",
+    "Cash",
+    "UPI",
+    "Card",
+    "Cash + UPI",
+  ]);
+  assert.equal(await payment.evaluate((el) => el.checkValidity()), false);
+  assert.equal(await form.evaluate((el) => el.checkValidity()), false);
+  // A visit given away has nothing to choose.
+  await form.locator("[name=amount]").fill("0");
+  assert(await payment.isDisabled());
+  assert.equal(
+    await payment.locator("option:checked").textContent(),
+    "No charge",
+  );
+  assert(await form.evaluate((el) => el.checkValidity()));
+  await form.locator("[name=amount]").fill("1400.50");
+  await payment.selectOption("upi");
+  assert(await form.evaluate((el) => el.checkValidity()));
   assert(await form.evaluate((el) => el.scrollWidth <= el.clientWidth));
   if (process.env.ADMIN_QA)
     await page.screenshot({ path: ".next/qa-details.png" });
@@ -1333,10 +1367,16 @@ try {
   await form.locator("[name=time]").fill("23:30");
   await form.locator("[name=session]").selectOption("potli-massage/60");
   assert.equal(await form.locator("[name=walk_in]").count(), 0);
+  assert.equal(await form.evaluate((el) => el.checkValidity()), false);
+  await form.locator("[name=paid_by]").selectOption("cash");
   await burst("save_customer_visit");
   assert.equal(appointments[0].status, "completed");
   assert.equal(appointments[0].customer_id, customer.id);
   assert.equal(appointments[0].starts_at, "2025-03-25T23:30:00+05:30");
+  assert.equal(appointments[0].payments[0].method, "cash");
+  // Visits from before payment had to be chosen are still unpaid. Make this
+  // one of them, to collect on it below.
+  appointments[0].payments = [];
   console.log(
     "Panel confirmation, new booking, reschedule at midnight and late revisit passed.",
   );
@@ -1404,15 +1444,45 @@ try {
   await form.locator("[name=paid_by]").selectOption("card");
   await burst("save_panel_visit");
   // The list refreshes after the dialog closes, so wait for the new row.
-  await page
-    .locator("tr.visit")
-    .first()
-    .filter({ hasText: "Card" })
-    .waitFor();
+  await page.locator("tr.visit").first().filter({ hasText: "Card" }).waitFor();
   await view(page.locator("tr.visit").first());
   await page.getByText("Paid · Card").waitFor();
   await page.getByText("Therapist 23", { exact: true }).waitFor();
   assert(appointments[0].walkIn && appointments[0].customer_id === customer.id);
+  await closeView(page.locator("tr.visit").first());
+  // A guest who gave no number. The name is still needed, and a number that is
+  // typed has to be a real one.
+  await button("Add appointment").click();
+  await form.getByLabel("Walk-in now").check();
+  await form.locator("[name=session]").selectOption("potli-massage/60");
+  await form.locator("[name=paid_by]").selectOption("cash");
+  assert.equal(await form.evaluate((el) => el.checkValidity()), false);
+  await form.locator("[name=name]").fill("No Number");
+  assert(await form.evaluate((el) => el.checkValidity()));
+  await form.getByLabel("Phone (optional)").fill("12345");
+  await button("Save walk-in").click();
+  await form.getByText(/can be left empty/).waitFor();
+  await form.getByLabel("Phone (optional)").clear();
+  await burst("save_panel_visit");
+  const unnumbered = page.locator("tr.visit").filter({ hasText: "No Number" });
+  await unnumbered.locator(".visitPhone").filter({ hasText: "—" }).waitFor();
+  assert.equal(appointments[0].guest_phone, null);
+  await view(unnumbered);
+  await unnumbered
+    .locator(".visitIdentity")
+    .getByText("No number", { exact: true })
+    .waitFor();
+  assert.equal(await unnumbered.locator('a[href^="tel:"]').count(), 0);
+  await inside(unnumbered, "Edit appointment").click();
+  assert.equal(await form.getByLabel("Phone (optional)").inputValue(), "");
+  await form.locator("[name=amount]").fill("1700");
+  await burst("edit_panel_visit_details");
+  assert.equal(appointments[0].guest_phone, null);
+  await closeView(unnumbered);
+  appointments.shift();
+  console.log(
+    "Payment type required on every new visit, and a guest without a number passed.",
+  );
   largeTeam = false;
   // Extra charges. One key in the search box brings out a button beside every
   // View, another opens the summary, and neither one is ever a search.

@@ -6,6 +6,9 @@ export const rooms = Array.from({ length: 10 }, (_, i) =>
 );
 export const jobTitles = ["Therapist", "Receptionist", "Manager"];
 export const methods = ["cash", "upi", "card"];
+// What the payment field sends for a website request confirmed before the guest
+// has paid. Every other visit is written down with how it was paid.
+export const unpaid = "unpaid";
 export const labels: Record<string, string> = {
   cash: "Cash",
   upi: "UPI",
@@ -88,7 +91,7 @@ export type Guest = {
   code?: number;
   id: string;
   name: string;
-  phone: string;
+  phone: string | null;
   visits: number;
   last_visit: string | null;
   created_at?: string;

@@ -75,7 +75,7 @@ type Row = {
   ends_at: string | null;
   status: string;
   amount_paise: number | null;
-  customers: { code?: number; name: string; phone: string } | null;
+  customers: { code?: number; name: string; phone: string | null } | null;
   services: { title: string } | null;
   payments: { id: string; amount_paise: number; method: string }[];
 };
@@ -385,7 +385,7 @@ function Visit({
             <div className="visitIdentity">
               <div>
                 <strong>{name}</strong>
-                <small>{phone}</small>
+                <small>{phone || "No number"}</small>
               </div>
               {status}
             </div>
@@ -503,13 +503,15 @@ function Visit({
                     </PanelLink>
                   </Allow>
                 )}
-                <a
-                  className="quickLink"
-                  href={"tel:" + (phone.startsWith("+") ? "" : "+91") + phone}
-                >
-                  <PhoneIcon size={16} aria-hidden />
-                  Call
-                </a>
+                {phone && (
+                  <a
+                    className="quickLink"
+                    href={"tel:" + (phone.startsWith("+") ? "" : "+91") + phone}
+                  >
+                    <PhoneIcon size={16} aria-hidden />
+                    Call
+                  </a>
+                )}
                 {canEdit && (
                   <VisitEditor
                     id={r.id}
@@ -588,7 +590,7 @@ function CustomerActions({
             notice="Customer updated"
           >
             <input type="hidden" name="old_name" value={g.name} />
-            <input type="hidden" name="old_phone" value={g.phone} />
+            <input type="hidden" name="old_phone" value={g.phone ?? ""} />
             <ContactFields name={g.name} phone={g.phone} />
           </Edit>
         </Modal>
@@ -596,8 +598,8 @@ function CustomerActions({
       <DeleteRecord
         kind="customer"
         id={g.id}
-        expected={g.name + "/" + g.phone}
-        detail={g.name + " · " + g.phone}
+        expected={g.name + "/" + (g.phone ?? "")}
+        detail={g.name + (g.phone ? " · " + g.phone : "")}
         note="Only profiles with no appointments can be deleted. Visit history is protected."
         back={history ? href("customers") : undefined}
       />
@@ -741,7 +743,7 @@ export async function Schedule({ query }: { query: Query }) {
               {guest.code && <span className="recordCode">#{guest.code}</span>}
             </h2>
             <p className="muted">
-              {guest.phone} · {guest.visits} completed{" "}
+              {guest.phone ?? "No number"} · {guest.visits} completed{" "}
               {+guest.visits === 1 ? "visit" : "visits"}
             </p>
           </div>
@@ -901,7 +903,7 @@ export async function Customers({ query }: { query: Query }) {
                 <strong>{g.name}</strong>
                 {g.code && <span className="recordCode">#{g.code}</span>}
               </span>
-              <span className="guestPhone">{g.phone}</span>
+              <span className="guestPhone">{g.phone ?? "—"}</span>
               <span className="visitCount">
                 {g.visits} {+g.visits === 1 ? "visit" : "visits"}
               </span>

@@ -13,7 +13,7 @@ import {
   sessionHours,
 } from "./owner";
 import { revalidatePath } from "next/cache";
-import { guestContact, visitTime } from "../../lib/appointments";
+import { contactError, guestContact, visitTime } from "../../lib/appointments";
 import {
   splitAmounts,
   splitError,
@@ -22,7 +22,7 @@ import {
   completedStart,
 } from "./visitDetails";
 import { adminPath } from "./path";
-import { searchTerm, href, type Guest, uuid, methods } from "./model";
+import { searchTerm, href, type Guest, uuid, methods, unpaid } from "./model";
 
 function deviceName(ua: string) {
   const browser = /Edg/.test(ua)
@@ -230,15 +230,15 @@ export async function bookAppointment(form: FormData) {
   const pending = id("pendingId"),
     customer = id("customer"),
     therapist = id("therapist"),
-    paid = id("paid_by");
+    choice = id("paid_by"),
+    paid = pending && choice === unpaid ? null : choice;
   if (
     [pending, customer, therapist].some((v) => v && !uuid.test(v)) ||
     (paid && !methods.includes(paid) && !(details && paid === "split"))
   )
     return { error: "Check the booking details." };
   const contact = customer || pending ? null : guestContact(form);
-  if (!contact && !customer && !pending)
-    return { error: "Enter a name and a 10-digit Indian mobile number." };
+  if (!contact && !customer && !pending) return { error: contactError };
   const walkIn = !pending && form.get("walk_in") === "on";
   const completed = form.get("entry") === "customer";
   if (completed && (pending || walkIn || !details))
@@ -273,8 +273,10 @@ export async function bookAppointment(form: FormData) {
     return { error: "Refresh to check the latest visit fields." };
   const extra = details ? visitDetails(form) : null;
   if (extra?.error) return { error: extra.error };
-  if (paid && extra?.values?.agreed_paise === 0)
-    return { error: "Select Not paid yet for a zero amount." };
+  const agreed = extra?.values?.agreed_paise ?? Number(price) * 100;
+  if (paid && agreed === 0)
+    return { error: "A visit with no charge has no payment type." };
+  if (!choice && agreed > 0) return { error: "Choose the payment type." };
   const parts =
     paid === "split" ? splitAmounts(form, extra?.values?.agreed_paise) : null;
   if (paid === "split" && !parts) return { error: splitError };

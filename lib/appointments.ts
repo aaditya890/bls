@@ -28,13 +28,17 @@ export function visitTime(
   return slot;
 }
 
-export function guestContact(data: FormData) {
+// The counter may not have a number for a guest. A website request always does,
+// and keeps it when its details are corrected.
+export function guestContact(data: FormData, needsPhone = false) {
   const guest = String(data.get("name") ?? "").trim();
   const mobile = String(data.get("phone") ?? "")
     .trim()
     .replace(/[\s()\u2010-\u2015-]/g, "")
     .replace(/^(?:\+?91|0)(?=[6-9]\d{9}$)/, "");
-  if (guest.length < 2 || guest.length > 80 || !/^[6-9]\d{9}$/.test(mobile))
-    return null;
-  return { guest, mobile };
+  if (guest.length < 2 || guest.length > 80) return null;
+  if (!mobile && !needsPhone) return { guest, mobile: null };
+  return /^[6-9]\d{9}$/.test(mobile) ? { guest, mobile } : null;
 }
+export const contactError =
+  "Enter the guest's name. The phone number can be left empty, or must be a 10-digit Indian mobile number.";

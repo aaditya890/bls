@@ -9,6 +9,7 @@ import {
   rooms,
   labels,
   methods,
+  unpaid,
   toPaise,
   rupees,
   type Guest,
@@ -213,8 +214,8 @@ function GuestSearch({
           onClick={() => onPick(g)}
         >
           <strong>{g.name}</strong>{" "}
-          {g.code && <span className="recordCode">#{g.code}</span>} {g.phone} ·{" "}
-          {g.visits} visits
+          {g.code && <span className="recordCode">#{g.code}</span>}{" "}
+          {g.phone ?? "No number"} · {g.visits} visits
         </button>
       ))}
       {message && <small role="status">{message}</small>}
@@ -365,7 +366,7 @@ export function AppointmentForm({
               <span className="recordCode">#{selected.code}</span>
             )}
             <small>
-              {selected.phone} · {selected.visits}{" "}
+              {selected.phone ?? "No number"} · {selected.visits}{" "}
               {+selected.visits === 1 ? "visit" : "visits"}
             </small>
           </div>
@@ -434,7 +435,12 @@ export function AppointmentForm({
         {details && <RoomField />}
         <TherapistField staff={staff} more={hasMoreStaff} />
       </div>
-      <BookingPayment key={key} price={session?.price} details={details} />
+      <BookingPayment
+        key={key}
+        price={session?.price}
+        details={details}
+        request={!!pendingId}
+      />
       {(!options.length || notice) && (
         <p role="alert">{notice || "No active treatments available."}</p>
       )}
@@ -518,16 +524,21 @@ export function SplitFields({
   );
 }
 
+// Payment starts with nothing chosen, and a visit with an amount cannot be
+// saved until it is. "Not paid yet" is offered only where a website request is
+// confirmed, since that guest has not come in yet.
 export function PaymentFields({
   total,
+  free = false,
   disabled = false,
-  required = false,
+  allowUnpaid = false,
   allowSplit = true,
   onUseAmount,
 }: {
   total: number;
+  free?: boolean;
   disabled?: boolean;
-  required?: boolean;
+  allowUnpaid?: boolean;
   allowSplit?: boolean;
   onUseAmount?: (value: string) => void;
 }) {
@@ -540,16 +551,16 @@ export function PaymentFields({
   return (
     <>
       <label>
-        Payment received
+        Payment type
         <select
           name="paid_by"
           value={selected}
           onChange={(e) => choose(e.currentTarget.value)}
-          required={required}
+          required
           disabled={!payable}
         >
-          <option value="" disabled={required}>
-            {required ? "Choose method" : "Not paid yet"}
+          <option value="" disabled>
+            {free ? "No charge" : "Choose type"}
           </option>
           {methods.map((m) => (
             <option key={m} value={m}>
@@ -557,6 +568,7 @@ export function PaymentFields({
             </option>
           ))}
           {canSplit && <option value="split">Cash + UPI</option>}
+          {allowUnpaid && <option value={unpaid}>Not paid yet</option>}
         </select>
       </label>
       {selected === "split" && (
@@ -569,9 +581,11 @@ export function PaymentFields({
 function BookingPayment({
   price,
   details,
+  request,
 }: {
   price?: number;
   details: boolean;
+  request: boolean;
 }) {
   const [amount, setAmount] = useState(price?.toString() ?? "");
   const total = toPaise(amount) ?? 0;
@@ -590,7 +604,9 @@ function BookingPayment({
       )}
       <PaymentFields
         total={total}
+        free={price !== undefined && toPaise(amount) === 0}
         disabled={price === undefined}
+        allowUnpaid={request}
         allowSplit={details}
         onUseAmount={details ? setAmount : undefined}
       />
@@ -612,7 +628,7 @@ export function CollectPayment({ due }: { due: number }) {
         value={amount}
         onChange={(e) => setAmount(e.currentTarget.value)}
       />
-      <PaymentFields total={total} required onUseAmount={setAmount} />
+      <PaymentFields total={total} onUseAmount={setAmount} />
     </div>
   );
 }
@@ -620,9 +636,11 @@ export function CollectPayment({ due }: { due: number }) {
 export function ContactFields({
   name,
   phone,
+  needsPhone = false,
 }: {
   name: string;
-  phone: string;
+  phone: string | null;
+  needsPhone?: boolean;
 }) {
   return (
     <div className="pair">
@@ -638,7 +656,7 @@ export function ContactFields({
         />
       </label>
       <label>
-        Phone
+        {needsPhone ? "Phone" : "Phone (optional)"}
         <span className="phoneField">
           <span aria-hidden="true">🇮🇳 +91</span>
           <input
@@ -647,9 +665,9 @@ export function ContactFields({
             type="tel"
             name="phone"
             autoComplete="off"
-            required
+            required={needsPhone}
             maxLength={18}
-            defaultValue={phone}
+            defaultValue={phone ?? ""}
           />
         </span>
       </label>
@@ -723,11 +741,11 @@ function EditVisitFields({
       {linked && !details ? (
         <div className="selection">
           <strong>
-            {name} · {phone}
+            {name} · {phone || "No number"}
           </strong>
         </div>
       ) : (
-        <ContactFields name={name} phone={phone} />
+        <ContactFields name={name} phone={phone} needsPhone={!linked} />
       )}
 
       {(movable || details) && (
