@@ -121,7 +121,7 @@ export async function manage(form: FormData) {
         const linked: Record<string, string> = {
           visit:
             person && allowed(person, "charges")
-              ? "This appointment has payments or extra charges. Cancel it to preserve the payment history."
+              ? "This appointment has payments or extra charges, so only the admin can delete it."
               : "This appointment has linked records and cannot be deleted. Cancel it instead, or ask your admin.",
           customer:
             "This customer has visit history. The profile must stay linked to those visits.",

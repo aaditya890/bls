@@ -1,6 +1,7 @@
 -- Run by tests/schema.sh on its throwaway database, with the owner signed in.
 -- Extra charges: the day they count on, the owner's totals, a staff login that
--- must see none of it, and one that was given them.
+-- must see none of it, one that was given them, and what the owner's delete of
+-- a visit takes with it.
 begin;
 set local role authenticated;
 do $test$
@@ -13,7 +14,8 @@ declare
   before jsonb;
   after jsonb;
   view jsonb;
-  taken bigint;
+  wrong uuid;
+  opened text;
 begin
   assert public.active_owner();
   past:=public.save_customer_visit(gen_random_uuid(),'Extra test','9000000031',yesterday,
@@ -76,12 +78,31 @@ begin
     raise exception 'Unknown visit accepted';
   exception when foreign_key_violation then null; end;
 
-  -- A visit cannot be deleted out from under its charges.
+  -- The owner's delete takes the visit's payments and charges with it, and
+  -- every total goes back to what it was. Other visits keep theirs.
+  before:=public.today_summary();
+  view:=public.extra_charge_summary(null);
+  wrong:=public.save_split_visit(gen_random_uuid(),null,'Extra wrong','9000000034',yesterday,
+    'potli-massage',60,1699,null,null,50000,'14:45','03',false,20000,30000);
+  insert into public.extra_charges(appointment_id,cash_paise,upi_paise) values(wrong,700,0),(wrong,0,900);
+  assert public.today_summary()->'money' is distinct from before->'money', 'its money counts first';
+  select revision::text into opened from public.appointments where id=wrong;
+  update public.appointments set room_no='04' where id=wrong;
   begin
-    perform public.delete_panel_record('visit',ahead::text,
-      (select coalesce(revision::text,'') from public.appointments where id=ahead));
-    raise exception 'Visit with an extra charge deleted';
-  exception when foreign_key_violation then null; end;
+    perform public.delete_panel_record('visit',wrong::text,opened);
+    raise exception 'Changed visit deleted';
+  exception when raise_exception then
+    if sqlerrm<>'Record changed' then raise; end if;
+  end;
+  assert (select count(*)=2 from public.payments where appointment_id=wrong)
+    and (select count(*)=2 from public.extra_charges where appointment_id=wrong), 'a refused delete keeps the money';
+  assert public.delete_panel_record('visit',wrong::text,
+    (select revision::text from public.appointments where id=wrong));
+  assert not exists(select from public.appointments where id=wrong)
+    and not exists(select from public.payments where appointment_id=wrong)
+    and not exists(select from public.extra_charges where appointment_id=wrong), 'all of it is gone';
+  assert public.today_summary()-'customers'=before-'customers', 'the dashboard is back where it was';
+  assert public.extra_charge_summary(null)=view, 'and so is the extra charge summary';
   delete from public.extra_charges where id=one;
   assert found and not exists(select from public.extra_charges where id=one);
 end $test$;

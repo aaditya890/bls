@@ -553,6 +553,14 @@ function Visit({
                       ? "Deleting this visit reduces the completed visit count."
                       : "Cancel instead if you want to keep this in the history.")
                   }
+                  also={
+                    options.admin
+                      ? (paid > 0
+                          ? "The " + rupees(paid) + " paid and any"
+                          : "Any") +
+                        " extra charges on it are deleted too, and come off your totals."
+                      : undefined
+                  }
                 />
               </div>
             </div>

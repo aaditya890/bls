@@ -154,6 +154,7 @@ export async function DeleteRecord({
   expected,
   detail,
   note,
+  also,
   back,
   visit,
 }: {
@@ -162,6 +163,8 @@ export async function DeleteRecord({
   expected: string;
   detail: string;
   note?: string;
+  // What else goes with the record.
+  also?: string;
   back?: string;
   visit?: string;
 }) {
@@ -196,6 +199,7 @@ export async function DeleteRecord({
           {note && <p>{note}</p>}
         </div>
         <p>This permanently removes the {item}. You can’t undo this.</p>
+        {also && <p>{also}</p>}
       </Edit>
     </Modal>
   );

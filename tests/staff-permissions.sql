@@ -189,7 +189,8 @@ begin
     select coalesce(array_agg(name order by name),'{}') into expected from attempts where needs && held;
     assert allowed=expected, format('%s: allowed %s, expected %s',given,allowed,expected);
   end loop;
-  -- A paid visit, and one with an extra charge, stay whoever asks.
+  -- A paid visit, and one with an extra charge, are only for the admin to
+  -- delete, even when a staff login holds every permission there is.
   set local role authenticated;
   for given in select guest_name from public.appointments where guest_name in ('Paid visit','Extra visit') loop
     begin

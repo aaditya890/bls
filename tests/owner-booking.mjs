@@ -436,7 +436,17 @@ const api = createServer(async (req, res) => {
     }[kind];
     const index = rows?.findIndex((row) => row.id === record_key);
     assert(index >= 0);
-    if (kind === "visit" && rows[index].payments.length) return conflict();
+    if (kind === "visit") {
+      // The owner's delete takes the money along; a staff login's is refused.
+      const charged = (c) => c.appointment_id === record_key;
+      if (
+        restricted &&
+        (rows[index].payments.length || extraCharges.some(charged))
+      )
+        return conflict();
+      while (extraCharges.some(charged))
+        extraCharges.splice(extraCharges.findIndex(charged), 1);
+    }
     rows.splice(index, 1);
     return json(true);
   }
@@ -1321,10 +1331,6 @@ try {
     .waitFor();
   assert.equal(appointments[0].payments[0].method, "upi");
   assert.equal(await page.getByText(/no[ _-]show/i).count(), 0);
-  await inside(manual, "Delete appointment").click();
-  await inside(form, "Delete appointment").click();
-  await form.getByText(/has payments/).waitFor();
-  await inside(form, "Cancel").click();
   await inside(manual, "Edit payment").click();
   await form.locator("[name=paid_by]").selectOption("card");
   await burst("correct_panel_payment");
@@ -1333,12 +1339,36 @@ try {
   await burst("correct_panel_payment");
   assert.equal(appointments[0].payments.length, 0);
   await inside(manual, "Delete appointment").click();
+  await form.getByText(/^Any extra charges on it are deleted too/).waitFor();
   await inside(form, "Cancel").click();
   assert.equal(appointments.length, 2);
+  // Money on the visit no longer stops the owner. The dialog says it goes too.
+  appointments[0].payments.push({
+    id: testId(9001),
+    amount_paise: 140050,
+    method: "upi",
+    paid_at: ticks,
+  });
+  extraCharges.push({
+    id: testId(9002),
+    appointment_id: appointments[0].id,
+    cash_paise: 50000,
+    upi_paise: 0,
+  });
+  await open("appointments");
+  await view(manual);
   await inside(manual, "Delete appointment").click();
+  await form
+    .getByText(
+      /^The ₹1,400\.50 paid and any extra charges on it are deleted too/,
+    )
+    .waitFor();
+  if (process.env.ADMIN_QA)
+    await page.screenshot({ path: ".next/qa-delete-paid.png" });
   await burst("delete_panel_record");
   await manual.waitFor({ state: "hidden" });
   assert.equal(appointments.length, 1);
+  assert.equal(extraCharges.length, 0);
   await open("customers");
   await page.getByText("1 visit", { exact: true }).waitFor();
   await page.getByText(/#1000/).first().waitFor();
@@ -2666,7 +2696,20 @@ try {
   }
   assert.equal(JSON.stringify([...postCounts]), writesBefore);
   staffAreas = ["visits", "visits_delete"];
+  // A visit with a payment is the admin's to delete. The answer is the same
+  // whatever is on the visit, so it gives no extra charge away.
   await open("appointments");
+  const paidRow = page.locator("tr.visit").filter({ hasText: "Cash" }).first();
+  const held = appointments.length;
+  await view(paidRow);
+  await inside(paidRow, "Delete appointment").click();
+  assert.equal(await form.getByText(/extra charge/i).count(), 0);
+  await inside(form, "Delete appointment").click();
+  await form.getByText(/linked records.*ask your admin/).waitFor();
+  assert.equal(await form.getByText(/extra charge|payment/i).count(), 0);
+  await inside(form, "Cancel").click();
+  await closeView(paidRow);
+  assert.equal(appointments.length, held);
   await view(unpaid);
   const kept = appointments.length;
   await inside(unpaid, "Delete appointment").click();
