@@ -65,6 +65,7 @@ check '12 hours 1 minute' false 0
 
 run -c "update bls_private.owner_devices set started=now()"
 run -f tests/extra-charges.sql >/dev/null
+run -f tests/payment-days.sql >/dev/null
 run -f tests/close-due-visits.sql >/dev/null
 run -f tests/staff-permissions.sql >/dev/null
 
@@ -74,4 +75,4 @@ run -c "do \$\$begin
   assert public.panel_access() is null, 'revoked device still has access';
   assert (select count(*) from public.list_owner_devices()) = 0, 'revoked device still listed';
 end\$\$"
-echo "Passed the full migration run, the twelve-hour window, extra charges, visits closing at their out time, every staff permission, staff logins and device revocation."
+echo "Passed the full migration run, the twelve-hour window, extra charges, the day each payment counts on, visits closing at their out time, every staff permission, staff logins and device revocation."

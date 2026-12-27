@@ -1159,7 +1159,16 @@ try {
   const form = page.locator("dialog[open] form");
   await form.locator("[name=name]").fill("Walk In");
   await form.getByLabel("Phone").fill("9000000001");
-  await form.getByLabel("Date").fill("2099-03-22");
+  // The admin picks any day, and the form opens on today.
+  const dateField = form.getByLabel("Date");
+  const today = new Date().toLocaleDateString("en-CA", {
+    timeZone: "Asia/Kolkata",
+  });
+  assert.equal(await dateField.inputValue(), today);
+  for (const date of ["2025-03-25", today, "2099-03-22"]) {
+    await dateField.fill(date);
+    assert(await dateField.evaluate((el) => el.checkValidity()), date);
+  }
   const timeField = form.getByLabel("In time (IST)");
   // Opening hours are the website's business. The counter writes a guest in
   // whenever they came, so no hour is refused here, morning included.

@@ -400,9 +400,10 @@ export function AppointmentForm({
       {details ? (
         <VisitFields
           key={String(walkIn)}
-          today={completed && admin ? undefined : today}
+          // The admin writes a visit down on whatever day it was or will be.
+          today={admin ? undefined : today}
           latest={completed ? today : undefined}
-          date={completed ? today : date}
+          date={completed ? today : (date ?? today)}
           time={visitStart}
           walkIn={walkIn}
           withExit

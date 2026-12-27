@@ -340,6 +340,9 @@ export async function bookAppointment(form: FormData) {
     return {
       error: "Booking could not be verified. Refresh before trying again.",
     };
+  // A visit written down after its out time is over already. Close it before
+  // the list is drawn again, or it shows as booked until the next look.
+  if (slot && Date.parse(slot) < Date.now()) await db.rpc("close_due_visits");
   revalidatePath(adminPath);
   return { error: null };
 }
