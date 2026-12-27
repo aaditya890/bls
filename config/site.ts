@@ -46,9 +46,9 @@ export const googleProfile = {
   latitude: 21.2624901,
   longitude: 81.5881979,
   postalCode: "492099",
-  // Snapshot from the supplied Google Maps listing, 19 December 2026.
+  // Snapshot from the Google Maps listing, 27 December 2026.
   score: 4.7,
-  reviewCount: 26,
+  reviewCount: 34,
 } as const;
 const location = [city, region].join(", ");
 const name = env.BUSINESS_NAME?.trim() || "Bliss Spa";
