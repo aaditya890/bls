@@ -1,5 +1,8 @@
 export default {
   poweredByHeader: false,
+  // Written into the build. The sitemap dates its pages from this, because a
+  // server that restarts would otherwise give every page a new date.
+  env: { BUILD_DATE: new Date().toISOString() },
   images: {
     deviceSizes: [480, 640, 750, 828, 960, 1080, 1200, 1440, 1920, 2048, 3840],
     imageSizes: [32, 48, 64, 96, 128, 160, 256, 384],

@@ -231,7 +231,21 @@ try {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ reducedMotion: "reduce" });
   const faq = page.locator("#faq details");
-  assert.equal(await faq.count(), 5);
+  // Five printed booking notes, plus the price and the address.
+  assert.equal(await faq.count(), 7);
+  assert.match(
+    await faq.filter({ hasText: "How much does a massage cost" }).textContent(),
+    /Body massages start at ₹[\d,]+ for \d+ minutes\. Spa packages start at ₹/,
+  );
+  assert.match(
+    await faq.filter({ hasText: "Where is Bliss Spa in Raipur" }).textContent(),
+    /Shriram Tower.*492099\. Open daily/,
+  );
+  for (const slug of ["swedish-massage", "bliss-relax-package"])
+    assert(
+      await page.locator('main a[href="/services/' + slug + '"]').count(),
+      "The home page links to " + slug,
+    );
   assert.equal(await faq.first().getAttribute("open"), "");
   await faq.nth(1).locator("summary").click();
   assert.equal(await page.locator("#faq details[open]").count(), 1);

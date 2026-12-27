@@ -730,6 +730,34 @@
 .top:is(:hover, :focus-visible) span:before {
   transform: rotate(180deg);
 }
+/* Every published treatment, one tap from any page. */
+.index {
+  max-width: 1560px;
+  margin: clamp(20px, 2.2vw, 36px) auto 0;
+  padding-top: clamp(14px, 1.3vw, 20px);
+  border-top: 1px solid var(--rule);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 0 clamp(14px, 1.5vw, 24px);
+}
+.index span {
+  width: 100%;
+  text-align: center;
+  font-size: clamp(10px, 0.8vw, 14px);
+  font-weight: 750;
+  color: var(--accent);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  margin-bottom: 4px;
+}
+.index a {
+  font-size: 13px;
+  font-weight: 550;
+  min-height: 34px;
+  color: color-mix(in srgb, var(--ink) 85%, var(--paper));
+}
 .footer .fine {
   justify-content: center;
   align-items: center;

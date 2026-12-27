@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { useContext, useState } from "react";
 import { ArrowUpRightIcon } from "@phosphor-icons/react/dist/csr/ArrowUpRight";
 import { ArrowDownIcon } from "@phosphor-icons/react/dist/csr/ArrowDown";
@@ -196,7 +197,21 @@ export default function SignatureTherapies({
                     inert={!active}
                   >
                     <div>
-                      <p>{description}</p>
+                      <p>
+                        {description}
+                        {booking && (
+                          <>
+                            {" "}
+                            <Link
+                              href={"/services/" + slug}
+                              prefetch={false}
+                              className={s.more}
+                            >
+                              More about {title}
+                            </Link>
+                          </>
+                        )}
+                      </p>
                       <div className={s.facts}>
                         {booking && (
                           <Duration

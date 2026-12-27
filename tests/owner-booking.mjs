@@ -1403,6 +1403,12 @@ try {
   await form.locator("[name=session]").selectOption("potli-massage/60");
   await form.locator("[name=paid_by]").selectOption("card");
   await burst("save_panel_visit");
+  // The list refreshes after the dialog closes, so wait for the new row.
+  await page
+    .locator("tr.visit")
+    .first()
+    .filter({ hasText: "Card" })
+    .waitFor();
   await view(page.locator("tr.visit").first());
   await page.getByText("Paid · Card").waitFor();
   await page.getByText("Therapist 23", { exact: true }).waitFor();

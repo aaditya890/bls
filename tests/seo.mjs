@@ -116,7 +116,13 @@ try {
       [...xml.matchAll(/<lastmod>([^<]+)<\/lastmod>/g)].map((m) => m[1]),
     );
     assert.equal(stamps.size, 1, "Sitemap dates must come from one build");
-    assert(!Number.isNaN(Date.parse([...stamps][0])));
+    // From the build, so a restarted server does not claim that pages changed.
+    assert(Date.parse([...stamps][0]) < Date.now());
+    if (process.env.TEST_STARTED_AT)
+      assert(
+        Date.parse([...stamps][0]) < Number(process.env.TEST_STARTED_AT),
+        "Sitemap dates must be older than the running server",
+      );
     assert.equal(
       [...xml.matchAll(/<changefreq>/g)].length,
       urls.length,
@@ -135,8 +141,16 @@ try {
     for (const url of fixed) assert(urls.includes(url), url);
     assert(urls.length > fixed.length, "No published service pages found");
     const titles = new Set(),
-      descriptions = new Set();
+      descriptions = new Set(),
+      guides = new Set();
     let offers = 0;
+    // No treatment page depends on the menu page alone to be found.
+    await page.goto(origin + "/about");
+    const linked = await page
+      .locator("main + footer a")
+      .evaluateAll((links) => links.map((a) => a.getAttribute("href")));
+    for (const url of urls.filter((url) => !fixed.includes(url)))
+      assert(linked.includes(new URL(url).pathname), "Footer misses " + url);
     for (const url of urls) {
       assert(url.startsWith(base + "/") && !/admin/i.test(url), url);
       const response = await page.goto(origin + new URL(url).pathname);
@@ -182,14 +196,17 @@ try {
         assert.equal(spa.areaServed.name, "Raipur");
         assert.equal(spa.currenciesAccepted, "INR");
         await questions(page, graph, base + "/");
+        const website = graph.find((n) => n["@type"] === "WebSite");
+        assert(website.alternateName.includes("Bliss Spa Raipur"));
+        const heading = await page.locator("h1").innerText();
+        assert(/raipur/i.test(heading) && /bliss spa/i.test(heading), heading);
         assert.equal(await page.locator("#maintenance-title").count(), 0);
       } else if (!fixed.includes(url)) {
         const photo = await page
           .locator('meta[property="og:image"]')
           .getAttribute("content");
         assert(
-          photo.startsWith(base + "/bliss/") &&
-            xml.includes("<image:loc>" + photo + "</image:loc>"),
+          photo === base + "/bliss/share/" + url.split("/").pop() + ".jpg",
           url,
         );
         assert.equal(
@@ -201,6 +218,16 @@ try {
         const service = graph.find((n) => n["@type"] === "Service");
         assert.equal(service.url, url);
         assert.equal(service.provider["@id"], base + "/#spa");
+        assert(
+          xml.includes("<image:loc>" + service.image + "</image:loc>"),
+          url,
+        );
+        // More than the one line from the menu, and different on every page.
+        const guide = page.locator('section[aria-labelledby="guide-title"]');
+        const copy = await guide.locator("p").first().innerText();
+        assert(copy.length > 90 && !guides.has(copy), url);
+        guides.add(copy);
+        assert(service.description.includes(copy), url);
         assert(graph.some((n) => n["@type"] === "BreadcrumbList"));
         for (const offer of service.offers) {
           offers++;

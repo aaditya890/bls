@@ -5,25 +5,23 @@ import { ClockIcon } from "@phosphor-icons/react/dist/ssr/Clock";
 import { catalogue } from "../../lib/site";
 import { site } from "../../config/site";
 import {
-  printedMenu,
+  categoryFor,
   treatmentImage,
   type Treatment,
 } from "../../config/content";
+import { choices } from "../../config/guides";
 import { NearbyPhoto } from "../../components/site/NearbyPhoto";
 import { MenuFilters } from "./MenuFilters";
 import s from "./Details.module.css";
 
-export const categoryFor = (item: Treatment) =>
-  item.category ??
-  printedMenu.find((t) => t.slug === item.slug)?.category ??
-  "Treatments";
-
 export function TreatmentCard({
   item,
   defer = true,
+  heading: Heading = "h2",
 }: {
   item: Treatment;
   defer?: boolean;
+  heading?: "h2" | "h3";
 }) {
   const { src, position } = treatmentImage(item.slug);
   const photo = (
@@ -41,7 +39,7 @@ export function TreatmentCard({
         {defer ? <NearbyPhoto>{photo}</NearbyPhoto> : photo}
       </div>
       <div className={s.cardText}>
-        <h2>{item.title}</h2>
+        <Heading>{item.title}</Heading>
         <span className={s.cardArrow}>
           <ArrowUpRightIcon aria-hidden />
         </span>
@@ -61,6 +59,42 @@ export function TreatmentCard({
         </div>
       </div>
     </Link>
+  );
+}
+
+// Helps a guest who does not know the names, and links each one in context.
+function Choices({ items }: { items: Treatment[] }) {
+  const groups = choices
+    .map(({ slugs, ...group }) => ({
+      ...group,
+      items: slugs.flatMap((slug) => items.find((t) => t.slug === slug) ?? []),
+    }))
+    .filter((group) => group.items.length);
+  if (!groups.length) return null;
+  return (
+    <section className={s.choices} aria-labelledby="choices-title">
+      <div className={s.eyebrow}>Not sure what to book?</div>
+      <h2 className={s.subheading} id="choices-title">
+        Choosing <em>your massage</em>
+      </h2>
+      <div className={s.choiceGrid}>
+        {groups.map(({ title, text, items }) => (
+          <div key={title}>
+            <h3>{title}</h3>
+            <p>{text}</p>
+            <ul>
+              {items.map((item) => (
+                <li key={item.slug}>
+                  <Link href={"/services/" + item.slug} prefetch={false}>
+                    {item.title}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+    </section>
   );
 }
 
@@ -84,8 +118,8 @@ export default async function Menu() {
             The spa <em>menu</em>
           </h1>
           <p>
-            Massages, special therapies and spa packages. All prices include
-            taxes.
+            Body massage, special therapies and spa packages in {site.city}.
+            All prices include taxes.
           </p>
         </div>
       </section>
@@ -108,6 +142,7 @@ export default async function Menu() {
           </Link>
         )}
       </section>
+      <Choices items={items} />
     </>
   );
 }

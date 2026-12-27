@@ -416,7 +416,7 @@
   background: var(--deep);
   --paper: #fbf5eb;
   --ink: #442d25;
-  --accent: #a3632d;
+  --accent: #975926;
   --deep: #382013;
   --gold: #ffe5bd;
   --title-tint: #f4d3a1;
@@ -633,7 +633,8 @@
 :where(.bliss) .kicker:after {
   width: 38px;
 }
-:where(.bliss) .hero h1 {
+:where(.bliss) .hero h1 .name {
+  display: block;
   font:
     500 min(10.5vw, 18.5svh)/0.94 var(--font-display),
     Georgia,
@@ -648,7 +649,7 @@
 /* Leave space for the descender in Spa below the short line box. */
 @supports (background-clip: text) or (-webkit-background-clip: text) {
   @media (forced-colors: none) {
-    :where(.bliss) .lead h1 {
+    :where(.bliss) .lead h1 .name {
       padding-bottom: 0.24em;
       margin-bottom: -0.24em;
       color: var(--title-tint);
@@ -737,7 +738,7 @@
   :where(.bliss) .lead {
     top: calc(var(--hh) + (100% - var(--hh)) * 0.22);
   }
-  :where(.bliss) .hero h1 {
+  :where(.bliss) .hero h1 .name {
     font-size: min(22.5vw, 14svh);
   }
   :where(.bliss) .action p {

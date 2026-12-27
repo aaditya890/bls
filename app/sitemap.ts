@@ -5,10 +5,10 @@ import { catalogue } from "../lib/site";
 
 export const revalidate = 60;
 
-// Dated from the running build rather than the current time. Search engines
-// drop a lastmod that moves on every fetch, and the pages only change when the
-// site is published again.
-const deployed = new Date();
+// Dated from the build rather than the current time. Search engines drop a
+// lastmod that moves on every fetch or every server start, and the pages only
+// change when the site is published again. next.config.mjs sets the date.
+const deployed = process.env.BUILD_DATE;
 
 type Hint = {
   changeFrequency: MetadataRoute.Sitemap[number]["changeFrequency"];

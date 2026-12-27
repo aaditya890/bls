@@ -33,8 +33,10 @@ export default async function Home() {
       <main id="top">
         <Hero maintenance={maintenance}>
           <div className="lead">
-            <div className="kicker">{site.location}</div>
-            <h1 id="hero-title">{site.name}</h1>
+            <h1 id="hero-title">
+              <span className="kicker">{site.location}</span>
+              <span className="name">{site.name}</span>
+            </h1>
           </div>
         </Hero>
         {treatments.length > 0 && (

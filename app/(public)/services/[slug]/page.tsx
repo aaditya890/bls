@@ -6,12 +6,18 @@ import { ArrowLeftIcon } from "@phosphor-icons/react/dist/ssr/ArrowLeft";
 import { ArrowRightIcon } from "@phosphor-icons/react/dist/ssr/ArrowRight";
 import { ClockIcon } from "@phosphor-icons/react/dist/ssr/Clock";
 import { WhatsappLogoIcon } from "@phosphor-icons/react/dist/ssr/WhatsappLogo";
-import { live, site } from "../../../../config/site";
-import { treatmentImage } from "../../../../config/content";
+import { googleProfile, live, site } from "../../../../config/site";
+import {
+  categoryFor,
+  shareImage,
+  treatmentImage,
+  type Treatment,
+} from "../../../../config/content";
+import { guides } from "../../../../config/guides";
 import { catalogue, meta, website } from "../../../../lib/site";
 import { ServiceSchema } from "../../StructuredData";
 import { InnerPage, BookButton } from "../../Studio";
-import { categoryFor, TreatmentCard } from "../../menu";
+import { TreatmentCard } from "../../menu";
 import style from "../../Details.module.css";
 
 type Props = { params: Promise<{ slug: string }> };
@@ -53,7 +59,27 @@ export async function generateMetadata({ params }: Props) {
     title,
     intro + " " + summary,
     treatmentImage(slug).src,
+    shareImage(slug),
   );
+}
+
+// The rates in a sentence, for anyone who asks a search engine or an assistant
+// what the treatment costs.
+function priceLine(item: Treatment) {
+  const rates = [item, item.extended].flatMap((rate) =>
+    rate?.price == null
+      ? []
+      : [
+          "₹" +
+            rate.price.toLocaleString("en-IN") +
+            " for " +
+            rate.minutes +
+            " minutes",
+        ],
+  );
+  return rates.length
+    ? `${item.title} is ${rates.join(" and ")}, taxes included.`
+    : "Ask us for the current price.";
 }
 
 export default async function Page({ params }: Props) {
@@ -66,6 +92,9 @@ export default async function Page({ params }: Props) {
     )
     .slice(0, 3);
   const photo = treatmentImage(item.slug);
+  const guide = Object.hasOwn(guides, item.slug)
+    ? guides[item.slug]
+    : undefined;
   const words = item.title.split(" ");
   const accent = words.pop();
   const enquire =
@@ -141,6 +170,39 @@ export default async function Page({ params }: Props) {
           </div>
         </div>
       </section>
+      {guide && (
+        <section className={style.guide} aria-labelledby="guide-title">
+          <div className={style.guideCopy}>
+            <div className={style.eyebrow}>What to expect</div>
+            <h2 className={style.subheading} id="guide-title">
+              {item.title} <em>in {site.city}</em>
+            </h2>
+            {guide.about.map((text) => (
+              <p key={text}>{text}</p>
+            ))}
+          </div>
+          <div className={style.guideNotes}>
+            <h3>A good choice if</h3>
+            <ul>
+              {guide.suits.map((text) => (
+                <li key={text}>{text}</li>
+              ))}
+            </ul>
+            <h3>Before your session</h3>
+            <ul>
+              {guide.before.map((text) => (
+                <li key={text}>{text}</li>
+              ))}
+            </ul>
+            <h3>Price and visit</h3>
+            <p>
+              {priceLine(item)} Find us at {site.address}.{" "}
+              {googleProfile.hours}.{" "}
+              <Link href="/contact">Get directions</Link>
+            </p>
+          </div>
+        </section>
+      )}
       {!!similar.length && (
         <section className={style.related}>
           <div className={style.galleryHead}>
@@ -153,7 +215,7 @@ export default async function Page({ params }: Props) {
           </div>
           <div className={style.cards}>
             {similar.map((t) => (
-              <TreatmentCard key={t.slug} item={t} />
+              <TreatmentCard key={t.slug} item={t} heading="h3" />
             ))}
           </div>
         </section>

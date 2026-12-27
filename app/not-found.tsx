@@ -26,7 +26,7 @@ export default function NotFound() {
       <p
         style={{
           margin: 0,
-          color: "#a3632d",
+          color: "#975926",
           letterSpacing: "0.22em",
           textTransform: "uppercase",
           fontSize: 12,
@@ -42,7 +42,7 @@ export default function NotFound() {
         That address is not part of {site.name} in {site.city}.
       </p>
       <p style={{ margin: 0 }}>
-        <Link href="/" style={{ color: "#a3632d" }}>
+        <Link href="/" style={{ color: "#975926" }}>
           Back to the home page
         </Link>
       </p>

@@ -298,6 +298,11 @@ export const printedMenu: Treatment[] = [
   },
 ];
 
+export const categoryFor = (item: Treatment) =>
+  item.category ??
+  printedMenu.find((t) => t.slug === item.slug)?.category ??
+  "Treatments";
+
 const portraits = [
   { slug: "swedish-massage", src: "massage.webp", position: "31%" },
   { slug: "potli-massage", src: "potli.webp", position: "50% 48%" },
@@ -325,6 +330,14 @@ const packages = [
 ];
 
 const menuImages = [...portraits, ...morePortraits, ...packages];
+
+// Wide pictures for links shared on WhatsApp and social media, made by
+// scripts/share-images.mjs. A treatment added later shares its own photo.
+export function shareImage(slug: string) {
+  return menuImages.some((item) => item.slug === slug)
+    ? "/bliss/share/" + slug + ".jpg"
+    : undefined;
+}
 
 export function treatmentImage(slug: string) {
   const photo = menuImages.find((item) => item.slug === slug);

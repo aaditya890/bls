@@ -24,6 +24,7 @@ const env = {
   GA4_MEASUREMENT_ID: "G-LOCALTEST",
 };
 const server = await startFixture(43879, env);
+const startedAt = Date.now();
 async function request(host, path) {
   return new Promise((resolve, reject) => {
     const req = get(origin + path, { headers: { host } }, (res) => {
@@ -63,7 +64,7 @@ try {
   const xml = await (await fetch(origin + "/sitemap.xml")).text();
   assert.equal((xml.match(/<loc>/g) || []).length, 24);
   const menu = await (await fetch(origin + "/services")).text();
-  assert.equal((menu.match(/href="\/services\//g) || []).length, 17);
+  assert.equal(new Set(menu.match(/href="\/services\/[^"]+"/g)).size, 17);
   const seo = spawn(process.execPath, ["tests/seo.mjs"], {
     stdio: "inherit",
     env: {
@@ -71,6 +72,7 @@ try {
       TEST_ORIGIN: origin,
       TEST_CANONICAL_ORIGIN: canonical,
       TEST_PRINTED_MENU: "true",
+      TEST_STARTED_AT: String(startedAt),
     },
   });
   const [code] = await once(seo, "exit");

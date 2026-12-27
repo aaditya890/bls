@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { useContext } from "react";
 import { ArrowUpRightIcon } from "@phosphor-icons/react/dist/csr/ArrowUpRight";
 import { ClockIcon } from "@phosphor-icons/react/dist/csr/Clock";
@@ -44,7 +45,15 @@ export default function Packages({ bundles }: { bundles: SpaPackage[] }) {
                   {booking.minutes} min
                 </span>
               )}
-              <h3>{title.replace(/ Package$/i, "")}</h3>
+              <h3>
+                {booking ? (
+                  <Link href={"/services/" + slug} prefetch={false}>
+                    {title.replace(/ Package$/i, "")}
+                  </Link>
+                ) : (
+                  title.replace(/ Package$/i, "")
+                )}
+              </h3>
               <p>{description}</p>
               <div className={s.action}>
                 {booking && booking.price != null && (

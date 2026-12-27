@@ -1,5 +1,7 @@
 import Image from "next/image";
+import Link from "next/link";
 import { spaces } from "../../config/content";
+import { site } from "../../config/site";
 import { TourLink } from "./TourLink";
 import s from "./Details.module.css";
 
@@ -52,6 +54,12 @@ export function Gallery() {
           <Photo key={photo.image} photo={photo} />
         ))}
       </div>
+      <p className={s.galleryNote}>
+        The reception, corridor, treatment rooms and shower area at {site.name}{" "}
+        in {site.neighbourhood}, {site.city}. See{" "}
+        <Link href="/services">massages and prices</Link> or{" "}
+        <Link href="/contact">find your way here</Link>.
+      </p>
     </section>
   );
 }

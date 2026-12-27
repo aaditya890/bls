@@ -1,13 +1,13 @@
-import { catalogue, website } from "../../lib/site";
+import { catalogue, questions, website } from "../../lib/site";
 import { base, googleProfile, site, type Business } from "../../config/site";
 import {
   pages,
   policies,
   spaces,
-  visitQuestions,
   treatmentImage,
   type Treatment,
 } from "../../config/content";
+import { guides } from "../../config/guides";
 
 const home = base + "/";
 const spaId = home + "#spa";
@@ -103,11 +103,12 @@ function JsonLd({ items }: { items: object[] }) {
 }
 
 // The same questions and answers a visitor reads on the page.
-function faq(url: string) {
+async function faq(url: string) {
+  const list = await questions();
   return {
     "@type": "FAQPage",
     "@id": url + "#faq",
-    mainEntity: visitQuestions.map(([question, answer]) => ({
+    mainEntity: list.map(([question, answer]) => ({
       "@type": "Question",
       name: question,
       acceptedAnswer: { "@type": "Answer", text: answer },
@@ -131,7 +132,7 @@ function trail(url: string, steps: { name: string; item: string }[]) {
 }
 
 export async function SpaSchema() {
-  const spa = await spaNode();
+  const [spa, answers] = await Promise.all([spaNode(), faq(home)]);
   return (
     <JsonLd
       items={[
@@ -140,11 +141,16 @@ export async function SpaSchema() {
           "@id": home + "#website",
           url: home,
           name: site.name,
+          // Used when another business already holds the shorter name.
+          alternateName: [
+            `${site.name} ${site.city}`,
+            URL.canParse(base) ? new URL(base).hostname : undefined,
+          ].filter(Boolean),
           inLanguage: "en-IN",
           publisher: { "@id": spaId },
         },
         spa,
-        faq(home),
+        answers,
       ]}
     />
   );
@@ -198,7 +204,7 @@ export async function SectionSchema({ section }: { section: string }) {
         },
       })),
     };
-  const faqOnPage = section === "contact" ? [faq(url)] : [];
+  const faqOnPage = section === "contact" ? [await faq(url)] : [];
   return (
     <JsonLd
       items={[
@@ -223,7 +229,14 @@ export async function ServiceSchema({ service }: { service: Treatment }) {
           "@id": url + "#service",
           url,
           name: service.title,
-          description: service.description,
+          description: [
+            service.description,
+            Object.hasOwn(guides, service.slug)
+              ? guides[service.slug].about[0]
+              : "",
+          ]
+            .filter(Boolean)
+            .join(" "),
           serviceType: service.category ?? "Spa treatment",
           image: base + treatmentImage(service.slug).src,
           areaServed: site.city,

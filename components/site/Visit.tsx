@@ -1,4 +1,4 @@
-import { website } from "../../lib/site";
+import { catalogue, questions, website } from "../../lib/site";
 import { AppointmentButton } from "./Appointment";
 import Image from "next/image";
 import { EnvelopeSimpleIcon } from "@phosphor-icons/react/dist/ssr/EnvelopeSimple";
@@ -10,12 +10,13 @@ import { ArrowUpIcon } from "@phosphor-icons/react/dist/ssr/ArrowUp";
 import { ArrowUpRightIcon } from "@phosphor-icons/react/dist/ssr/ArrowUpRight";
 import Link from "next/link";
 import { maintenance, site, googleProfile } from "../../config/site";
-import { visitQuestions, policies } from "../../config/content";
+import { policies } from "../../config/content";
 import { Brand } from "./Brand";
 import { GuestReview, GuestSection } from "./GuestReview";
 import s from "./Visit.module.css";
 
-export function Questions() {
+export async function Questions() {
+  const list = await questions();
   return (
     <div id="faq" className={s.faq} data-reveal="title">
       <div>
@@ -25,7 +26,7 @@ export function Questions() {
         </h2>
       </div>
       <div>
-        {visitQuestions.map(([question, answer], index) => (
+        {list.map(([question, answer], index) => (
           <details key={question} name="visit-questions" open={index === 0}>
             <summary>
               {question}
@@ -155,7 +156,7 @@ export async function SiteFooter({
   packages?: boolean;
   inner?: boolean;
 }) {
-  const { site } = await website();
+  const [{ site }, menu] = await Promise.all([website(), catalogue()]);
   const home = inner ? "/" : "";
   return (
     <footer className={s.footer}>
@@ -238,6 +239,16 @@ export async function SiteFooter({
           Back to top
         </a>
       </div>
+      {!maintenance && menu.length > 0 && (
+        <div role="navigation" aria-label="Treatments" className={s.index}>
+          <span>Treatments in {site.city}</span>
+          {menu.map(({ slug, title }) => (
+            <Link key={slug} href={"/services/" + slug} prefetch={false}>
+              {title}
+            </Link>
+          ))}
+        </div>
+      )}
       <div className={s.fine}>
         <div className={s.policies}>
           {Object.entries(policies).map(([path, info]) => (

@@ -6,7 +6,9 @@ import { base, live, site, googleProfile, businessDetails } from "../config/site
 import {
   printedMenu,
   type Treatment,
+  categoryFor,
   guestReviews,
+  visitQuestions,
   type GuestQuote,
 } from "../config/content";
 import { client } from "./supabase";
@@ -89,21 +91,59 @@ export const website = cache(async () => {
   };
 });
 
+function cheapest(menu: Treatment[], category: string) {
+  return menu
+    .filter((item) => categoryFor(item) === category && item.price != null)
+    .sort((a, b) => a.price! - b.price!)
+    .at(0);
+}
+
+// The printed booking notes, with the price and the address taken from the live
+// menu and Website Management so an answer never falls behind them. The page and
+// the structured data both read this list.
+export const questions = cache(async () => {
+  const [menu, { site }] = await Promise.all([catalogue(), website()]);
+  const rates = [
+    ["Body massages start", cheapest(menu, "Body massage")] as const,
+    ["Spa packages start", cheapest(menu, "Packages")] as const,
+  ].flatMap(([lead, item]) =>
+    item
+      ? [
+          `${lead} at ₹${item.price!.toLocaleString("en-IN")} for ${item.minutes} minutes.`,
+        ]
+      : [],
+  );
+  const list: [string, string][] = visitQuestions.map(([q, a]) => [q, a]);
+  if (rates.length)
+    list.splice(3, 0, [
+      `How much does a massage cost at ${site.name}?`,
+      rates.join(" ") + " See every price on our services page.",
+    ]);
+  list.splice(-1, 0, [
+    `Where is ${site.name} in ${site.city}?`,
+    `We’re at ${site.address} ${googleProfile.postalCode}. ${googleProfile.hours}.`,
+  ]);
+  return list;
+});
+
 export function meta(
   path: string,
   title: string,
   description: string,
   photo?: string,
+  share?: string,
 ): Metadata {
   const url = live ? base + "/" + path : undefined;
-  const image = photo
-    ? { url: base + photo, alt: title }
-    : {
-        url: base + "/bliss/flow.jpg",
-        width: 1600,
-        height: 900,
-        alt: `Massage and body therapies at ${site.name}, ${site.city}`,
-      };
+  const image = share
+    ? { url: base + share, width: 1200, height: 630, alt: title }
+    : photo
+      ? { url: base + photo, alt: title }
+      : {
+          url: base + "/bliss/share/home.jpg",
+          width: 1200,
+          height: 630,
+          alt: `The reception at ${site.name}, ${site.city}`,
+        };
   const images = live ? [image] : undefined;
   return {
     title,

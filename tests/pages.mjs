@@ -70,7 +70,8 @@ try {
   const theme = await page.locator(".bliss").getAttribute("data-theme");
   await link("header nav", "/services");
   assert.equal(await page.locator(".bliss").getAttribute("data-theme"), theme);
-  const cards = page.locator('main a[href^="/services/"]');
+  const list = 'main section[aria-label="Treatments and prices"]';
+  const cards = page.locator(list + ' a[href^="/services/"]');
   assert.equal(await cards.count(), 17);
   assert(
     (await cards.locator("img").count()) < 17,
@@ -104,12 +105,21 @@ try {
   await button("Show all treatments").click();
   await search.fill("  SWEDISH ");
   assert.equal(await cards.count(), 1);
-  await link("main", "/services/swedish-massage");
+  await link(list, "/services/swedish-massage");
   assert.equal(
     await page.locator("header a[aria-current=location]").getAttribute("href"),
     "/services",
   );
   assert.match(await page.locator("dl").innerText(), /₹1,999/);
+  const guide = page.locator('main section[aria-labelledby="guide-title"]');
+  assert.equal(
+    await guide.locator("h2").innerText(),
+    "Swedish massage in Raipur",
+  );
+  assert.match(
+    await guide.innerText(),
+    /Swedish massage is ₹1,499 for 60 minutes and ₹1,999 for 90 minutes/,
+  );
   assert.match(
     decodeURIComponent(
       await page.locator("main a[data-visible]").getAttribute("href"),
