@@ -965,6 +965,19 @@ export async function Customers({ query }: { query: Query }) {
   );
 }
 
+// The dashboard has room for six visits. On a fuller day it shows the ones still
+// to be seen and fills up with the latest completed, so the evening's guests are
+// not hidden behind the morning's.
+function upNext<T extends { status: string }>(rows: T[], room = 6) {
+  const open = rows.filter((r) => r.status !== "completed").slice(0, room);
+  const done = rows.filter((r) => r.status === "completed");
+  const shown = new Set([
+    ...open,
+    ...done.slice(Math.max(0, done.length - (room - open.length))),
+  ]);
+  return rows.filter((r) => shown.has(r));
+}
+
 export async function Dashboard({
   visits,
   expenses,
@@ -990,7 +1003,7 @@ export async function Dashboard({
           .not("status", "in", "(cancelled,no_show)")
           .order("starts_at")
           .order("id")
-          .limit(6)
+          .limit(200)
       : null,
   ]);
   if (stats.error || list?.error) return <Failed />;
@@ -998,17 +1011,17 @@ export async function Dashboard({
   const money = stats.data.money as MoneyDay[] | undefined;
   const methods = stats.data.methods as PaymentMix | undefined;
   const services = stats.data.services as ServiceShare[] | undefined;
-  const rows = list?.data as unknown as
-    | {
-        id: string;
-        code?: number;
-        guest_name: string;
-        starts_at: string;
-        status: string;
-        service_title: string | null;
-        services: { title: string } | null;
-      }[]
-    | undefined;
+  const rows = upNext(
+    (list?.data ?? []) as unknown as {
+      id: string;
+      code?: number;
+      guest_name: string;
+      starts_at: string;
+      status: string;
+      service_title: string | null;
+      services: { title: string } | null;
+    }[],
+  );
   return (
     <>
       <div className="bar">
@@ -1084,7 +1097,7 @@ export async function Dashboard({
                 View all →
               </PanelLink>
             </div>
-            {rows?.length ? (
+            {rows.length ? (
               rows.map((r) => (
                 <PanelLink
                   key={r.id}

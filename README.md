@@ -100,6 +100,8 @@ Use **Appointments → Add appointment** for a visit on any date, past or ahead,
 
 **Payment type** has to be chosen on every new visit, on any date: Cash, UPI, Card or **Cash + UPI**. A visit with an amount of ₹0 needs none. **Not paid yet** is offered only when confirming a website request. The phone number is optional. A guest without one gets a customer record of their own, even when another guest has the same name, so pick a returning guest from the search. A website request always has a number. Enter Cash and UPI separately. Editing one leaves the other unchanged. If a ₹1,999 treatment was agreed at ₹1,800, enter ₹1,000 Cash and ₹800 UPI. Select **Use ₹1,800 as visit amount** or enter ₹1,800 in **Visit amount**. The menu price stays the same. Both receipts save together. The appointment row shows the agreed amount and the recorded Cash and UPI totals. Select the eye button for treatment and payment details. To enter a payment later, use **Record payment** on the appointment or in customer history. This records the outstanding balance against that visit. The panel does not charge customers or issue refunds. Cancelling a visit preserves its payments.
 
+**Today’s schedule** on the dashboard has room for six visits. On a fuller day the ones still to come are shown first and the completed ones make room. **View all** opens the whole day.
+
 The dashboard counts a payment on the day it was taken. When a visit is written down on a later day, a payment entered along with it that day counts on the day of the visit.
 
 ### Extra charges

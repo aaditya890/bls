@@ -121,6 +121,7 @@ let transientSession = false;
 let bookingFailure = false;
 let firstAttempt;
 let largeTeam = false;
+let busyDay;
 const shortLists = [
   "customer_page",
   "panel_customers",
@@ -738,6 +739,9 @@ const api = createServer(async (req, res) => {
     const pending = new URL(req.url, "http://localhost").searchParams.get(
       "status",
     );
+    // The dashboard is the only list that leaves cancelled visits out.
+    if (busyDay && pending === "not.in.(cancelled,no_show)")
+      return json(busyDay);
     return json(
       pending === "eq.pending"
         ? appointments.filter((row) => row.status === "pending")
@@ -2185,6 +2189,24 @@ try {
   assert.equal(await page.locator(".mixKeys li").count(), 3);
   assert.equal(await page.locator(".rankList li").count(), 2);
   assert((await page.locator(".moneyPanel").innerText()).includes("Collected"));
+  // A full day shows who is still to come before who has already been.
+  busyDay = Array.from({ length: 9 }, (_, i) => ({
+    ...appointment,
+    id: testId(i),
+    code: 200 + i,
+    guest_name: "Busy " + i,
+    starts_at: "2026-12-24T" + (11 + i) + ":00:00+05:30",
+    status: i < 5 ? "completed" : i === 5 ? "pending" : "booked",
+  }));
+  await open("dashboard");
+  assert.deepEqual(
+    (await page.locator(".schedulePreview .guest strong").allInnerTexts()).map(
+      (t) => t.match(/Busy \d/)?.[0],
+    ),
+    ["Busy 3", "Busy 4", "Busy 5", "Busy 6", "Busy 7", "Busy 8"],
+  );
+  busyDay = undefined;
+  await open("dashboard");
   if (process.env.ADMIN_QA) {
     await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
     await page.screenshot({ path: ".next/qa-dashboard-money.png" });
