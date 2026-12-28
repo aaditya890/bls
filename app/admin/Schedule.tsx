@@ -40,7 +40,7 @@ import { HourglassMediumIcon } from "@phosphor-icons/react/dist/ssr/HourglassMed
 import { PhoneIcon } from "@phosphor-icons/react/dist/ssr/Phone";
 import { ClockCounterClockwiseIcon } from "@phosphor-icons/react/dist/ssr/ClockCounterClockwise";
 import { CalendarCheckIcon } from "@phosphor-icons/react/dist/ssr/CalendarCheck";
-import { CalendarDotsIcon } from "@phosphor-icons/react/dist/ssr/CalendarDots";
+import { CurrencyInrIcon } from "@phosphor-icons/react/dist/ssr/CurrencyInr";
 import { WalletIcon } from "@phosphor-icons/react/dist/ssr/Wallet";
 import { CoinsIcon } from "@phosphor-icons/react/dist/ssr/Coins";
 
@@ -1009,6 +1009,8 @@ export async function Dashboard({
   if (stats.error || list?.error) return <Failed />;
   // The charts stay out of the way until the 2026-12-24 summary ships.
   const money = stats.data.money as MoneyDay[] | undefined;
+  // The last of the 14 days, so the card and the chart always agree.
+  const today = money?.at(-1);
   const methods = stats.data.methods as PaymentMix | undefined;
   const services = stats.data.services as ServiceShare[] | undefined;
   const rows = upNext(
@@ -1035,19 +1037,15 @@ export async function Dashboard({
       <div className="metrics overview">
         {visits && (
           <>
-            {stats.data.appointments != null && (
-              <PanelLink href={href("appointments")}>
-                <CalendarDotsIcon />
-                <span>Total appointments</span>
-                <strong>
-                  {stats.data.appointments.toLocaleString("en-IN")}
-                </strong>
-              </PanelLink>
-            )}
             <PanelLink href={href("appointments", { filter: "today" })}>
               <CalendarBlankIcon />
               <span>Today’s appointments</span>
               <strong>{stats.data.today}</strong>
+            </PanelLink>
+            <PanelLink href={href("appointments", { filter: "pending" })}>
+              <HourglassMediumIcon />
+              <span>Pending requests</span>
+              <strong>{stats.data.pending}</strong>
             </PanelLink>
             {stats.data.completed != null && (
               <PanelLink
@@ -1058,11 +1056,13 @@ export async function Dashboard({
                 <strong>{stats.data.completed}</strong>
               </PanelLink>
             )}
-            <PanelLink href={href("appointments", { filter: "pending" })}>
-              <HourglassMediumIcon />
-              <span>Pending requests</span>
-              <strong>{stats.data.pending}</strong>
-            </PanelLink>
+            {today && (
+              <PanelLink href={href("appointments", { filter: "today" })}>
+                <CurrencyInrIcon />
+                <span>Today’s revenue</span>
+                <strong>{rupees(Number(today.taken))}</strong>
+              </PanelLink>
+            )}
           </>
         )}
         {expenses && (

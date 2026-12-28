@@ -2184,7 +2184,13 @@ try {
   if (process.env.ADMIN_QA)
     await page.screenshot({ path: ".next/qa-dashboard-wide.png" });
   assert.equal(await page.locator(".weekChart .dayGroup").count(), 7);
-  assert.equal(await page.locator(".overview a").count(), 5);
+  assert.deepEqual(await page.locator(".overview a span").allTextContents(), [
+    "Today’s appointments",
+    "Pending requests",
+    "Completed today",
+    "Today’s revenue",
+    "Today’s expenses",
+  ]);
   assert.equal(await page.locator(".moneyChart .hit").count(), 14);
   assert.equal(await page.locator(".mixKeys li").count(), 3);
   assert.equal(await page.locator(".rankList li").count(), 2);

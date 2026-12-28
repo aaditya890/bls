@@ -79,7 +79,7 @@ The home page asks for `/bliss/flow.jpg` up front. It is the poster of the first
 
 ## Admin panel scope
 
-Sign in to the workspace. The dashboard uses Raipur local time. Total appointments counts all records. Today’s appointments and the chart exclude cancellations and missed visits. **Completed today** opens the visits scheduled today with Completed status. Pending requests cover all dates.
+Sign in to the workspace. The dashboard uses Raipur local time. Today’s appointments and the chart exclude cancellations and missed visits. **Completed today** opens the visits scheduled today with Completed status. Pending requests cover all dates. **Today’s revenue** is the money counted on today, the same figure as the last day of the money chart, extra charges included for whoever may see them.
 
 | Module | Scope |
 | --- | --- |
