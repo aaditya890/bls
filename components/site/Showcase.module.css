@@ -411,14 +411,14 @@
 }
 
 .packages {
-  --accent: var(--gold);
-  color: #fff5e5;
+  color: var(--ink);
   background:
-    radial-gradient(ellipse at 50% 20%, #53301b77, transparent 70%), #211410;
-}
-:global([data-theme="espresso"]) .packages {
-  background:
-    radial-gradient(ellipse at 50% 20%, #3c261c88, transparent 74%), #0f0b09;
+    radial-gradient(
+      ellipse at 50% 20%,
+      color-mix(in srgb, var(--accent) 12%, transparent),
+      transparent 70%
+    ),
+    var(--paper);
 }
 .collection {
   max-width: 1860px;
@@ -454,6 +454,9 @@
   justify-content: flex-end;
   min-height: clamp(390px, 34vw, 670px);
   padding: clamp(18px, 2.1vw, 42px);
+  /* The words sit on a darkened photo, so they stay light in both themes. */
+  --accent: var(--gold);
+  color: #fff5e5;
   background: #221610;
 }
 .bundle img {
