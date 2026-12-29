@@ -206,6 +206,7 @@ function bulkList(path, params, data) {
             ? "2026-12-24T00:08:00+05:30"
             : new Date(Date.parse(ticks) + 60 * 60000).toISOString(),
         guest_name: i === 9999 ? "Record 9999 Kumar" : name,
+        guest_phone: String(9000000000 + i),
         service_title: service.title,
         status: i % 3 === 0 ? "booked" : "completed",
         room_no: String((i % 10) + 1).padStart(2, "0"),
@@ -1507,6 +1508,28 @@ try {
     .getByText("No number", { exact: true })
     .waitFor();
   assert.equal(await unnumbered.locator('a[href^="tel:"]').count(), 0);
+  await closeView(unnumbered);
+  // Copy takes the numbers on screen, a line each, and skips a visit without.
+  await page
+    .context()
+    .grantPermissions(["clipboard-read", "clipboard-write"], { origin });
+  const copied = async () => {
+    await page.evaluate(() => navigator.clipboard.writeText("stale"));
+    await button("Copy numbers").click();
+    await page
+      .locator(".saved")
+      .filter({ hasText: /copied$/ })
+      .waitFor();
+    return page.evaluate(() => navigator.clipboard.readText());
+  };
+  const listed = async () =>
+    (await page.locator("tr.visit td.visitPhone").allInnerTexts()).map((t) =>
+      t.trim(),
+    );
+  const withDash = await listed();
+  assert(withDash.includes("—"));
+  assert.equal(await copied(), withDash.filter((t) => t !== "—").join("\n"));
+  await view(unnumbered);
   await inside(unnumbered, "Edit appointment").click();
   assert.equal(await form.getByLabel("Phone (optional)").inputValue(), "");
   await form.locator("[name=amount]").fill("1700");
@@ -2399,8 +2422,13 @@ try {
   await page.locator('.refresh[aria-busy="false"]').waitFor();
   assert(seenRequests.length > reads);
   assert.equal(page.url(), beforeRefresh);
+  assert.equal((await listed()).length, 10);
+  assert.equal(await copied(), (await listed()).join("\n"));
+  if (process.env.ADMIN_QA)
+    await page.screenshot({ path: ".next/qa-copy-numbers.png" });
   await search.fill("6267");
   await checkEmpty("No visits found.");
+  assert(await button("Copy numbers").isDisabled());
   assert.equal(new URL(page.url()).searchParams.has("after"), false);
   if (process.env.ADMIN_QA)
     await page.screenshot({ path: ".next/qa-empty.png" });

@@ -9,6 +9,7 @@ import {
 } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowClockwiseIcon } from "@phosphor-icons/react/dist/csr/ArrowClockwise";
+import { CopyIcon } from "@phosphor-icons/react/dist/csr/Copy";
 import { EyeSlashIcon } from "@phosphor-icons/react/dist/csr/EyeSlash";
 import { MagnifyingGlassIcon } from "@phosphor-icons/react/dist/csr/MagnifyingGlass";
 import { SpinnerGapIcon } from "@phosphor-icons/react/dist/csr/SpinnerGap";
@@ -23,12 +24,15 @@ export function DirectoryToolbar({
   q = "",
   filter,
   filters,
+  phones,
   children,
 }: {
   tab: "appointments" | "customers";
   q?: string;
   filter?: string;
   filters?: string[];
+  /** Numbers of the rows on screen, in their order. */
+  phones?: string[];
   children: ReactNode;
 }) {
   const router = useRouter();
@@ -78,6 +82,16 @@ export function DirectoryToolbar({
     if (composing.current || entered || partial.current) return;
     if (!next.trim()) apply("");
     else timer.current = window.setTimeout(() => apply(next), 280);
+  }
+
+  async function copyPhones(list: string[]) {
+    let notice = `${list.length} ${list.length === 1 ? "number" : "numbers"} copied`;
+    try {
+      await navigator.clipboard.writeText(list.join("\n"));
+    } catch {
+      notice = "Could not copy the numbers. Try again.";
+    }
+    window.dispatchEvent(new CustomEvent("spa-saved", { detail: notice }));
   }
 
   const refreshLabel = "Refresh " + tab;
@@ -159,6 +173,18 @@ export function DirectoryToolbar({
             aria-hidden
           />
         </button>
+        {phones && (
+          <button
+            type="button"
+            className="iconBtn copyPhones"
+            title="Copy numbers"
+            aria-label="Copy numbers"
+            disabled={phones.length === 0}
+            onClick={() => copyPhones(phones)}
+          >
+            <CopyIcon size={18} aria-hidden />
+          </button>
+        )}
         {extras?.shown && (
           <button
             type="button"

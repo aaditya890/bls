@@ -85,6 +85,7 @@ type Row = {
 const extraKeys = { buttons: "/@9085", summary: "/@7890" };
 const columns =
   "id,revision,created_at,source,customer_id,staff_id,service_title,service_slug,guest_name,guest_phone,starts_at,status,amount_paise,ends_at,customers(name,phone),services(title),payments(id,amount_paise,method)";
+const phoneOf = (r: Row) => r.guest_phone ?? r.customers?.phone ?? "";
 function bounds() {
   const start = new Date(localDay() + "T00:00:00+05:30");
   return [
@@ -272,7 +273,7 @@ function Visit({
   history?: boolean;
 }) {
   const name = r.guest_name ?? r.customers?.name ?? "Guest",
-    phone = r.guest_phone ?? r.customers?.phone ?? "";
+    phone = phoneOf(r);
   const booked = r.status === "booked",
     pending = r.status === "pending";
   const { canEdit } = options;
@@ -766,6 +767,7 @@ export async function Schedule({ query }: { query: Query }) {
           q={query.q}
           filter={filter}
           filters={filters}
+          phones={rows.map(phoneOf).filter(Boolean)}
         >
           {addVisit}
         </DirectoryToolbar>

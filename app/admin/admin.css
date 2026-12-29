@@ -2497,11 +2497,11 @@ body:has(.spaAdmin dialog[open]) {
   & .look button:focus-visible {
     outline-offset: -3px;
   }
-  & .refresh {
+  & :is(.refresh, .copyPhones) {
     color: var(--sub);
     background: var(--panel);
   }
-  & .refresh:hover {
+  & :is(.refresh, .copyPhones):hover {
     color: var(--accent);
     background: var(--tint);
     border-color: color-mix(in srgb, var(--accent) 40%, transparent);
