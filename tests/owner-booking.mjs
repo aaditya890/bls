@@ -39,6 +39,7 @@ const records = {
   expense_names: [],
   guest_reviews: [],
 };
+let ownerName = null;
 let restricted = false,
   enhanced = true;
 let staffAreas = ["dashboard", "expenses", "expenses_add", "expenses_edit"];
@@ -337,6 +338,7 @@ const api = createServer(async (req, res) => {
       role: restricted ? "staff" : "admin",
       email: "owner@example.test",
       permissions: restricted ? staffAreas : [],
+      name: restricted ? "Desk Fixture" : ownerName,
     });
   if (path === "/rest/v1/rpc/today_summary")
     return json({
@@ -957,6 +959,13 @@ try {
   });
   await page.getByText("Fixture Guest").waitFor();
   assert.equal(serial, beforeLogin + 1);
+  // Who is signed in, with the role below: the spa's name until the admin has
+  // one of their own. The page is as narrow as a phone here.
+  const signedIn = () => page.locator(".signedIn > :visible").allInnerTexts();
+  assert.deepEqual(await signedIn(), ["Bliss Spa", "Admin"]);
+  ownerName = "Owner Fixture";
+  await page.reload();
+  assert.deepEqual(await signedIn(), ["Owner Fixture", "Admin"]);
   assert.equal(await status(page), 204);
   const cookie = (await page.context().cookies()).find(
     (c) => c.name === "__Host-bls",
@@ -2477,6 +2486,7 @@ try {
   restricted = true;
   await page.goto(url + "?tab=staff");
   await page.getByRole("heading", { name: "Dashboard" }).waitFor();
+  assert.deepEqual(await signedIn(), ["Desk Fixture", "Staff"]);
   assert.equal(await page.locator('a[href*="tab=staff"]').count(), 0);
   assert.equal(await page.locator(".weekChart").count(), 0);
   assert.equal(await page.locator(".overview a").count(), 1);

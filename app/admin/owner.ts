@@ -75,6 +75,8 @@ export type Access = {
   role: "admin" | "staff";
   permissions: string[];
   email: string;
+  // From the staff profile. The admin has none until one is set.
+  name?: string | null;
 };
 export const access = cache(async (): Promise<Access | null> => {
   const db = await ownerClient();

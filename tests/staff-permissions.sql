@@ -33,7 +33,17 @@ reset role;
 
 insert into public.staff(id,name,phone,job_title) values
   ('00000000-0000-0000-0000-0000000000a2','Desk staff','9000000054','Receptionist');
+-- The panel says who is signed in: nobody's name for an admin without one, the
+-- admin's own once it is set, and the profile's for a staff login.
+do $name$ begin
+  assert public.panel_access()->'name'='null'::jsonb;
+  update bls_private.owners set display_name='Owner name';
+  assert public.panel_access()->>'name'='Owner name';
+end $name$;
 update bls_private.owners set staff_id='00000000-0000-0000-0000-0000000000a2';
+do $name$ begin
+  assert public.panel_access()->>'name'='Desk staff' and public.panel_access()->>'role'='staff';
+end $name$;
 
 -- What each attempt needs. Any one of them is enough.
 create temp table attempts(name text, needs text[], call text) on commit drop;

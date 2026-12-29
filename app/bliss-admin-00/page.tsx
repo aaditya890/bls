@@ -341,9 +341,12 @@ export default async function Admin({
               </div>
             </div>
             <div className="actions">
-              <span className="tag">
-                {me.role === "admin" ? "Admin" : "Staff"}
-              </span>
+              <p className="signedIn">
+                <strong title={me.name ?? undefined}>
+                  {me.name || "Bliss Spa"}
+                </strong>
+                <span>{me.role === "admin" ? "Admin" : "Staff"}</span>
+              </p>
               <OwnerForm action={revoke}>
                 <input type="hidden" name="sid" value="current" />
                 <OwnerSubmit className="iconBtn" busy="Signing out…" icon>
