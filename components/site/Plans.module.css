@@ -1,0 +1,30 @@
+/* The prepaid packages, under the ones for a single visit. */
+.heading {
+  margin: clamp(30px, 3.4vw, 62px) 0 clamp(18px, 1.8vw, 32px);
+  text-align: center;
+  font:
+    500 clamp(30px, 3vw, 58px)/1.06 var(--font-display),
+    Georgia,
+    serif;
+  letter-spacing: -0.04em;
+}
+.heading em {
+  color: var(--accent);
+}
+.plans {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: clamp(14px, 1.5vw, 30px);
+}
+@media (max-width: 1300px) {
+  .plans {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+@media (max-width: 760px) {
+  .plans {
+    grid-template-columns: 1fr;
+    max-width: 560px;
+    margin: auto;
+  }
+}

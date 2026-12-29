@@ -9,6 +9,7 @@ import {
   treatmentImage,
   type Treatment,
 } from "../../config/content";
+import { lengthOf } from "../../lib/length";
 import { choices } from "../../config/guides";
 import { NearbyPhoto } from "../../components/site/NearbyPhoto";
 import { MenuFilters } from "./MenuFilters";
@@ -49,7 +50,7 @@ export function TreatmentCard({
             (rate) =>
               rate && (
                 <span key={rate.minutes}>
-                  {rate.minutes} min{" "}
+                  {lengthOf(rate)}{" "}
                   {rate.price != null && (
                     <strong>₹{rate.price.toLocaleString("en-IN")}</strong>
                   )}
@@ -118,8 +119,8 @@ export default async function Menu() {
             The spa <em>menu</em>
           </h1>
           <p>
-            Body massage, special therapies and spa packages in {site.city}.
-            All prices include taxes.
+            Body massage, special therapies and spa packages in {site.city}. All
+            prices include taxes.
           </p>
         </div>
       </section>

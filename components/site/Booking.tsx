@@ -8,11 +8,11 @@ import type { Business } from "../../config/site";
 import { Playback, type BookingOption } from "./Playback";
 import { Duration } from "./Duration";
 import { Dialog } from "./Dialog";
+import { lengthOf } from "../../lib/length";
 
-function details(item: Session) {
+function details(item: Session & { sessions?: number }) {
   return (
-    item.minutes +
-    " min" +
+    lengthOf(item) +
     (item.price == null ? "" : " · ₹" + item.price.toLocaleString("en-IN"))
   );
 }
@@ -50,7 +50,12 @@ export default function Booking({
     "Hello " +
     site.name +
     ", could you share available times for " +
-    (item ? item.title + " (" + minutes + " minutes)" : "a spa session") +
+    (item
+      ? item.title +
+        " (" +
+        lengthOf({ minutes, sessions: item.sessions }, "minutes") +
+        ")"
+      : "a spa session") +
     "?";
   return (
     <Dialog id="panel" label={title} close={close}>

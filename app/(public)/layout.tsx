@@ -49,13 +49,14 @@ export default async function Layout({
   const services = maintenance
     ? []
     : (await catalogue()).map(
-        ({ slug, title, minutes, price, category, extended }) => ({
+        ({ slug, title, minutes, price, category, extended, sessions }) => ({
           slug,
           title,
           minutes,
           price,
           category,
           extended,
+          sessions,
         }),
       );
   const { site, announcement } = await content;

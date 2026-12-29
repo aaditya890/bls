@@ -1,4 +1,5 @@
 import { catalogue, questions, website } from "../../lib/site";
+import { lengthOf } from "../../lib/length";
 import { base, googleProfile, site, type Business } from "../../config/site";
 import {
   pages,
@@ -18,9 +19,11 @@ function rupees(amount: number) {
 }
 
 // Google asks local listings for a price range. Take it from the published
-// menu so it follows the real prices instead of a guess.
+// menu so it follows the real prices instead of a guess. A prepaid package
+// covers many visits, so its price says nothing about what one visit costs.
 function priceRange(menu: Treatment[]) {
   const rates = menu
+    .filter((item) => !item.sessions)
     .flatMap(({ price, extended }) => [price, extended?.price])
     .filter((price): price is number => typeof price === "number");
   if (!rates.length) return undefined;
@@ -166,7 +169,10 @@ const pageTypes: Record<string, string> = {
 // Every inner page names the spa it belongs to and the trail back to the home
 // page, so each one can rank on its own for a Raipur search.
 export async function SectionSchema({ section }: { section: string }) {
-  const [{ site: business }, menu] = await Promise.all([website(), catalogue()]);
+  const [{ site: business }, menu] = await Promise.all([
+    website(),
+    catalogue(),
+  ]);
   const url = home + section;
   const info = sections[section];
   const page: Record<string, unknown> = {
@@ -241,15 +247,15 @@ export async function ServiceSchema({ service }: { service: Treatment }) {
           image: base + treatmentImage(service.slug).src,
           areaServed: site.city,
           provider: spa,
-          offers: sessions.flatMap(({ minutes, price }) =>
-            price == null
+          offers: sessions.flatMap((rate) =>
+            rate.price == null
               ? []
               : [
                   {
                     "@type": "Offer",
-                    name: `${service.title} · ${minutes} minutes`,
+                    name: `${service.title} · ${lengthOf(rate, "minutes")}`,
                     url,
-                    price,
+                    price: rate.price,
                     priceCurrency: "INR",
                     availability: "https://schema.org/InStock",
                   },

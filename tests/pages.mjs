@@ -72,12 +72,12 @@ try {
   assert.equal(await page.locator(".bliss").getAttribute("data-theme"), theme);
   const list = 'main section[aria-label="Treatments and prices"]';
   const cards = page.locator(list + ' a[href^="/services/"]');
-  assert.equal(await cards.count(), 17);
+  assert.equal(await cards.count(), 21);
   assert(
-    (await cards.locator("img").count()) < 17,
+    (await cards.locator("img").count()) < 21,
     "Below-fold photos must wait for scroll",
   );
-  for (let i = 0; i < 17; i++) {
+  for (let i = 0; i < 21; i++) {
     const card = cards.nth(i);
     await card.scrollIntoViewIfNeeded();
     await card.locator("img").evaluate((img) => img.decode());
@@ -89,13 +89,13 @@ try {
         .locator("img")
         .evaluateAll((imgs) => imgs.map((i) => i.getAttribute("src"))),
     ).size,
-    17,
+    21,
   );
   for (const [name, total] of [
     ["Body massage", 8],
     ["Special therapies", 6],
-    ["Packages", 3],
-    ["All", 17],
+    ["Packages", 7],
+    ["All", 21],
   ]) {
     await button(name).click();
     assert.equal(await cards.count(), total);
@@ -135,7 +135,7 @@ try {
   assert.equal(await modal.locator("input").count(), 4);
   const service = modal.locator('select[name="service"]');
   assert.equal(await service.inputValue(), "swedish-massage");
-  assert.equal(await service.locator("option").count(), 18);
+  assert.equal(await service.locator("option").count(), 22);
   await service.selectOption("potli-massage");
   assert.equal(await service.inputValue(), "potli-massage");
   await service.selectOption("");
@@ -206,7 +206,7 @@ try {
   assert.equal(await page.locator("main .hero").count(), 1);
   const homeService = page.locator('#appointment select[name="service"]');
   assert.equal(await homeService.inputValue(), "");
-  assert.equal(await homeService.locator("option").count(), 18);
+  assert.equal(await homeService.locator("option").count(), 22);
   assert.equal(await homeService.evaluate((el) => el.required), false);
   await homeService.selectOption("thai-massage");
   await page.click("#discover");

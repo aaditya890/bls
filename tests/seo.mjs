@@ -279,7 +279,7 @@ try {
     }
     await missingPage(page);
     await mediaCache();
-    if (process.env.TEST_PRINTED_MENU === "true") assert.equal(offers, 25);
+    if (process.env.TEST_PRINTED_MENU === "true") assert.equal(offers, 29);
     console.log(
       "Live SEO checks passed for",
       urls.length,

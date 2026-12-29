@@ -86,7 +86,7 @@ Sign in to the workspace. The dashboard uses Raipur local time. Today’s appoin
 | Dashboard | Customer and appointment totals, seven days of appointments and completions, pending requests, today’s schedule and expenses, fourteen days of money collected against money spent, the payment mix and the top services of the last 30 days |
 | Appointments | Shared website and manual bookings, source and status badges, customer lookup for repeat visits, and extra charges for the owner |
 | Customers | Search by name or phone, view contact details, visit history and completed visit count |
-| Services & Packages | Treatments, packages, durations, prices and publication on the website |
+| Services & Packages | Treatments, packages, durations, sessions in a package, prices and publication on the website |
 | Staff Management | Add, view and edit staff profiles, assign appointments and optionally record salary and salary date |
 | Expenses | Manage groups and expense names, record amounts, remarks and time in India |
 | Website Management | Announcement bar, reviews and contact details only |

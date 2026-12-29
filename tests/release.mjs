@@ -62,9 +62,9 @@ try {
   assert(html.includes("test-verification") && html.includes("G-LOCALTEST"));
   assert(!html.includes('id="maintenance-title"'));
   const xml = await (await fetch(origin + "/sitemap.xml")).text();
-  assert.equal((xml.match(/<loc>/g) || []).length, 24);
+  assert.equal((xml.match(/<loc>/g) || []).length, 28);
   const menu = await (await fetch(origin + "/services")).text();
-  assert.equal(new Set(menu.match(/href="\/services\/[^"]+"/g)).size, 17);
+  assert.equal(new Set(menu.match(/href="\/services\/[^"]+"/g)).size, 21);
   const seo = spawn(process.execPath, ["tests/seo.mjs"], {
     stdio: "inherit",
     env: {

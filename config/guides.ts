@@ -281,6 +281,70 @@ export const guides: Record<string, Guide> = {
       "Check with your doctor before steam if you have a heart condition, high or low blood pressure or are pregnant.",
     ],
   },
+  "silver-package": {
+    about: [
+      "The Silver Package gives you 4 therapy sessions for one price. It is the smallest of our session packages and an easy way to start visiting regularly.",
+      "You settle the price once, then call us when you are ready for your next session.",
+    ],
+    suits: [
+      "You would like to try a regular spa routine",
+      "You want a small package to begin with",
+      "You already know you will be back",
+    ],
+    before: [
+      "Ask us how long each session is and which therapies you can choose from before you buy.",
+      "Call ahead for every visit so we can keep a time for you.",
+      "Tell us about injuries, allergies or a health condition before each session.",
+    ],
+  },
+  "gold-package": {
+    about: [
+      "The Gold Package gives you 8 therapy sessions for one price. It suits a guest who visits often enough to want the next few sessions settled in advance.",
+      "With the price taken care of, all that is left is to pick a time and come in.",
+    ],
+    suits: [
+      "You visit us regularly",
+      "You want more sessions than the Silver Package",
+      "You like to plan your time off ahead",
+    ],
+    before: [
+      "Ask us how long each session is and which therapies you can choose from before you buy.",
+      "Call ahead for every visit so we can keep a time for you.",
+      "Tell us about injuries, allergies or a health condition before each session.",
+    ],
+  },
+  "platinum-package": {
+    about: [
+      "The Platinum Package gives you 13 therapy sessions for one price. It is made for guests who treat time at the spa as part of their routine.",
+      "Call us before each visit and tell us how you are feeling that day, so your therapist can adjust the pressure.",
+    ],
+    suits: [
+      "The spa is already part of your routine",
+      "You want plenty of sessions in hand",
+      "You prefer to pay once instead of every visit",
+    ],
+    before: [
+      "Ask us how long each session is and which therapies you can choose from before you buy.",
+      "Call ahead for every visit so we can keep a time for you.",
+      "Tell us about injuries, allergies or a health condition before each session.",
+    ],
+  },
+  "diamond-package": {
+    about: [
+      "The Diamond Package gives you 30 therapy sessions for one price. It is for guests who love coming back and want their visits settled well ahead.",
+      "Tell your therapist what worked last time and what you would like to change, so each session suits you.",
+    ],
+    suits: [
+      "You visit the spa often",
+      "You want many sessions settled at once",
+      "You have tried our therapies and know you enjoy them",
+    ],
+    before: [
+      "Ask us how long each session is and which therapies you can choose from before you buy.",
+      "Call ahead for every visit so we can keep a time for you.",
+      "Tell us about injuries, allergies or a health condition before each session.",
+    ],
+  },
 };
 
 // Groups for the "which one should I book" section under the menu. A treatment

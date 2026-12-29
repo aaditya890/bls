@@ -2,7 +2,13 @@ import "server-only";
 import { cache } from "react";
 import { unstable_cache } from "next/cache";
 import type { Metadata } from "next";
-import { base, live, site, googleProfile, businessDetails } from "../config/site";
+import {
+  base,
+  live,
+  site,
+  googleProfile,
+  businessDetails,
+} from "../config/site";
 import {
   printedMenu,
   type Treatment,
@@ -12,6 +18,7 @@ import {
   type GuestQuote,
 } from "../config/content";
 import { client } from "./supabase";
+import { lengthOf } from "./length";
 
 // Only public, published menu data can be shared across requests.
 export async function readServices(): Promise<Treatment[]> {
@@ -21,29 +28,32 @@ export async function readServices(): Promise<Treatment[]> {
   const { data, error } = await db
     .from("services")
     .select(
-      "slug,title,description,category,minutes,price,extended_minutes,extended_price",
+      "slug,title,description,category,minutes,price,extended_minutes,extended_price,sessions",
     )
     .eq("published", true)
     .order("display_order")
     .order("title")
     .abortSignal(AbortSignal.timeout(5000));
   if (error) throw Error("Catalogue unavailable");
-  return data.map(({ extended_minutes, extended_price, ...item }) => ({
-    ...item,
-    category: item.category ?? undefined,
-    extended:
-      extended_minutes == null
-        ? undefined
-        : {
-            minutes: extended_minutes,
-            price: extended_price,
-          },
-  }));
+  return data.map(
+    ({ extended_minutes, extended_price, sessions, ...item }) => ({
+      ...item,
+      sessions: sessions ?? undefined,
+      category: item.category ?? undefined,
+      extended:
+        extended_minutes == null
+          ? undefined
+          : {
+              minutes: extended_minutes,
+              price: extended_price,
+            },
+    }),
+  );
 }
 
 const menu = unstable_cache(
   readServices,
-  ["published-services-v1", process.env.SUPABASE_URL || "offline"],
+  ["published-services-v2", process.env.SUPABASE_URL || "offline"],
   { revalidate: 60, tags: ["spa-services"] },
 );
 export const catalogue = cache(async () =>
@@ -109,7 +119,7 @@ export const questions = cache(async () => {
   ].flatMap(([lead, item]) =>
     item
       ? [
-          `${lead} at ₹${item.price!.toLocaleString("en-IN")} for ${item.minutes} minutes.`,
+          `${lead} at ₹${item.price!.toLocaleString("en-IN")} for ${lengthOf(item, "minutes")}.`,
         ]
       : [],
   );

@@ -15,6 +15,7 @@ import {
 } from "../../../../config/content";
 import { guides } from "../../../../config/guides";
 import { catalogue, meta, website } from "../../../../lib/site";
+import { lengthOf } from "../../../../lib/length";
 import { ServiceSchema } from "../../StructuredData";
 import { InnerPage, BookButton } from "../../Studio";
 import { TreatmentCard } from "../../menu";
@@ -49,8 +50,7 @@ export async function generateMetadata({ params }: Props) {
     ", " +
     site.city +
     ". " +
-    s.minutes +
-    " minutes" +
+    lengthOf(s, "minutes") +
     price +
     ".";
   const summary = s.description.split(/(?<=[.!?])\s+/)[0];
@@ -73,8 +73,7 @@ function priceLine(item: Treatment) {
           "₹" +
             rate.price.toLocaleString("en-IN") +
             " for " +
-            rate.minutes +
-            " minutes",
+            lengthOf(rate, "minutes"),
         ],
   );
   return rates.length
@@ -140,7 +139,7 @@ export default async function Page({ params }: Props) {
                   <div key={rate.minutes}>
                     <dt>
                       <ClockIcon aria-hidden />
-                      {rate.minutes} minutes
+                      {lengthOf(rate, "minutes")}
                     </dt>
                     <dd>
                       {rate.price == null
@@ -196,9 +195,8 @@ export default async function Page({ params }: Props) {
             </ul>
             <h3>Price and visit</h3>
             <p>
-              {priceLine(item)} Find us at {site.address}.{" "}
-              {googleProfile.hours}.{" "}
-              <Link href="/contact">Get directions</Link>
+              {priceLine(item)} Find us at {site.address}. {googleProfile.hours}
+              . <Link href="/contact">Get directions</Link>
             </p>
           </div>
         </section>

@@ -397,6 +397,7 @@ export async function manage(form: FormData) {
             extended_price: str("extended_price")
               ? integer("extended_price", 0, 9999999)
               : null,
+            sessions: str("sessions") ? integer("sessions", 2, 500) : null,
           };
           const table = db.from("services");
           saved(

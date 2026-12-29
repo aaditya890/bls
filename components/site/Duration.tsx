@@ -1,6 +1,7 @@
 import type { Session } from "../../config/content";
 import type { BookingOption } from "./Playback";
 import { ClockIcon } from "@phosphor-icons/react/dist/csr/Clock";
+import { lengthOf } from "../../lib/length";
 import s from "./Showcase.module.css";
 
 export function Duration({
@@ -31,7 +32,7 @@ export function Duration({
       ) : (
         <>
           <ClockIcon aria-hidden />
-          {item.minutes} min
+          {lengthOf(item)}
         </>
       )}
       {selected.price != null && (

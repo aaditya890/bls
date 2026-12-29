@@ -134,6 +134,9 @@ export type Treatment = Session & {
   title: string;
   description: string;
   extended?: Session;
+  // Set on a prepaid package. The site and the panel then show this number
+  // and never the minutes, which the booking functions still need.
+  sessions?: number;
   category?: "Body massage" | "Special therapies" | "Packages";
 };
 
@@ -296,6 +299,43 @@ export const printedMenu: Treatment[] = [
     price: 3999,
     description: "Massage + Scrub + Steam + Facial",
   },
+  {
+    slug: "silver-package",
+    title: "Silver Package",
+    category: "Packages",
+    minutes: 60,
+    sessions: 4,
+    price: 6999,
+    description: "4 therapy sessions to begin a regular spa routine.",
+  },
+  {
+    slug: "gold-package",
+    title: "Gold Package",
+    category: "Packages",
+    minutes: 60,
+    sessions: 8,
+    price: 9999,
+    description:
+      "8 therapy sessions, so your next visit is already taken care of.",
+  },
+  {
+    slug: "platinum-package",
+    title: "Platinum Package",
+    category: "Packages",
+    minutes: 60,
+    sessions: 13,
+    price: 14999,
+    description: "13 therapy sessions for guests who make time to unwind.",
+  },
+  {
+    slug: "diamond-package",
+    title: "Diamond Package",
+    category: "Packages",
+    minutes: 60,
+    sessions: 30,
+    price: 34999,
+    description: "30 therapy sessions for guests who love coming back.",
+  },
 ];
 
 export const categoryFor = (item: Treatment) =>
@@ -327,6 +367,14 @@ const packages = [
   { slug: "bliss-relax-package", src: "relax.webp" },
   { slug: "bliss-rejuvenate-package", src: "rejuvenate.webp" },
   { slug: "bliss-ultimate-package", src: "ultimate-facial.webp" },
+  { slug: "silver-package", src: "difference-linen.webp", position: "88%" },
+  { slug: "gold-package", src: "difference-oils.webp", position: "84%" },
+  {
+    slug: "platinum-package",
+    src: "difference-ambience.webp",
+    position: "92%",
+  },
+  { slug: "diamond-package", src: "visit-lotus.webp", position: "94%" },
 ];
 
 const menuImages = [...portraits, ...morePortraits, ...packages];
@@ -355,15 +403,16 @@ function showcase<T extends { slug: string }>(
   return photos.flatMap((photo) => {
     const item = items.find(({ slug }) => slug === photo.slug);
     if (!item) return [];
-    const { title, description, minutes, price, extended } = item;
+    const { title, description, minutes, price, extended, sessions } = item;
     return [
       {
         ...photo,
         title,
         description,
+        sessions,
         booking: maintenance
           ? null
-          : { slug: item.slug, title, minutes, price, extended },
+          : { slug: item.slug, title, minutes, price, extended, sessions },
       },
     ];
   });
@@ -390,7 +439,7 @@ export const visitQuestions = [
   ],
   [
     "How long is a session?",
-    "Allow 60 or 90 minutes for a massage. Spa packages take 90 to 150 minutes, depending on the treatments you choose.",
+    "Allow 60 or 90 minutes for a massage. A spa package for one visit takes 90 to 150 minutes, depending on the treatments you choose.",
   ],
   [
     "Are taxes included in the price?",

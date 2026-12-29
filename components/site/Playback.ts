@@ -2,7 +2,7 @@ import { createContext } from "react";
 import type { Treatment } from "../../config/content";
 export type BookingOption = Pick<
   Treatment,
-  "slug" | "title" | "minutes" | "price" | "extended" | "category"
+  "slug" | "title" | "minutes" | "price" | "extended" | "category" | "sessions"
 >;
 export type Overlay =
   | { treatment: BookingOption; minutes?: number }

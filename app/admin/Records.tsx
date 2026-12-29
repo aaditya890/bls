@@ -29,6 +29,7 @@ import { access, allowed, workspace } from "./owner";
 import { range, size, listSize, windowFor } from "./paging";
 import { PanelLink, ExpenseGroupSelect } from "./Navigation";
 import { site } from "../../config/site";
+import { lengthOf } from "../../lib/length";
 type Service = {
   slug: string;
   title: string;
@@ -38,6 +39,7 @@ type Service = {
   price: number | null;
   extended_minutes: number | null;
   extended_price: number | null;
+  sessions: number | null;
   published: boolean;
 };
 function TreatmentEditor({ item }: { item?: Service }) {
@@ -112,6 +114,16 @@ function TreatmentEditor({ item }: { item?: Service }) {
               value={item?.extended_price}
             />
           </div>
+          <label>
+            Sessions in the package (leave empty for one visit)
+            <input
+              name="sessions"
+              type="number"
+              min="2"
+              max="500"
+              defaultValue={item?.sessions ?? ""}
+            />
+          </label>
           <Toggle
             name="published"
             label="Active on the website and booking menu"
@@ -128,7 +140,7 @@ export async function Services({ query }: { query: Query }) {
   const { data, error } = await db
     .from("services")
     .select(
-      "slug,title,description,category,minutes,price,extended_minutes,extended_price,published",
+      "slug,title,description,category,minutes,price,extended_minutes,extended_price,sessions,published",
     )
     .order("display_order")
     .order("title")
@@ -155,7 +167,7 @@ export async function Services({ query }: { query: Query }) {
                 <div className="guest">
                   <strong>{s.title}</strong>
                   <small>
-                    {s.minutes} min ·{" "}
+                    {lengthOf({ ...s, sessions: s.sessions ?? undefined })} ·{" "}
                     {s.price === null ? "Unpriced" : rupees(s.price * 100)}
                     {s.extended_minutes
                       ? "  /  " +

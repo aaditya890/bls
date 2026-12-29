@@ -91,7 +91,7 @@ try {
   }
   await page.click("#discover");
   await page.waitForSelector("#panel[open] .row");
-  assert.equal(await page.locator("#panel .row").count(), 17);
+  assert.equal(await page.locator("#panel .row").count(), 21);
   await page.locator("#panel .row").first().click();
   const tel = await page.locator('#panel a[href^="tel:"]').getAttribute("href");
   const message = new URL(

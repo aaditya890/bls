@@ -178,10 +178,10 @@ try {
         ),
       ),
     );
-  assert.equal(images.length, 7);
+  assert.equal(images.length, 11);
   assert(images.every((src) => !/(flow|dhara|touch|rooms)\./.test(src)));
   const cards = page.locator("#packages article");
-  assert.equal(await cards.count(), 3);
+  assert.equal(await cards.count(), 7);
   for (const [width, height] of [
     [1838, 952],
     [1470, 764],
@@ -395,6 +395,26 @@ try {
     assert(text.includes(name + " Package (" + minutes + " minutes)"));
     await page.keyboard.press("Escape");
   }
+  // A prepaid package names its sessions and never a length in minutes.
+  for (const [i, [name, sessions, price]] of [
+    ["Silver", 4, "₹6,999"],
+    ["Gold", 8, "₹9,999"],
+    ["Platinum", 13, "₹14,999"],
+    ["Diamond", 30, "₹34,999"],
+  ].entries()) {
+    const card = cards.nth(i + 3);
+    const words = await card.innerText();
+    assert(words.includes(price) && words.includes(sessions + " sessions"));
+    assert(!/\bmin/.test(words));
+    await card.getByRole("button").click();
+    const text = new URL(
+      await page
+        .locator('#panel[open] a[href^="https://wa.me"]')
+        .getAttribute("href"),
+    ).searchParams.get("text");
+    assert(text.includes(name + " Package (" + sessions + " sessions)"));
+    await page.keyboard.press("Escape");
+  }
   await page.click("#discover");
   const rows = page.locator("#panel .row");
   assert.equal(await page.locator("#panel h3").count(), 3);
@@ -416,6 +436,10 @@ try {
     [2199],
     [2999],
     [3999],
+    [6999],
+    [9999],
+    [14999],
+    [34999],
   ].entries()) {
     const row = rows.nth(i);
     for (const rate of rates)
@@ -441,7 +465,9 @@ try {
           : i === 16
             ? 150
             : 60;
-    assert(link.searchParams.get("text").includes(duration + " minutes"));
+    const length =
+      i > 16 ? [4, 8, 13, 30][i - 17] + " sessions" : duration + " minutes";
+    assert(link.searchParams.get("text").includes(length));
     await page.click("#more");
   }
   await page.keyboard.press("Escape");
@@ -490,7 +516,7 @@ try {
   }
   assert.deepEqual(errors, []);
   console.log(
-    "SSR, Bliss difference, 4/9/14 inline therapies, package layouts, 17 menu prices, alternate times, WhatsApp links, FAQ, review carousel, booking, footer and hero tour passed.",
+    "SSR, Bliss difference, 4/9/14 inline therapies, package layouts, 21 menu prices, alternate times, WhatsApp links, FAQ, review carousel, booking, footer and hero tour passed.",
   );
 } finally {
   await browser.close();
